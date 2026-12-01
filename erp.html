@@ -3702,19 +3702,22 @@ function buildLedger(days,catalog,until){
   const pa=(o,w,f)=>{if(o){o.w+=w;o.f+=f}};const kOf=it=>it?n(it.karat):999.9;
   const bars={},prod=[],losses=[];
   /* ready strips by item: filled when strips are received, drawn when a weight goes to manufacturing */
-  const SB={};const sb=(it,w)=>{const k=it||"";SB[k]=(SB[k]||0)+w};
-  const sbTake=(it,w)=>{const k=it||"";const a=k?Math.min(Math.max(SB[k]||0,0),w):0;if(a)SB[k]-=a;if(w-a)SB[""]=(SB[""]||0)-(w-a)};
+  const SB={};const sbG=k=>SB[k]||(SB[k]={w:0,f:0});const sb=(it,w,f)=>{const b=sbG(it||"");b.w+=w;b.f+=f};
+  const sbTake=(it,w,f)=>{const k=it||"";const b=k?sbG(k):null;const a=b?Math.min(Math.max(b.w,0),w):0;if(a){b.f-=f*a/w;b.w-=a}if(w-a>0){const r=sbG("");r.w-=w-a;r.f-=f*(w-a)/w}};
   for(const e of live){const m=e._map;
     if(m==="sessions"){const J=e.job;if(!W[J]||!ok(e._date))continue;
       const iw=n(e.inW),ik=n(e.inK)||1000,src=P[e.src]?e.src:JOBS[J].src[0];
-      pa(P[src],-iw,-iw*ik/1000);pa(W[J],iw,iw*ik/1000);if(e.serial&&bars[e.serial])bars[e.serial].issued+=iw;if(J==="mfg"&&src==="strips")sbTake(e.item,iw);
+      pa(P[src],-iw,-iw*ik/1000);pa(W[J],iw,iw*ik/1000);if(e.serial&&bars[e.serial])bars[e.serial].issued+=iw;if(J==="mfg"&&src==="strips"&&iw>0)sbTake(e.item,iw,iw*ik/1000);
       const ed=endDay(e);if(!e.end||!ok(ed))continue;
-      pa(W[J],-iw,-iw*ik/1000);const rw=n(e.retW);pa(P[src],rw,rw*ik/1000);if(J==="mfg"&&src==="strips"&&rw)sb(e.item&&SB[e.item]!==undefined?e.item:"",rw);
+      pa(W[J],-iw,-iw*ik/1000);const rw=n(e.retW);pa(P[src],rw,rw*ik/1000);if(J==="mfg"&&src==="strips"&&rw)sb(e.item&&SB[e.item]!==undefined?e.item:"",rw,rw*ik/1000);
       let lw=0,lf=0;
       if(J==="refine"){const o=n(e.outW),of=o*(n(e.outK)||1000)/1000,fin=(iw-rw)*ik/1000;pa(P.vault,o,of);lf=fin-of;
         /* new rule: loss shown = fine before the refinery − weight after it; lf keeps the exact fine so the gold balance still closes */
         lw=e.lossMode==="w"?fin-o:lf}
-      else if(J==="strip"){const o=n(e.outW);pa(P.strips,o,o*ik/1000);lw=iw-rw-o;lf=lw*ik/1000;const sl=(e.slines||[]).filter(l=>n(l.w)>0);if(sl.length)sl.forEach(l=>sb(l.item,n(l.w)));else sb("",o)}
+      else if(J==="strip"){const o=n(e.outW);const sl=(e.slines||[]).filter(l=>n(l.w)>0);
+        /* the strips' karat is entered by hand on receipt (e.g. 875 strips alloyed from 999.9 gold); when it differs from the source the loss is counted in fine gold */
+        if(sl.length){const fo=sl.reduce((a,l)=>a+n(l.w)*(n(l.k)||ik)/1000,0);pa(P.strips,o,fo);sl.forEach(l=>sb(l.item,n(l.w),n(l.w)*(n(l.k)||ik)/1000));lf=(iw-rw)*ik/1000-fo;lw=sl.some(l=>n(l.k)&&Math.abs(n(l.k)-ik)>0.05)?lf:iw-rw-o}
+        else{pa(P.strips,o,o*ik/1000);sb("",o,o*ik/1000);lw=iw-rw-o;lf=lw*ik/1000}}
       else{const ls=(e.lines||[]).filter(l=>l.item&&n(l.count)>0);const sc=ls.reduce((a,l)=>a+n(l.scale),0),sf=ls.reduce((a,l)=>a+n(l.scale)*kOf(catalog[l.item])/1000,0);
         lw=iw+n(e.added)-sc-rw;lf=(iw-rw)*ik/1000-sf;
         const base={_map:"casting",_virtual:true,_sid:e.id,_sdate:e._date,_date:ed,ts:e.end,by:e.by,worker:e.wname,wid:e.worker,order:e.order||"",orderNo:e.orderNo||0};
@@ -3733,7 +3736,7 @@ function buildLedger(days,catalog,until){
     else if(m==="moves"){add(e.from,e.item,-n(e.count),-n(e.weight));add(e.to,e.item,n(e.count),n(e.weight))}
     else if(m==="sales"){for(const ln of e.lines||[]){add("master",ln.item,-n(ln.count),-n(ln.weight));add("sold",ln.item,n(ln.count),n(ln.weight))}}
     else if(m==="returns"){for(const ln of e.lines||[]){add("sold",ln.item,-n(ln.count),-n(ln.weight));add("master",ln.item,n(ln.count),n(ln.weight))}}
-    else if(m==="counts"){const pool=COUNT_POOL[e.loc];for(const l of e.lines||[]){if(pool){pa(P[pool],n(l.dw),n(l.dw)*n(l.karat||999.9)/1000);if(pool==="strips")sb("",n(l.dw))}else add(e.loc,l.item,n(l.dc),n(l.dw))}}
+    else if(m==="counts"){const pool=COUNT_POOL[e.loc];for(const l of e.lines||[]){if(pool){pa(P[pool],n(l.dw),n(l.dw)*n(l.karat||999.9)/1000);if(pool==="strips")sb("",n(l.dw),n(l.dw)*n(l.karat||999.9)/1000)}else add(e.loc,l.item,n(l.dc),n(l.dw))}}
   }
   const custBal={};
   for(const e of live){if(!ok(e._date))continue;
@@ -4221,7 +4224,7 @@ const fhs=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/3600)
 const inRangeD=(d,r)=>r==="all"||(d&&d>=addDays(today(),-(+r-1)));
 const jobOut=e=>e.job==="mfg"?(e.lines||[]).reduce((a,l)=>a+n(l.scale),0):n(e.outW);
 const jobItems=(e,catalog)=>(e.lines||[]).filter(l=>l.item).map(l=>(catalog[l.item]?.name||"صنف")+" × "+fi(n(l.count))).join("، ");
-const stripItems=(e,catalog)=>(e.slines||[]).filter(l=>n(l.w)>0&&(l.item||(e.slines||[]).length>1)).map(l=>(l.item?(catalog[l.item]?.name||"صنف"):"بدون صنف")+" "+fg(n(l.w))).join("، ");
+const stripItems=(e,catalog)=>(e.slines||[]).filter(l=>n(l.w)>0&&(l.item||n(l.k)||(e.slines||[]).length>1)).map(l=>(l.item?(catalog[l.item]?.name||"صنف"):"بدون صنف")+" "+fg(n(l.w))+(n(l.k)?" عيار "+fk(l.k):"")).join("، ");
 async function startJob(job,w,body){const J=JOBS[job];return addEntry("sessions",{worker:w.id,wname:w.name,dept:J.dept,task:J.label,job,...body,start:new Date().toISOString(),end:null},today())}
 async function closeTimer(s,extra){const end=new Date().toISOString();await stopSession(s,{end,hours:r2(hrs(new Date(end)-new Date(s.start))),...extra})}
 const runningOf=(L,job)=>L.live.filter(e=>e._map==="sessions"&&e.job===job&&!e.end).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
@@ -4282,15 +4285,16 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
   </${React.Fragment}>`;
 }
 
-function StripStock({L,catalog}){const rows=Object.entries(L.stripBy||{}).filter(([,w])=>Math.abs(w)>0.004).map(([k,w])=>({id:k||"_",name:k?(catalog[k]?.name||k):"بدون صنف محدد",w}));
+function StripStock({L,catalog}){const rows=Object.entries(L.stripBy||{}).filter(([,b])=>Math.abs(b.w)>0.004).map(([k,b])=>({id:k||"_",name:k?(catalog[k]?.name||k):"بدون صنف محدد",w:b.w,f:b.f,k:pk(b)}));
   if(!rows.length)return null;
-  return html`<${Card} title="الشرايط الجاهزة حسب الصنف" sub="من استلامات الشرايط، ناقص اللي اتسلّم للتصنيع"><${DataTable} cols=${[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>`},{key:"w",label:"الوزن (جم)",num:1,render:r=>html`<span class=${r.w<-0.004?"neg":""}>${fg(r.w)}</span>`}]} rows=${rows} sort=${["w","desc"]} pageSize=${30} foot=${{w:fg(L.P.strips.w)}}/></${Card}>`}
+  return html`<${Card} title="الشرايط الجاهزة حسب الصنف" sub="من استلامات الشرايط، ناقص اللي اتسلّم للتصنيع"><${DataTable} cols=${[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>`},{key:"k",label:"العيار",num:1,render:r=>r.w>0.004?fk(r.k):"—"},{key:"w",label:"الوزن (جم)",num:1,render:r=>html`<span class=${r.w<-0.004?"neg":""}>${fg(r.w)}</span>`},{key:"f",label:"فاين",num:1,render:r=>fg(r.f)}]} rows=${rows} sort=${["w","desc"]} pageSize=${30} foot=${{w:fg(L.P.strips.w),f:fg(L.P.strips.f)}}/></${Card}>`}
 function JobStartSheet({job,L,catalog,workers,orders,toast,onClose}){
   const J=JOBS[job];const mfg=job==="mfg";
   const [f,setF]=useState({worker:"",src:J.src[0],serial:"",weight:"",karat:"875",item:"",reqCount:"",order:"",note:""});const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
   const up=(k,v)=>setF(o=>({...o,[k]:v}));const pool=L.P[f.src]||{w:0,f:0};
   const bars=job==="refine"?Object.values(L.bars).filter(b=>b.dest==="shop"&&n(b.weight)-b.issued>0.001):[];
-  const k=job==="refine"?n(f.karat):r2(pk(pool));const it=catalog[f.item];
+  const sbk=mfg&&f.src==="strips"&&f.item?(L.stripBy||{})[f.item]:null;
+  const k=job==="refine"?n(f.karat):sbk&&sbk.w>0.004?r2(pk(sbk)):r2(pk(pool));const it=catalog[f.item];
   const pickOrder=v=>{up("order",v);const o=v&&orders[v];if(!o)return;const p=orderProgress(o,L);const nx=p.lines.find(l=>l.left>0)||p.lines[0];if(nx){up("item",nx.item);if(nx.left>0)up("reqCount",String(nx.left))}};
   const save=async()=>{setErr("");const w=workers[f.worker];if(!w)return setErr("اختر العامل.");if(n(f.weight)<=0)return setErr("اكتب الوزنة.");
     if(n(f.weight)>pool.w+0.001)return setErr("رصيد "+POOL[f.src]+" "+fg(pool.w)+" جم فقط.");if(job==="refine"&&!k)return setErr("اختر العيار.");
@@ -4303,7 +4307,7 @@ function JobStartSheet({job,L,catalog,workers,orders,toast,onClose}){
       ${job==="refine"&&html`<${F} full label="السبيكة" hint="اختياري — يملأ الوزن والعيار"><${Sel} id="js-bar" value=${f.serial} set=${v=>{up("serial",v);const b=L.bars[v];if(b){up("weight",String(r2(n(b.weight)-b.issued)));up("karat",String(b.karat))}}}><option value="">بدون</option>${bars.map(b=>html`<option key=${b.serial} value=${b.serial}>${b.serial} — ${fg(n(b.weight)-b.issued)} جم · ${karatLabel(b.karat)}</option>`)}</${Sel}></${F}>`}
       <${F} label=${job==="refine"?"الوزن قبل المصفاة (جم)":"الوزنة (جم)"}><${Num} id="js-wt" value=${f.weight} set=${v=>up("weight",v)}/></${F}>
       ${job==="refine"?html`<${F} label="العيار"><${Sel} id="js-k" value=${f.karat} set=${v=>up("karat",v)}>${KARATS.map(([v,l])=>html`<option key=${v} value=${v}>${l}</option>`)}</${Sel}></${F}>`
-        :html`<${F} label="العيار" hint="متوسط عيار المصدر"><input class="in nm" readOnly value=${fk(k)}/></${F}>`}
+        :html`<${F} label="العيار" hint=${sbk&&sbk.w>0.004?"عيار شرايط الصنف ده":job==="strip"?"عيار الخام — عيار الشرايط بتكتبه إنت عند الاستلام":"متوسط عيار المصدر"}><input class="in nm" readOnly value=${fk(k)}/></${F}>`}
       ${mfg&&html`<${F} full label="أمر التصنيع" hint="اختياري — يملأ الصنف والعدد الباقي من الطلبية"><${OrderSel} id="js-order" orders=${orders} value=${f.order} set=${pickOrder}/></${F}>`}
       ${mfg&&html`<${F} label="الصنف المطلوب" hint="اختياري"><${ItemSel} id="js-item" value=${f.item} set=${v=>up("item",v)} catalog=${catalog}/></${F}>`}
       ${mfg&&html`<${F} label="العدد المطلوب" hint=${it&&n(f.reqCount)?"وزنه "+fg(n(it.w)*n(f.reqCount))+" جم":"عدد القطع المطلوب من الوزنة"}><${Num} id="js-count" ph="0" value=${f.reqCount} set=${v=>up("reqCount",v)}/></${F}>`}
@@ -4311,14 +4315,15 @@ function JobStartSheet({job,L,catalog,workers,orders,toast,onClose}){
     </div>
     <${Calc} items=${[["الفاين",fg(n(f.weight)*k/1000)+" جم","hl"],["رصيد "+POOL[f.src]+" بعد التسليم",fg(pool.w-n(f.weight))+" جم",pool.w-n(f.weight)<-0.001?"neg":""],
       mfg&&it&&n(f.reqCount)?["وزن العدد المطلوب",fg(n(it.w)*n(f.reqCount))+" جم",n(it.w)*n(f.reqCount)>n(f.weight)+0.001&&n(f.weight)>0?"neg":""]:["الوقت","يبدأ تلقائياً"],
-      ...(mfg&&f.src==="strips"&&f.item?[["شرايط الصنف ده",fg((L.stripBy||{})[f.item]||0)+" جم"]]:[])]}/>
+      ...(mfg&&f.src==="strips"&&f.item?[["شرايط الصنف ده",fg(sbk?sbk.w:0)+" جم"+(sbk&&sbk.w>0.004?" عيار "+fk(pk(sbk)):"")]]:[])]}/>
   </${Sheet}>`;
 }
 
 function JobCloseSheet({e,L,catalog,config,toast,onClose}){
   useTick(1000);const job=e.job;const J=JOBS[job];const iw=n(e.inW),ik=n(e.inK)||1000;const limit=n(config&&config.khisyaLimit)||0.5;
   const [f,setF]=useState({outW:"",retW:"",castW:"",cutW:"",added:"",note:e.note||""});const [lines,setLines]=useState([{item:e.item||"",count:n(e.reqCount)?String(n(e.reqCount)):"",scale:""}]);
-  const [sl,setSl]=useState([{item:"",w:""}]);
+  const dk=String((KARATS.find(x=>Math.abs(+x[0]-ik)<0.05)||[ik])[0]);
+  const [sl,setSl]=useState([{item:"",w:"",k:dk}]);
   const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const up=(k,v)=>setF(o=>({...o,[k]:v}));
   const setLn=(i,k,v)=>setLines(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));const setS=(i,k,v)=>setSl(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));
   const ls=lines.filter(l=>l.item&&n(l.count)>0);const sc=ls.reduce((a,l)=>a+n(l.scale),0);
@@ -4328,17 +4333,19 @@ function JobCloseSheet({e,L,catalog,config,toast,onClose}){
   const slv=sl.filter(l=>n(l.w)>0);const outW=job==="strip"?slv.reduce((a,l)=>a+n(l.w),0):n(f.outW);
   /* refine: fine gold before the refinery − weight after it (the output is 999.9) */
   const fineIn=(iw-rw)*ik/1000;
-  const loss=job==="refine"?fineIn-outW:job==="strip"?iw-rw-outW:iw+n(f.added)-sc-rw;
+  const sFine=slv.reduce((a,l)=>a+n(l.w)*n(l.k)/1000,0);const sMix=slv.some(l=>Math.abs(n(l.k)-ik)>0.05);
+  const loss=job==="refine"?fineIn-outW:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):iw+n(f.added)-sc-rw;
   const ms=Date.now()-new Date(e.start);
   const save=async()=>{setErr("");
     if(rw>iw+0.001)return setErr("المرتجع أكبر من الوزنة المستلمة.");
     if(job!=="mfg"&&outW<=0&&rw<=0)return setErr(job==="strip"?"اكتب وزن الشرايط.":"اكتب "+J.outL+".");
-    if(job==="strip"){const ids=slv.map(l=>l.item).filter(Boolean);if(new Set(ids).size!==ids.length)return setErr("فيه صنف مكرر في الشرايط — اجمعه في سطر واحد.")}
+    if(job==="strip"){const ids=slv.map(l=>l.item).filter(Boolean);if(new Set(ids).size!==ids.length)return setErr("فيه صنف مكرر في الشرايط — اجمعه في سطر واحد.");if(slv.some(l=>n(l.k)<=0))return setErr("اختر عيار الشرايط.")}
     if(job==="mfg"){if(lines.some(l=>l.item&&n(l.count)>0&&n(l.scale)<=0))return setErr("اكتب وزن الميزان لكل صنف.");if(!ls.length&&rw<=0)return setErr("سجّل الأصناف المنتجة أو الوزنة المرتجعة.")}
+    if(loss<-0.05&&job==="strip"&&sMix)return setErr("فاين الشرايط أكبر من فاين الدهب المستلم بـ "+fg(-loss)+" جم. راجع الوزن أو العيار.");
     if(loss<-0.05)return setErr(job==="refine"?"الوزن بعد المصفاة أكبر من الفاين الداخل بـ "+fg(-loss)+" جم. راجع الوزن أو عيار السبيكة.":"الخارج أكبر من المستلم بـ "+fg(-loss)+" جم."+(job==="mfg"?" لو أضفت نحاس للعيار اكتبه في «إضافة للعيار».":" راجع الأوزان."));
     const body={end:new Date().toISOString(),hours:r2(hrs(ms)),retW:r2(rw),loss:r2(loss),note:f.note.trim()};
     if(job==="mfg")Object.assign(body,{lines:ls.map(l=>({item:l.item,count:n(l.count),scale:r2(n(l.scale))})),castW:r2(n(f.castW)),cutW:r2(n(f.cutW)),added:r2(n(f.added)),pcs:ls.reduce((a,l)=>a+n(l.count),0),weight:r2(sc)});
-    else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:OUT_K,lossMode:"w"}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w))}))})});
+    else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:OUT_K,lossMode:"w"}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
     setBusy(true);try{await stopSession(e,body);toast("استُلم من "+e.wname+" — "+fhs(ms)+" · خسية "+fg(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
   const has=k=>f[k]!=="";
   return html`<${Sheet} title=${"استلام من "+e.wname} sub=${J.label+" · استلم "+fg(iw)+" جم عيار "+fk(ik)+" الساعة "+hhmm(e.start)} onClose=${onClose} footer=${html`<span class="msg">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>استلام وإيقاف الوقت</button>`}>
@@ -4363,14 +4370,16 @@ function JobCloseSheet({e,L,catalog,config,toast,onClose}){
       <${Calc} items=${[["المستلم",fg(iw)+" جم"],["الأصناف (ميزان)",fg(sc)+" جم"],["الفرق عن الفعلي",fg(actual-sc),actual-sc<-0.005?"neg":""],["خسية السبك",has("castW")?fg(iw+n(f.added)-n(f.castW)):"—"],["خسية التقطيع",has("castW")&&has("cutW")?fg(n(f.castW)-n(f.cutW)):"—"],["الخسية",fg(loss),loss>limit?"neg":"hl"],["العدد: المطلوب / المنتج",(n(e.reqCount)?fi(n(e.reqCount)):"—")+" / "+fi(ls.reduce((a,l)=>a+n(l.count),0))],["قطعة/ساعة",ms>60000&&ls.length?(ls.reduce((a,l)=>a+n(l.count),0)/hrs(ms)).toFixed(1):"—"]]}/>`
     :job==="strip"?html`
       <div class="sect">الشرايط المستلمة ووزنها</div>
-      <div class="tw"><table class="t lines"><thead><tr><th>شرايط صنف</th><th class="n">وزن الشرايط (جم)</th><th></th></tr></thead><tbody>
-        ${sl.map((l,i)=>html`<tr key=${i}><td style=${{minWidth:"190px"}}><${ItemSel} id=${"jc-si-"+i} value=${l.item} set=${v=>setS(i,"item",v)} catalog=${catalog}/></td>
-          <td style=${{width:"140px"}}><${Num} id=${"jc-sw-"+i} value=${l.w} set=${v=>setS(i,"w",v)}/></td>
+      <div class="tw"><table class="t lines"><thead><tr><th>شرايط صنف</th><th>العيار</th><th class="n">وزن الشرايط (جم)</th><th></th></tr></thead><tbody>
+        ${sl.map((l,i)=>html`<tr key=${i}><td style=${{minWidth:"170px"}}><${ItemSel} id=${"jc-si-"+i} value=${l.item} set=${v=>setS(i,"item",v)} catalog=${catalog}/></td>
+          <td style=${{width:"132px"}}><${Sel} id=${"jc-sk-"+i} value=${l.k} set=${v=>setS(i,"k",v)}>${KARATS.map(([v,x])=>html`<option key=${v} value=${v}>${x}</option>`)}</${Sel}></td>
+          <td style=${{width:"130px"}}><${Num} id=${"jc-sw-"+i} value=${l.w} set=${v=>setS(i,"w",v)}/></td>
           <td>${sl.length>1&&html`<button class="btn ghost sm" aria-label="حذف السطر" onClick=${()=>setSl(x=>x.filter((_,j)=>j!==i))}><${I} n="x"/></button>`}</td></tr>`)}
       </tbody></table></div>
-      <button class="btn sm" style=${{justifySelf:"start"}} onClick=${()=>setSl(x=>[...x,{item:"",w:""}])}><${I} n="plus"/>صنف آخر</button>
+      <button class="btn sm" style=${{justifySelf:"start"}} onClick=${()=>setSl(x=>[...x,{item:"",w:"",k:x[x.length-1].k}])}><${I} n="plus"/>صنف آخر</button>
       <div class="fg"><${F} label="مرتجع بدون شغل" hint=${"يرجع "+POOL[e.src||J.src[0]]}><${Num} id="jc-ret" value=${f.retW} set=${v=>up("retW",v)}/></${F}></div>
-      <${Calc} items=${[["المستلم",fg(iw)+" جم"],["الشرايط",fg(outW)+" جم"+(slv.length>1?" · "+fi(slv.length)+" صنف":"")],["الخسية",fg(loss)+" جم",loss>limit?"neg":"hl"],["تدخل",POOL.strips]]}/>`
+      <${Calc} items=${[["المستلم",fg(iw)+" جم عيار "+fk(ik)],["الشرايط",fg(outW)+" جم"+(slv.length>1?" · "+fi(slv.length)+" صنف":"")],["فاين الشرايط",fg(sFine)+" جم"],...(sMix?[["فاين المستلم",fg(fineIn)+" جم"],["زيادة الوزن (سبيكة العيار)",fg(Math.max(0,outW-(iw-rw)))+" جم"]]:[]),[sMix?"الخسية (فاين)":"الخسية",fg(loss)+" جم",loss>limit?"neg":"hl"]]}/>
+      <div style=${{fontSize:"12px",color:"var(--muted)"}}>العيار إنت اللي بتحدده لكل شرايط. لو عيار الشرايط غير عيار الخام (مثلاً شرايط 875 من دهب 999.9) الخسية بتتحسب بالفاين: فاين المستلم − فاين الشرايط.</div>`
     :html`
       <div class="fg">
         <${F} label=${J.outL}><${Num} id="jc-out" value=${f.outW} set=${v=>up("outW",v)}/></${F}>

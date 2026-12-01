@@ -1,7 +1,7 @@
 /* خزائن الذهب – تطبيق مستقل يعمل على Firebase (Firestore + Authentication) */
 (function(){
 "use strict";
-const APP_VERSION="19";
+const APP_VERSION="20";
 const BR={b2:"بوابة ELPOP",b4:"بوابة 4"};
 const VAULT_TITLE="خزينة السعودية (جدة) EL POP";
 const BKEYS=["b2","b4"];
@@ -201,7 +201,14 @@ function render(){
   if(!S.items.length&&S.route!=="items")html+=`<div class="note info">لسه مفيش أصناف.${isAdmin()?" ادخل على «الإعدادات» وضيف الأصناف.":""}</div>`;
   const [v,b]=VIEWFN[S.route];app.innerHTML=html+v();b();bindPrintButtons();
 }
-let rt=null;function rerender(){
+/* raw gold (sold by weight) must always exist; add it once if an older setup is missing it */
+let rawChecked=null;
+function ensureRaw(){if(rawChecked===S.items||!S.itemsLoaded||!S.rolesLoaded||!isAdmin()||!S.online)return;rawChecked=S.items;
+  const raw=S.items.find(i=>i.unit==="g"||String(i.name).replace(/\s/g,"").includes("خام"));
+  if(raw){if(raw.off||raw.unit!=="g"){db.doc("config/items").set({items:S.items.map(i=>i===raw?{...i,unit:"g",weight:1,off:undefined}:i).map(i=>{const o={...i};if(o.off===undefined)delete o.off;return o})}).catch(()=>{})}return}
+  let n=1;while(S.items.some(i=>i.id==="i"+String(n).padStart(2,"0")))n++;
+  db.doc("config/items").set({items:S.items.concat([{id:"i"+String(n).padStart(2,"0"),name:"دهب خام",weight:1,karat:999.9,min:0,unit:"g"}])}).then(()=>audit("إضافة صنف","دهب خام (بالوزن)")).catch(()=>{rawChecked=null})}
+let rt=null;function rerender(){ensureRaw();
   const a=document.activeElement;
   if(a&&a.matches&&a.matches("input,textarea,select")&&["new","count","items","cash","app","log"].includes(S.route)){clearTimeout(rt);rt=setTimeout(rerender,1500);return}
   render();
@@ -266,7 +273,7 @@ function stockRows(bal){
     const per=bs.map(b=>{const by={};let t=0;for(const l of LOCS){by[l]=q(bal,b,l,it.id)}for(const l of locs)t+=by[l];return{b,by,t,st:status(bal,b,it)}});
     const pcs=per.reduce((a,p)=>a+p.t,0);const worst=per.reduce((w,p)=>SEV[p.st.k]<SEV[w.k]?p.st:w,{k:"ok",t:"متوفر"});
     const g=pcs*iw(it.id);return{it,per,pcs,g,g24:g*ik(it.id)/999.9,worst}});
-  if(SV.hideZero)rows=rows.filter(r=>r.pcs!==0);
+  if(SV.hideZero)rows=rows.filter(r=>r.pcs!==0||r.it.unit==="g");
   const by={weight:(a,b)=>iw(a.it.id)-iw(b.it.id),grams:(a,b)=>b.g-a.g,low:(a,b)=>a.pcs-b.pcs,alerts:(a,b)=>SEV[a.worst.k]-SEV[b.worst.k]||iw(a.it.id)-iw(b.it.id)}[SV.sort];
   return rows.sort(by);
 }
@@ -1199,7 +1206,7 @@ async function printSystem(range){
   // totals
   let g24=0,gr=0,pcs=0;const items=[];
   for(const it of S.items){let n=0;for(const b of B)for(const l of LOCS)n+=q(bal,b,l,it.id);const g=n*iw(it.id),k=g*ik(it.id)/999.9;
-    if(it.unit!=="g")pcs+=n;gr+=g;g24+=k;if(n)items.push({it,n,g,k})}
+    if(it.unit!=="g")pcs+=n;gr+=g;g24+=k;if(n||(it.unit==="g"&&!it.off))items.push({it,n,g,k})}
   items.sort((a,b)=>iw(a.it.id)-iw(b.it.id));
   const cash=B.reduce((a,b)=>a+(snap?snap.cash[b]:cashBal(b)),0);const openCash=open?B.reduce((a,b)=>a+open.cash[b],0):null;
   // moves without vault / branch, no internal transfers, no voided

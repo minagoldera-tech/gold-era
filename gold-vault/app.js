@@ -1,7 +1,7 @@
 /* خزائن الذهب – تطبيق مستقل يعمل على Firebase (Firestore + Authentication) */
 (function(){
 "use strict";
-const APP_VERSION="18";
+const APP_VERSION="19";
 const BR={b2:"بوابة ELPOP",b4:"بوابة 4"};
 const VAULT_TITLE="خزينة السعودية (جدة) EL POP";
 const BKEYS=["b2","b4"];
@@ -1189,7 +1189,7 @@ function bItems(){
 /* ---------- FULL SYSTEM REPORT (classic-modern PDF via print) ----------
    Totals and stock are summed over every place and branch; moves are listed without saying which vault or branch;
    internal transfers and app reservations are left out (they only move gold inside the system); voided records are left out. */
-const SYS_LABEL={sale_sub:"بيع",sale_show:"بيع",sale_main:"بيع",cust_ret:"مرتجع عميل",app_del:"بيع (أبلكيشن)",in_main:"وارد",open:"رصيد افتتاحي",buy:"شراء من عميل",out_main:"منصرف",adjust:"تسوية جرد"};
+const SYS_LABEL={sale_sub:"بيع",sale_show:"بيع",sale_main:"بيع",cust_ret:"مرتجع عميل",app_del:"بيع (أبلكيشن)",in_main:"وارد",buy:"شراء من عميل",out_main:"منصرف"};
 async function printSystem(range){
   const [from,to]=range||faRange();const money=showMoney();const B=allowedBranches();
   toast("بيجهّز تقرير المنظومة…");
@@ -1207,7 +1207,7 @@ async function printSystem(range){
   const exps=cs.filter(c=>!c.void&&c.kind==="out"&&B.includes(c.branch)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
   let sg=0,sm=0,nInv=0,bg=0,bm=0,ig=0;
   for(const m of moves){const t=T[m.type];const g=m.lines.reduce((a,l)=>a+lineG(l),0);
-    if(t.sale){sg+=t.sale*g;sm+=t.sale*payTotal(m.pay);if(t.sale>0)nInv++}else if(m.type==="buy"){bg+=g;bm+=payTotal(m.pay)}else if(m.type==="in_main"||m.type==="open")ig+=g}
+    if(t.sale){sg+=t.sale*g;sm+=t.sale*payTotal(m.pay);if(t.sale>0)nInv++}else if(m.type==="buy"){bg+=g;bm+=payTotal(m.pay)}else if(m.type==="in_main")ig+=g}
   const ex=exps.reduce((a,c)=>a+c.amount,0);const byCat={};exps.forEach(c=>byCat[c.cat]=(byCat[c.cat]||0)+c.amount);
   const period=from==="2000-01-01"?"كل الفترات":from===to?fdate(from):(from.slice(0,7)===to.slice(0,7)&&from.endsWith("-01")&&(to===monthEnd(to.slice(0,7))||to===today())?fmonth(from.slice(0,7)):`من ${fdate(from)} إلى ${fdate(to)}`);
   const sec=(n,t)=>`<div class="sr-sec"><span class="sr-n">${n}</span><h2>${t}</h2></div>`;
@@ -1227,20 +1227,20 @@ async function printSystem(range){
   // 3) moves
   h+=`<div class="sr-break"></div>`+sec(3,`الحركات – ${esc(period)}`);
   if(!moves.length)h+=`<p class="sr-empty">مفيش حركات في الفترة دي.</p>`;
-  else{h+=`<table class="sr-tbl"><thead><tr><th>#</th><th>التاريخ</th><th>الحركة</th><th>الإذن</th><th>العميل</th><th>الأصناف</th><th>الجرام</th>${money?"<th>المبلغ</th>":""}<th>الموظف</th></tr></thead><tbody>`;
+  else{h+=`<table class="sr-tbl"><thead><tr><th>#</th><th>التاريخ</th><th>الحركة</th><th>الإذن</th><th>العميل</th><th>الأصناف</th><th>الجرام</th>${money?"<th>المبلغ</th>":""}</tr></thead><tbody>`;
     let lastD="";moves.forEach((m,i)=>{const g=m.lines.reduce((a,l)=>a+lineG(l),0);const s=T[m.type].sale||1;
-      if(m.date!==lastD){h+=`<tr class="sr-day"><td colspan="${money?9:8}">${fdate(m.date)}</td></tr>`;lastD=m.date}
+      if(m.date!==lastD){h+=`<tr class="sr-day"><td colspan="${money?8:7}">${fdate(m.date)}</td></tr>`;lastD=m.date}
       h+=`<tr><td>${i+1}</td><td>${ftime(m.ts)}</td><td><span class="sr-tag t-${m.type.split("_")[0]}">${SYS_LABEL[m.type]}</span></td><td>${esc(m.inv||m.order||"")}</td><td>${esc(m.cust||"")}</td>
-        <td class="sr-items">${m.lines.map(l=>`${esc(iname(l.item))} × ${fmt(l.qty)}`).join("، ")}</td><td>${fmt(g)}</td>${money?`<td>${payTotal(m.pay)?fmt(payTotal(m.pay)):""}</td>`:""}<td>${esc(m.emp||nameOf(m.by))}</td></tr>`});
-    h+=`</tbody><tfoot><tr><td colspan="6">صافي المبيعات</td><td>${fmt(sg)}</td>${money?`<td>${fmt(sm)}</td>`:""}<td></td></tr></tfoot></table>`}
+        <td class="sr-items">${m.lines.map(l=>`${esc(iname(l.item))} × ${fmt(l.qty)}`).join("، ")}</td><td>${fmt(g)}</td>${money?`<td>${payTotal(m.pay)?fmt(payTotal(m.pay)):""}</td>`:""}</tr>`});
+    h+=`</tbody><tfoot><tr><td colspan="6">صافي المبيعات</td><td>${fmt(sg)}</td>${money?`<td>${fmt(sm)}</td>`:""}</tr></tfoot></table>`}
   // 4) expenses
   if(money||canSee("exp")){
     h+=`<div class="sr-break"></div>`+sec(4,`المصروفات – ${esc(period)}`);
     if(!exps.length)h+=`<p class="sr-empty">مفيش مصروفات في الفترة دي.</p>`;
     else{h+=`<div class="sr-cats">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join("")}</div>
-      <table class="sr-tbl"><thead><tr><th>#</th><th>التاريخ</th><th>البند</th><th>البيان</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>
-      ${exps.map((c,i)=>`<tr><td>${i+1}</td><td>${fdate(c.date)}</td><td>${esc(c.cat)}</td><td class="sr-items">${esc(c.desc)}</td><td>${fmt(c.amount)}</td><td>${esc(c.emp||nameOf(c.by))}</td></tr>`).join("")}
-      </tbody><tfoot><tr><td colspan="4">إجمالي المصروفات</td><td>${fmt(ex)}</td><td></td></tr></tfoot></table>`}
+      <table class="sr-tbl"><thead><tr><th>#</th><th>التاريخ</th><th>البند</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>
+      ${exps.map((c,i)=>`<tr><td>${i+1}</td><td>${fdate(c.date)}</td><td>${esc(c.cat)}</td><td class="sr-items">${esc(c.desc)}</td><td>${fmt(c.amount)}</td></tr>`).join("")}
+      </tbody><tfoot><tr><td colspan="4">إجمالي المصروفات</td><td>${fmt(ex)}</td></tr></tfoot></table>`}
   }
   h+=`<footer class="sr-foot"><span>${esc(VAULT_TITLE)}</span><span>تقرير اتطبع من البرنامج – ${fdate(today())} ${clockText()}</span></footer>`;
   let p=$("#print");if(!p){p=document.createElement("div");p.id="print";document.body.appendChild(p)}

@@ -1,7 +1,7 @@
 /* خزائن الذهب – تطبيق مستقل يعمل على Firebase (Firestore + Authentication) */
 (function(){
 "use strict";
-const APP_VERSION="16";
+const APP_VERSION="18";
 const BR={b2:"بوابة ELPOP",b4:"بوابة 4"};
 const VAULT_TITLE="خزينة السعودية (جدة) EL POP";
 const BKEYS=["b2","b4"];
@@ -136,6 +136,19 @@ function status(bal,b,it){
 function cashEffects(list,b){let t=0;for(const c of list){if(c.void||c.branch!==b)continue;t+=(c.kind==="in"?1:-1)*(Number(c.amount)||0)}return t}
 function moveCash(list,b){let t=0;for(const m of list){if(m.void||m.branch!==b)continue;const p=T[m.type]?.pay;if(p&&m.pay)t+=p*(Number(m.pay.cash)||0)}return t}
 const cashBal=b=>(Number(S.closing?.cash?.[b])||0)+cashEffects(S.cash,b)+moveCash(S.live,b);
+/* a record belongs to a closed (carried-over) period: by date for month closings, by time for older closings and resets */
+const closed=x=>!!S.closing&&(S.closing.upto?x.date<=S.closing.upto:x.ts<=S.closing.ts);
+const dayBefore=d=>{const t=new Date(d+"T12:00:00Z");t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10)};
+/* the earliest day whose end-of-day balance can be worked out from what is loaded */
+const snapFloor=()=>S.closing?(S.closing.upto||S.closing.date||"0000"):"0000";
+/* gold & cash balances as they stood at the end of day d (everything dated after d is taken back out) */
+function snapshotAt(d){
+  const bal=balances();const cash={};
+  for(const m of S.live){if(m.void||!(m.date>d))continue;for(const x of deltas(m)){const L=bal[x.b]?.[x.loc];if(L)L[x.item]=(L[x.item]||0)-x.d}}
+  const lm=S.live.filter(m=>m.date>d),lc=S.cash.filter(c=>c.date>d);
+  for(const b of BKEYS)cash[b]=Math.round((cashBal(b)-cashEffects(lc,b)-moveCash(lm,b))*100)/100;
+  return{bal,cash};
+}
 async function movesInRange(from,to){
   const cd=S.closing?.date;
   if(!cd||from>cd)return S.live.filter(m=>m.date>=from&&m.date<=to);
@@ -204,7 +217,7 @@ function vHome(){
   for(const b of bs)for(const it of S.items)for(const l of LOCS){const v=q(bal,b,l,it.id);tg+=v*iw(it.id);t24+=v*iw(it.id)*ik(it.id)/999.9;if(it.unit!=="g")tp+=v}
   const tcash=bs.reduce((a,b)=>a+cashBal(b),0);
   let h=`<section class="hero"><div class="hero-t"><h2>${VAULT_TITLE}</h2><span class="hero-m">${fmonth(t.slice(0,7))}</span></div>
-    <div class="hero-c"><b id="clock">${clockText()}</b><span>${fdate(t)}</span></div></section>
+    <div class="hero-c"><b id="clock">${clockText()}</b><span>${fdate(t)}</span>${canSee("archive")||isAdmin()?`<button class="btn sm sysbtn" id="sys_print">طباعة تقرير المنظومة (PDF)</button><div class="sysdates" id="sys_box" hidden><label>من<input type="date" id="sys_from" value="${SP.from||monthStart()}"></label><label>إلى<input type="date" id="sys_to" value="${SP.to||today()}"></label><button class="btn sm gold" id="sys_go">طباعة</button></div>`:""}</div></section>
   <div class="bigtiles ${showMoney()?"":"one"}">
     <div class="bigtile gold"><span class="bt-l">إجمالي الدهب</span><b>${fmt(t24)}</b><span class="bt-u">جرام عيار 24</span>
       <div class="bt-s"><span>${fmt(tg)} جم وزن قائم</span><span>${fmt(tp)} قطعة</span>${bs.length>1?bs.map(b=>{let g=0;for(const it of S.items)for(const l of LOCS)g+=q(bal,b,l,it.id)*iw(it.id)*ik(it.id)/999.9;return `<span>${BR[b]}: ${fmt(g)}</span>`}).join(""):""}</div></div>
@@ -235,7 +248,11 @@ function vHome(){
 }
 function bindFix(){document.querySelectorAll("[data-fix]").forEach(b=>b.onclick=()=>{const [br,type,item]=b.dataset.fix.split("|");
   S.draft={branch:br,type,lines:[{item,qty:1}]};location.hash="new"})}
-function bHome(){bindFix();bindMoveActions()}
+const SP={from:null,to:null};
+function bHome(){bindFix();bindMoveActions();if(!$("#sys_print"))return;
+  $("#sys_print").onclick=()=>{const b=$("#sys_box");b.hidden=!b.hidden};
+  $("#sys_from").onchange=e=>SP.from=e.target.value;$("#sys_to").onchange=e=>SP.to=e.target.value;
+  $("#sys_go").onclick=()=>{const f=$("#sys_from").value,t=$("#sys_to").value;if(!f||!t)return toast("اختار التاريخين");if(f>t)return toast("«من» لازم يكون قبل «إلى»");printSystem([f,t])}}
 
 /* ---------- STOCK ---------- */
 const SV=(()=>{let v={};try{v=JSON.parse(store.get("gv.sv")||"{}")}catch(e){}return Object.assign({view:"all",sort:"weight",mode:"cards",q:"",hideZero:false},v,{q:""})})();
@@ -432,6 +449,7 @@ function bNew(){
   $("#reset").onclick=()=>{if(d.editOf)return cancelEdit();const b=d.branch,t=d.type;S.draft=Object.assign(freshDraft(),{branch:b,type:t});render()};
   $("#save").onclick=()=>{keep();saveMove()};
 }
+const closedMsg=()=>`الفترة لحد ${fdate(S.closing.upto)} اترحّلت واتقفلت – اختار تاريخ بعدها.`;
 function writeDoc(col,data,okMsg){
   /* With offline persistence the write lands in the local cache immediately and syncs later; errors arrive async. */
   db.collection(col).doc().set(data).catch(e=>toast("ما اتحفظش: "+errText(e)));
@@ -450,6 +468,7 @@ function buildMove(d){
   const lines=[...seen.values()].filter(l=>l.qty).map(l=>t.loc?{...l,loc:d.loc}:l);
   if(!lines.length)return{err:"ضيف صنف واحد على الأقل."};
   if(!d.date)return{err:"اختار التاريخ."};
+  if(S.closing?.upto&&d.date<=S.closing.upto)return{err:closedMsg()};
   if(t.app&&!String(d.order||"").trim())return{err:"اكتب رقم الطلب / رقم العميل."};
   const m={date:d.date,ts:Date.now(),branch:d.branch,type:d.type,lines,note:String(d.note||"").trim(),emp:myName(),by:S.email,void:false};
   if(t.to)m.to=other(d.branch);
@@ -482,7 +501,7 @@ function saveMove(){
 
 /* ---------- MOVE CARD + ACTIONS (shared) ---------- */
 function lineSummary(m){return m.lines.map(ln=>`<b>${esc(iname(ln.item))}</b> × ${ln.qty>0&&T[m.type]?.signed?"+":""}${fmt(ln.qty)}${isG(ln.item)?" جم"+(ln.k&&ln.k!=999.9?" عيار "+ln.k:""):""}`).join("، ")}
-const editable=m=>can("edit")&&!(S.closing&&m.ts<=S.closing.ts)&&allowedBranches().includes(m.branch);
+const editable=m=>can("edit")&&!closed(m)&&allowedBranches().includes(m.branch);
 function moveActions(m){
   if(!editable(m))return "";
   if(m.void)return m.replacedBy?"":`<button class="btn xs" data-restore="${m.id}">استرجاع</button>`;
@@ -587,7 +606,7 @@ function bApp(){
 }
 
 /* ---------- CASH BOX ---------- */
-const CS={kind:"out",month:null,draft:{cat:"",desc:"",amount:"",date:null,branch:null}};
+const CS={showVoid:false,kind:"out",month:null,draft:{cat:"",desc:"",amount:"",date:null,branch:null}};
 function vCash(){
   if(!CS.month)CS.month=today().slice(0,7);const d=CS.draft;if(!d.date)d.date=today();if(!d.branch||!allowedBranches().includes(d.branch))d.branch=bsel()[0];
   const cats=CASH_CATS[CS.kind];if(!cats.includes(d.cat))d.cat=cats[0];
@@ -614,6 +633,7 @@ function bCash(){
   $("#c_save")&&($("#c_save").onclick=()=>{keep();const a=Number(d.amount);const e=$("#c_err");
     if(!(a>0))return e.innerHTML=`<div class="note bad">اكتب المبلغ.</div>`;
     if(!d.date)return e.innerHTML=`<div class="note bad">اختار التاريخ.</div>`;
+    if(S.closing?.upto&&d.date<=S.closing.upto)return e.innerHTML=`<div class="note bad">${esc(closedMsg())}</div>`;
     writeDoc("cash",{date:d.date,ts:Date.now(),branch:d.branch,kind:CS.kind,cat:d.cat,desc:d.desc.trim(),amount:a,by:S.email,emp:myName(),void:false},CS.kind==="in"?"اتسجل الإيداع ✓":"اتسجل السحب ✓");
     CS.draft={cat:d.cat,desc:"",amount:"",date:d.date,branch:d.branch};render()});
   $("#cm_prev").onclick=()=>{CS.month=addMonths(CS.month,-1);render()};
@@ -621,20 +641,21 @@ function bCash(){
   (async()=>{const box=$("#cashBody");const from=CS.month+"-01",to=monthEnd(CS.month);let list,mv;
     try{[list,mv]=await Promise.all([cashInRange(from,to),movesInRange(from,to)])}catch(e){box.innerHTML=`<div class="note bad">ما قدرناش نجيب الشهر ده (محتاج إنترنت).</div>`;return}
     if(!box.isConnected)return;
-    const bs=bsel();list=list.filter(c=>bs.includes(c.branch));mv=mv.filter(m=>!m.void&&bs.includes(m.branch)&&T[m.type]?.pay&&m.pay);
+    const bs=bsel();list=list.filter(c=>bs.includes(c.branch)&&(CS.showVoid||!c.void));mv=mv.filter(m=>!m.void&&bs.includes(m.branch)&&T[m.type]?.pay&&m.pay);
     let tin=0,tout=0;for(const c of list){if(c.void)continue;if(c.kind==="in")tin+=c.amount;else tout+=c.amount}
     let sc=0,sb=0,sk=0,bc=0;for(const m of mv){const p=T[m.type].pay;if(p>0){sc+=m.pay.cash||0;sb+=m.pay.bank||0;sk+=m.pay.card||0}else bc+=m.pay.cash||0}
-    let h=showMoney()?`<div class="kpis"><div class="kpi"><span>إيداعات الشهر</span><b>${fmt(tin)}</b><i>ر.س</i></div><div class="kpi bad"><span>سحب ومصروفات الشهر</span><b>${fmt(tout)}</b><i>ر.س</i></div>
+    const op=S.closing?.upto&&S.closing.upto===monthEnd(addMonths(CS.month,-1))?bs.reduce((a,b)=>a+(Number(S.closing.cash?.[b])||0),0):null;
+    let h=showMoney()?`<div class="kpis">${op!==null?`<div class="kpi"><span>رصيد افتتاحي (مُرحّل من ${fmonth(S.closing.upto.slice(0,7))})</span><b>${fmt(op)}</b><i>ر.س</i></div>`:""}<div class="kpi"><span>إيداعات الشهر</span><b>${fmt(tin)}</b><i>ر.س</i></div><div class="kpi bad"><span>سحب ومصروفات الشهر</span><b>${fmt(tout)}</b><i>ر.س</i></div>
       <div class="kpi"><span>مبيعات كاش</span><b>${fmt(sc)}</b><i>بنك ${fmt(sb)} · شبكة ${fmt(sk)}</i></div><div class="kpi warn"><span>كاش خارج (شراء/مرتجع)</span><b>${fmt(bc)}</b><i>ر.س</i></div></div>`:"";
     cashRows=[["التاريخ","الفرع","النوع","البند","البيان","المبلغ","الموظف","الحالة"]];
-    h+=`<section class="panel"><h3>الإيداعات والسحوبات – ${fmonth(CS.month)}</h3>`;
+    h+=`<section class="panel"><div class="head"><h3>الإيداعات والسحوبات – ${fmonth(CS.month)}</h3><label class="chk"><input type="checkbox" id="c_sv" ${CS.showVoid?"checked":""}> إظهار المتراجع عنه</label></div>`;
     if(!list.length)h+=`<div class="empty">مفيش إيداعات أو سحوبات في الشهر ده.</div>`;
     else{h+=`<div class="tbl-wrap"><table><thead><tr><th>التاريخ</th><th>الفرع</th><th>النوع</th><th class="name">البند</th><th class="name">البيان</th><th>المبلغ</th><th>الموظف</th><th></th></tr></thead><tbody>`;
-      for(const c of list.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.ts-a.ts)){const ok=can("edit")&&!(S.closing&&c.ts<=S.closing.ts);
+      for(const c of list.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.ts-a.ts)){const ok=can("edit")&&!closed(c);
         h+=`<tr class="${c.void?"voidrow":""}"><td>${fdate(c.date)}</td><td>${BR[c.branch]}</td><td><span class="chip ${c.kind==="in"?"ok":"bad"}">${c.kind==="in"?"إيداع":"سحب"}</span></td><td class="name">${esc(c.cat)}</td><td class="name">${esc(c.desc)}</td><td><b>${fmt(c.amount)}</b></td><td>${esc(c.emp||nameOf(c.by))}</td><td>${ok?(c.void?`<button class="btn xs" data-cr="${c.id}">استرجاع</button>`:`<button class="btn xs danger" data-cv="${c.id}">تراجع</button>`):(c.void?'<span class="chip bad">ملغي</span>':"")}</td></tr>`;
         cashRows.push([fdate(c.date),BR[c.branch],c.kind==="in"?"إيداع":"سحب",c.cat,c.desc,c.amount,c.emp||nameOf(c.by),c.void?"ملغي":""])}
       h+=`</tbody></table></div>`}
-    box.innerHTML=h+`</section>`;
+    box.innerHTML=h+`</section>`;$("#c_sv").onchange=e=>{CS.showVoid=e.target.checked;render()};
     const upd=(id,v)=>{const c=list.find(x=>x.id===id);audit(v?"تراجع عن خزينة":"استرجاع خزينة",c?`${c.kind==="in"?"إيداع":"سحب"} ${fmt(c.amount)} – ${c.cat} – ${c.desc}`:"",{ref:id,branch:c?.branch});return db.collection("cash").doc(id).update({void:v,voidBy:S.email,voidAt:Date.now()}).then(()=>{toast(v?"اتراجع":"اترجع");render()}).catch(e=>toast(errText(e)))};
     document.querySelectorAll("[data-cv]").forEach(b=>b.onclick=()=>{if(b.dataset.sure)upd(b.dataset.cv,true);else{b.dataset.sure=1;b.textContent="متأكد؟"}});
     document.querySelectorAll("[data-cr]").forEach(b=>b.onclick=()=>upd(b.dataset.cr,false));
@@ -644,7 +665,7 @@ function bCash(){
 
 
 /* ---------- EXPENSES SHEET (like the old «مصروفات عام») ---------- */
-const EX={month:null,cat:"",kind:"out",draft:{cat:"مصروفات عامة",desc:"",amount:"",date:null,branch:null}};let expRows=[];
+const EX={showVoid:false,month:null,cat:"",kind:"out",draft:{cat:"مصروفات عامة",desc:"",amount:"",date:null,branch:null}};let expRows=[];
 function vExp(){
   if(!EX.month)EX.month=today().slice(0,7);const d=EX.draft;if(!d.date)d.date=today();if(!d.branch||!allowedBranches().includes(d.branch))d.branch=bsel()[0];
   let h=`<div class="head"><div><h2>المصروفات</h2><div class="vault-title">${fmonth(EX.month)} – ${bsel().length>1?"الفرعين":BR[bsel()[0]]}</div></div><div class="exp"><button class="btn sm" id="exExp">Excel</button><button class="btn sm" data-pdf="exExp">طباعة / PDF</button></div></div>`;
@@ -657,6 +678,7 @@ function vExp(){
     <div id="e_err"></div><div class="row"><button class="btn gold" id="e_save">حفظ المصروف</button><span class="muted small">المصروف بيتخصم من كاش الخزينة.</span></div></section>`;
   h+=`<section class="daynav"><button class="btn" id="em_prev">‹ الشهر اللي قبله</button><div class="dayc"><b>${fmonth(EX.month)}</b></div><button class="btn" id="em_next" ${EX.month>=today().slice(0,7)?"disabled":""}>الشهر اللي بعده ›</button></section>
   <section class="toolbar"><label>البند<select id="e_fcat"><option value="">كل البنود</option>${CASH_CATS.out.map(c=>`<option ${EX.cat===c?"selected":""}>${c}</option>`).join("")}</select></label>
+  <label class="chk"><input type="checkbox" id="e_sv" ${EX.showVoid?"checked":""}> إظهار المتراجع عنه</label>
   <label>يعرض<select id="e_kind"><option value="out" ${EX.kind==="out"?"selected":""}>المصروفات (سحب) بس</option><option value="all" ${EX.kind==="all"?"selected":""}>السحب والإيداع</option></select></label></section>
   <div id="expBody"><div class="empty">جاري التحميل…</div></div>`;
   return h;
@@ -666,13 +688,14 @@ function bExp(){
   ["e_cat","e_amt","e_date","e_desc","e_br"].forEach(id=>{const e=$("#"+id);if(e)e.oninput=e.onchange=keep});
   $("#e_save")&&($("#e_save").onclick=()=>{keep();const a=Number(d.amount);const e=$("#e_err");
     if(!(a>0))return e.innerHTML=`<div class="note bad">اكتب المبلغ.</div>`;if(!d.desc.trim())return e.innerHTML=`<div class="note bad">اكتب البيان (المصروف ده إيه).</div>`;
+    if(S.closing?.upto&&d.date<=S.closing.upto)return e.innerHTML=`<div class="note bad">${esc(closedMsg())}</div>`;
     writeDoc("cash",{date:d.date,ts:Date.now(),branch:d.branch,kind:"out",cat:d.cat,desc:d.desc.trim(),amount:a,by:S.email,emp:myName(),void:false},"اتسجل المصروف ✓");
     EX.draft={cat:d.cat,desc:"",amount:"",date:d.date,branch:d.branch};render()});
   $("#em_prev").onclick=()=>{EX.month=addMonths(EX.month,-1);render()};$("#em_next").onclick=()=>{EX.month=addMonths(EX.month,1);render()};
-  $("#e_fcat").onchange=e=>{EX.cat=e.target.value;render()};$("#e_kind").onchange=e=>{EX.kind=e.target.value;render()};
+  $("#e_fcat").onchange=e=>{EX.cat=e.target.value;render()};$("#e_sv").onchange=e=>{EX.showVoid=e.target.checked;render()};$("#e_kind").onchange=e=>{EX.kind=e.target.value;render()};
   (async()=>{const box=$("#expBody");let list;try{list=await cashInRange(EX.month+"-01",monthEnd(EX.month))}catch(e){box.innerHTML=`<div class="note bad">محتاج إنترنت.</div>`;return}
     if(!box.isConnected)return;const bs=bsel();
-    list=list.filter(c=>bs.includes(c.branch)&&(EX.kind==="all"||c.kind==="out")&&(!EX.cat||c.cat===EX.cat)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
+    list=list.filter(c=>(EX.showVoid||!c.void)&&bs.includes(c.branch)&&(EX.kind==="all"||c.kind==="out")&&(!EX.cat||c.cat===EX.cat)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
     const live=list.filter(c=>!c.void);const out=live.filter(c=>c.kind==="out").reduce((a,c)=>a+c.amount,0),inn=live.filter(c=>c.kind==="in").reduce((a,c)=>a+c.amount,0);
     const byCat={};live.filter(c=>c.kind==="out").forEach(c=>byCat[c.cat]=(byCat[c.cat]||0)+c.amount);const mx=Math.max(1,...Object.values(byCat));
     let h=`<div class="kpis"><div class="kpi bad"><span>إجمالي المصروفات</span><b>${fmt(out)}</b><i>ر.س – ${fmonth(EX.month)}</i></div><div class="kpi"><span>عدد البنود</span><b>${live.filter(c=>c.kind==="out").length}</b><i>مصروف</i></div>${EX.kind==="all"?`<div class="kpi"><span>إيداعات</span><b>${fmt(inn)}</b><i>ر.س</i></div>`:""}</div>`;
@@ -681,7 +704,7 @@ function bExp(){
     h+=`<section class="panel"><h3>ورقة المصروفات – ${fmonth(EX.month)}</h3>`;
     if(!list.length)h+=`<div class="empty">مفيش مصروفات في الشهر ده.</div>`;
     else{h+=`<div class="tbl-wrap"><table><thead><tr><th>م</th><th>التاريخ</th><th>الصيغة</th><th class="name">البند</th><th class="name">البيان</th><th>المبلغ</th><th>الفرع</th><th>الموظف</th><th></th></tr></thead><tbody>`;
-      let run=0;list.forEach((c,i)=>{const ok=can("edit")&&!(S.closing&&c.ts<=S.closing.ts);if(!c.void)run+=c.kind==="out"?c.amount:0;
+      let run=0;list.forEach((c,i)=>{const ok=can("edit")&&!closed(c);if(!c.void)run+=c.kind==="out"?c.amount:0;
         h+=`<tr class="${c.void?"voidrow":""}"><td>${i+1}</td><td class="nowrap">${fdate(c.date)}</td><td><span class="chip ${c.kind==="in"?"ok":"bad"}">${c.kind==="in"?"إيداع":"سحب"}</span></td><td class="name">${esc(c.cat)}</td><td class="name">${esc(c.desc)}</td><td><b>${fmt(c.amount)}</b></td><td>${BR[c.branch]}</td><td>${esc(c.emp||nameOf(c.by))}</td><td>${ok?(c.void?`<button class="btn xs" data-er="${c.id}">استرجاع</button>`:`<button class="btn xs danger" data-ev="${c.id}">تراجع</button>`):""}</td></tr>`;
         expRows.push([i+1,fdate(c.date),c.kind==="in"?"إيداع":"سحب",c.cat,c.desc,c.amount,BR[c.branch],c.emp||nameOf(c.by),c.void?"ملغي":""])});
       h+=`<tr class="tot"><td></td><td></td><td></td><td class="name">الإجمالي</td><td></td><td>${fmt(out)}</td><td colspan="3"></td></tr></tbody></table></div>`;
@@ -729,7 +752,7 @@ function vArchive(){
   return `<details class="panel fullarc" ${fa.open?"open":""}><summary><b>الأرشيف الشامل</b> – حفظ وطباعة كل البيانات لأي فترة (حركات، فواتير، خزينة، مصروفات، مخزون، ملخص)</summary>
   <div class="form"><label>الفترة<select id="fa_p"><option value="m" ${fa.p==="m"?"selected":""}>الشهر ده</option><option value="pm" ${fa.p==="pm"?"selected":""}>الشهر اللي فات</option><option value="y" ${fa.p==="y"?"selected":""}>السنة دي</option><option value="all" ${fa.p==="all"?"selected":""}>كل حاجة من الأول</option><option value="c" ${fa.p==="c"?"selected":""}>فترة أختارها</option></select></label>
   ${fa.p==="c"?`<label>من<input type="date" id="fa_from" value="${fa.from||monthStart()}"></label><label>إلى<input type="date" id="fa_to" value="${fa.to||today()}"></label>`:""}</div>
-  <div class="row"><button class="btn gold" id="fa_x">تحميل الأرشيف Excel (كل الشيتات)</button><button class="btn" id="fa_p2">طباعة / PDF</button>${isAdmin()?`<button class="btn" id="fa_j">نسخة احتياطية كاملة (JSON)</button>`:""}<span class="muted small" id="fa_msg"></span></div>
+  <div class="row"><button class="btn gold" id="fa_x">تحميل الأرشيف Excel (كل الشيتات)</button><button class="btn" id="fa_p2">طباعة الجداول / PDF</button><button class="btn pri" id="fa_sys">طباعة المنظومة كاملة (PDF)</button>${isAdmin()?`<button class="btn" id="fa_j">نسخة احتياطية كاملة (JSON)</button>`:""}<span class="muted small" id="fa_msg"></span></div>
   <p class="muted small">البيانات كلها محفوظة دايماً على Firebase ومش بتتمسح. الأرشيف ده نسخة منها تحتفظ بيها على جهازك أو تطبعها.</p></details>
   <div class="head"><h2>الأرشيف اليومي</h2><div class="exp"><button class="btn sm" id="exAr">Excel</button><button class="btn sm" data-pdf="exAr">طباعة / PDF</button></div></div>
   <section class="daynav">
@@ -751,7 +774,7 @@ function bArchive(){
       if(kind==="x")saveXlsx(`أرشيف_خزنة_جدة_${a.from==="2000-01-01"?"كامل":a.from+"_"+a.to}.xlsx`,a.sheets);
       else printTables(`الأرشيف الشامل – ${a.label}`,a.sheets.map(s=>({title:s.name,rows:s.rows})));
     }catch(e){msg.textContent="ما نجحش: "+(e.code?errText(e):e.message)}};
-  $("#fa_x").onclick=()=>run("x");$("#fa_p2").onclick=()=>run("p");
+  $("#fa_x").onclick=()=>run("x");$("#fa_p2").onclick=()=>run("p");$("#fa_sys").onclick=()=>printSystem();
   $("#fa_j")&&($("#fa_j").onclick=async()=>{const msg=$("#fa_msg");msg.textContent="بيجهّز النسخة الاحتياطية…";
     try{const [mv,cs,au]=await Promise.all(["moves","cash","audit"].map(c=>db.collection(c).get()));
       const data={app:"gold-vault",exportedAt:new Date().toISOString(),by:S.email,items:S.items,closing:S.closing,moves:mv.docs.map(d=>({id:d.id,...d.data()})),cash:cs.docs.map(d=>({id:d.id,...d.data()})),audit:au.docs.map(d=>({id:d.id,...d.data()}))};
@@ -968,7 +991,7 @@ function bAudit(){
         nums=`<b>${fmt(g)} <small>جم</small></b>${pt&&showMoney()?`<span class="jr-money">${sar(pt)}</span>`:""}`;
         acts=`<button class="btn xs" data-det="${m.id}">التفاصيل</button><span class="acts" data-abox="${m.id}">${moveActions(m)}</span>`;det=moveDetHtml(m);}
       else if(c){nums=showMoney()?`<b class="${c.kind==="in"?"pos":"neg"}">${sar(c.amount)}</b>`:"";main=`<div class="jr-note">${esc(r.details)}</div>${c.void?'<div><span class="chip bad">اتلغت بعدين</span></div>':""}`;
-        const ok=can("edit")&&!(S.closing&&c.ts<=S.closing.ts);acts=ok?(c.void?`<button class="btn xs" data-acr="${c.id}">استرجاع</button>`:`<button class="btn xs danger" data-acv="${c.id}">تراجع</button>`):"";}
+        const ok=can("edit")&&!closed(c);acts=ok?(c.void?`<button class="btn xs" data-acr="${c.id}">استرجاع</button>`:`<button class="btn xs danger" data-acv="${c.id}">تراجع</button>`):"";}
       else{main=`<div class="jr-note">${esc(r.details)}</div>`;if(m)acts=`<button class="btn xs" data-det="${m.id}">الحركة</button>`,det=moveDetHtml(m);}
       h+=`<article class="jr au"><div class="jr-date"><b>${tm(r.ts)}</b><span>${fdateShort(day)}</span></div>
         <div class="jr-main"><div class="jr-top"><b class="who">${esc(r.name||nameOf(r.by))}</b><span class="chip ${KC[r.kind]}">${esc(r.action)}</span>${r.branch?`<span class="jr-br">${BR[r.branch]}</span>`:""}</div>${main}</div>
@@ -1054,13 +1077,23 @@ function vItems(){
   h+=`<section class="panel"><h3>استيراد بيانات شيت الإكسيل القديم</h3><p class="small">اختار ملف <b>gold-import.json</b>. هيضيف الأصناف الناقصة (زي الدهب الخام) ويحدّث أوزان التولة، وينقل الوارد والمبيعات بالفلوس ورقم الإذن، والمصروفات وإيداعات الأبلكيشن والرصيد الافتتاحي للكاش. البضاعة بتدخل <b>الخزنة الرئيسية – بوابة ELPOP</b>. لو استوردت نفس الملف مرتين، مش هيتكرر حاجة.</p>
   <input type="file" id="imp_file" accept=".json,application/json"><div id="imp_msg">${importData?impSummary(importData):""}</div></section>`;
   const cl=S.closing;
-  h+=`<section class="panel"><h3>إقفال الفترة (ترحيل الأرصدة)</h3><p class="small">بيحفظ الأرصدة الحالية (الدهب والكاش) كرصيد بداية عشان البرنامج يفضل سريع مع كتر الحركات. اعمله آخر كل شهر بعد الجرد. الحركات القديمة بتفضل في الأرشيف والملخص، بس مش هتقدر تعدّلها أو تتراجع عنها بعد الإقفال.</p>
-  <p class="muted small">${cl?`آخر إقفال: ${fdate(cl.date)}${cl.reset?" (تصفير)":""}`:"لسه ما اتعملش إقفال."} · الحركات المفتوحة دلوقتي: ${S.live.length}</p>
-  <div class="confirm" id="cl_box"><button class="btn pri" id="cl_btn">إقفال الفترة الآن</button></div></section>
+  if(!CL.upto)CL.upto=defUpto();
+  h+=`<section class="panel"><h3>ترحيل الرصيد للشهر الجديد (إقفال الشهر)</h3><p class="small">اختار <b>آخر يوم في الشهر القديم</b>. البرنامج بيحسب رصيد الدهب والكاش في نهاية اليوم ده ويخليه <b>رصيد افتتاحي</b> للشهر الجديد. أي حركة اتسجلت بتاريخ الشهر الجديد قبل الترحيل بتفضل في الشهر الجديد وبتتحسب من الرصيد الافتتاحي. حركات الشهر القديم بتفضل في الأرشيف والملخص، بس مبتتعدلش، ومينفعش تسجّل حركة بتاريخ قبل الترحيل.</p>
+  <p class="muted small">${cl?`آخر ترحيل: ${fdate(cl.upto||cl.date)}${cl.reset?" (تصفير)":""}`:"لسه ما اتعملش ترحيل."}</p>
+  <div class="form"><label>آخر يوم في الشهر القديم<input type="date" id="cl_upto" value="${CL.upto}" max="${today()}"></label></div>
+  <div id="cl_prev"></div>
+  <div class="confirm" id="cl_box"><button class="btn pri" id="cl_btn">ترحيل الرصيد</button></div></section>
   <section class="panel danger-zone"><h3>تصفير البرنامج</h3><p class="small">بيخلّي رصيد كل الأصناف في كل الخزن والبترينات <b>صفر</b>، ورصيد الكاش <b>صفر</b>، عشان تبدأ من الأول. الحركات القديمة بتفضل في الأرشيف للرجوع ليها بس مبتأثرش على الأرصدة. الأصناف والموظفين مش بيتمسحوا.</p>
   <div class="confirm" id="rz_box"><button class="btn danger" id="rz_btn">تصفير كل الأرصدة</button></div></section>`;
   return h;
 }
+const CL={upto:null};
+const defUpto=()=>monthEnd(addMonths(today().slice(0,7),-1));
+function clPreview(){const box=$("#cl_prev");if(!box)return null;const d=CL.upto;
+  if(!d||d<snapFloor()||d>today()){box.innerHTML=`<div class="note bad small">${!d?"اختار التاريخ.":d>today()?"التاريخ ده لسه ماجاش.":`لازم يكون من بعد آخر ترحيل (${fdate(snapFloor())}).`}</div>`;return null}
+  const sn=snapshotAt(d);let g24=0;for(const b of BKEYS)for(const l of LOCS)for(const [k,v] of Object.entries(sn.bal[b][l]))g24+=v*iw(k)*ik(k)/999.9;
+  const nm=S.live.filter(m=>m.date>d&&!m.void).length+S.cash.filter(c=>c.date>d&&!c.void).length;
+  box.innerHTML=`<div class="note info small">الرصيد في نهاية ${fdate(d)} (هيبقى الرصيد الافتتاحي): دهب <b>${fmt(g24)}</b> جم عيار 24${showMoney()?` · كاش ${BKEYS.map(b=>`${BR[b]} <b>${fmt(sn.cash[b])}</b>`).join(" · ")}`:""}.${nm?` و<b>${nm}</b> حركة بتاريخ بعده هتفضل في الشهر الجديد.`:""}</div>`;return sn}
 function impSummary(d){const sales=d.moves.filter(m=>T[m.type]?.sale);
   return `<div class="note info small">الملف: <b>${esc(d.source||"")}</b> – ${d.moves.length} حركة (منها ${sales.length} فاتورة بيع)، ${d.cash.length} إيداع/سحب، ${d.items.length} صنف.</div><div class="row"><button class="btn gold" id="imp_go">ابدأ الاستيراد</button></div>`}
 const norm=s=>String(s||"").replace(/[\sـ()]/g,"");
@@ -1141,14 +1174,80 @@ function bItems(){
     box.innerHTML=`<span class="small"><b>متأكد؟</b> كل أرصدة الدهب والكاش هتبقى صفر في الفرعين.</span><button class="btn sm danger" id="rz_yes">أيوه، صفّر</button><button class="btn sm" id="rz_no">لا</button>`;
     $("#rz_no").onclick=()=>render();
     $("#rz_yes").onclick=async()=>{try{await db.doc("config/closing").set({ts:lastTs(),date:today(),bal:emptyBal(),cash:{b2:0,b4:0},by:S.email,reset:true});audit("تصفير الأرصدة","كل أرصدة الدهب والكاش بقت صفر");toast("اتصفّر البرنامج – كل الأرصدة صفر")}catch(e){toast("التصفير ما نجحش: "+errText(e))}}};
+  clPreview();$("#cl_upto").onchange=e=>{CL.upto=e.target.value;clPreview()};
   $("#cl_btn").onclick=()=>{const box=$("#cl_box");
-    if(!S.online){box.innerHTML=`<span class="note warn small">الإقفال محتاج إنترنت.</span>`;return}
-    box.innerHTML=`<span class="small">هيتم ترحيل ${S.live.length} حركة و${S.cash.length} إيداع/سحب. متأكد؟</span><button class="btn sm pri" id="cl_yes">أيوه، اقفل</button><button class="btn sm" id="cl_no">لا</button>`;
+    if(!S.online){box.innerHTML=`<span class="note warn small">الترحيل محتاج إنترنت.</span>`;return}
+    if(!clPreview())return;const d=CL.upto;
+    box.innerHTML=`<span class="small">هيترحّل الرصيد لحد نهاية <b>${fdate(d)}</b>، والشهر الجديد يبدأ من اليوم اللي بعده. متأكد؟</span><button class="btn sm pri" id="cl_yes">أيوه، رحّل</button><button class="btn sm" id="cl_no">لا</button>`;
     $("#cl_no").onclick=()=>render();
-    $("#cl_yes").onclick=async()=>{const bal=balances();const clean=emptyBal();
-      for(const b of BKEYS)for(const l of LOCS)for(const [k,v] of Object.entries(bal[b][l]))if(v)clean[b][l][k]=v;
-      const cash={};for(const b of BKEYS)cash[b]=Math.round(cashBal(b)*100)/100;
-      try{await db.doc("config/closing").set({ts:lastTs(),date:today(),bal:clean,cash,by:S.email});audit("إقفال فترة",fdate(today()));toast("اتقفلت الفترة ✓")}catch(e){toast("الإقفال ما نجحش: "+errText(e))}}};
+    $("#cl_yes").onclick=async()=>{const sn=snapshotAt(d);const clean=emptyBal();
+      for(const b of BKEYS)for(const l of LOCS)for(const [k,v] of Object.entries(sn.bal[b][l])){const r=Math.round(v*1000)/1000;if(r)clean[b][l][k]=r}
+      try{await db.doc("config/closing").set({ts:Date.now(),upto:d,date:d,bal:clean,cash:sn.cash,by:S.email,at:today()});audit("ترحيل الرصيد للشهر الجديد","لحد "+fdate(d));CL.upto=null;toast("اترحّل الرصيد ✓")}catch(e){toast("الترحيل ما نجحش: "+errText(e))}}};
+}
+
+
+/* ---------- FULL SYSTEM REPORT (classic-modern PDF via print) ----------
+   Totals and stock are summed over every place and branch; moves are listed without saying which vault or branch;
+   internal transfers and app reservations are left out (they only move gold inside the system); voided records are left out. */
+const SYS_LABEL={sale_sub:"بيع",sale_show:"بيع",sale_main:"بيع",cust_ret:"مرتجع عميل",app_del:"بيع (أبلكيشن)",in_main:"وارد",open:"رصيد افتتاحي",buy:"شراء من عميل",out_main:"منصرف",adjust:"تسوية جرد"};
+async function printSystem(range){
+  const [from,to]=range||faRange();const money=showMoney();const B=allowedBranches();
+  toast("بيجهّز تقرير المنظومة…");
+  let mv,cs;try{[mv,cs]=await Promise.all([movesInRange(from,to),cashInRange(from,to)])}catch(e){toast("محتاج إنترنت عشان التقرير");return}
+  const snap=to<today()&&to>=snapFloor()?snapshotAt(to):null;const bal=snap?snap.bal:balances();
+  const openD=from>"2000-01-01"?dayBefore(from):null;const open=openD&&openD>=snapFloor()?snapshotAt(openD):null;
+  // totals
+  let g24=0,gr=0,pcs=0;const items=[];
+  for(const it of S.items){let n=0;for(const b of B)for(const l of LOCS)n+=q(bal,b,l,it.id);const g=n*iw(it.id),k=g*ik(it.id)/999.9;
+    if(it.unit!=="g")pcs+=n;gr+=g;g24+=k;if(n)items.push({it,n,g,k})}
+  items.sort((a,b)=>iw(a.it.id)-iw(b.it.id));
+  const cash=B.reduce((a,b)=>a+(snap?snap.cash[b]:cashBal(b)),0);const openCash=open?B.reduce((a,b)=>a+open.cash[b],0):null;
+  // moves without vault / branch, no internal transfers, no voided
+  const moves=mv.filter(m=>!m.void&&SYS_LABEL[m.type]&&B.includes(m.branch)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
+  const exps=cs.filter(c=>!c.void&&c.kind==="out"&&B.includes(c.branch)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
+  let sg=0,sm=0,nInv=0,bg=0,bm=0,ig=0;
+  for(const m of moves){const t=T[m.type];const g=m.lines.reduce((a,l)=>a+lineG(l),0);
+    if(t.sale){sg+=t.sale*g;sm+=t.sale*payTotal(m.pay);if(t.sale>0)nInv++}else if(m.type==="buy"){bg+=g;bm+=payTotal(m.pay)}else if(m.type==="in_main"||m.type==="open")ig+=g}
+  const ex=exps.reduce((a,c)=>a+c.amount,0);const byCat={};exps.forEach(c=>byCat[c.cat]=(byCat[c.cat]||0)+c.amount);
+  const period=from==="2000-01-01"?"كل الفترات":from===to?fdate(from):(from.slice(0,7)===to.slice(0,7)&&from.endsWith("-01")&&(to===monthEnd(to.slice(0,7))||to===today())?fmonth(from.slice(0,7)):`من ${fdate(from)} إلى ${fdate(to)}`);
+  const sec=(n,t)=>`<div class="sr-sec"><span class="sr-n">${n}</span><h2>${t}</h2></div>`;
+  let h=`<header class="sr-head"><img src="gold-bars.png" alt=""><div class="sr-title"><h1>${esc(VAULT_TITLE)}</h1><div class="sr-sub">تقرير المنظومة الشامل – ${esc(period)}</div></div>
+    <div class="sr-meta"><div>${fdate(today())}</div><div>${clockText()}</div><div>إعداد: ${esc(myName())}</div></div></header>`;
+  // 1) totals
+  h+=sec(1,"إجمالي الدهب والكاش")+`<div class="sr-kpis"><div class="sr-kpi gold"><span>إجمالي الدهب</span><b>${fmt(g24)}</b><i>جرام عيار 24</i>
+      <div class="sr-chips"><em>${fmt(gr)} جم وزن قائم</em><em>${fmt(pcs)} قطعة</em></div></div>
+    ${money?`<div class="sr-kpi cash"><span>إجمالي الكاشات</span><b>${fmt(cash)}</b><i>ريال سعودي</i>${openCash!==null?`<div class="sr-chips"><em>رصيد افتتاحي ${fmt(openCash)}</em></div>`:""}</div>`:""}</div>
+    <div class="sr-asof">الأرصدة ${snap?`في نهاية ${fdate(to)}`:to<today()?"الحالية (التاريخ المختار قبل آخر ترحيل)":"لحد دلوقتي"}</div>
+    <div class="sr-mini"><div><span>مبيعات الفترة</span><b>${fmt(sg)} جم</b>${money?`<em>${sar(sm)}</em>`:""}</div><div><span>عدد الفواتير</span><b>${nInv}</b></div>
+      <div><span>وارد</span><b>${fmt(ig)} جم</b></div><div><span>شراء من عملاء</span><b>${fmt(bg)} جم</b>${money&&bm?`<em>${sar(bm)}</em>`:""}</div>${money?`<div><span>المصروفات</span><b>${sar(ex)}</b></div>`:""}</div>`;
+  // 2) stock cards (all places & branches together)
+  h+=`<div class="sr-break"></div>`+sec(2,"إجمالي المخزون")+`<div class="sr-cards">${items.map(x=>`<div class="sr-card"><div class="sr-ch"><b>${esc(x.it.name)}</b><span>${x.it.unit==="g"?"بالوزن":fmt(x.it.weight)+" جم"}</span></div>
+      <div class="sr-cn"><strong>${fmt(x.n)}</strong><small>${x.it.unit==="g"?"جرام":"قطعة"}</small></div><div class="sr-cg"><span>${fmt(x.g)} جم</span><span>عيار 24: ${fmt(x.k)}</span></div></div>`).join("")||`<p>المخزون فاضي.</p>`}</div>
+    <div class="sr-total">الإجمالي: <b>${fmt(pcs)}</b> قطعة · <b>${fmt(gr)}</b> جرام · <b>${fmt(g24)}</b> جرام عيار 24</div>`;
+  // 3) moves
+  h+=`<div class="sr-break"></div>`+sec(3,`الحركات – ${esc(period)}`);
+  if(!moves.length)h+=`<p class="sr-empty">مفيش حركات في الفترة دي.</p>`;
+  else{h+=`<table class="sr-tbl"><thead><tr><th>#</th><th>التاريخ</th><th>الحركة</th><th>الإذن</th><th>العميل</th><th>الأصناف</th><th>الجرام</th>${money?"<th>المبلغ</th>":""}<th>الموظف</th></tr></thead><tbody>`;
+    let lastD="";moves.forEach((m,i)=>{const g=m.lines.reduce((a,l)=>a+lineG(l),0);const s=T[m.type].sale||1;
+      if(m.date!==lastD){h+=`<tr class="sr-day"><td colspan="${money?9:8}">${fdate(m.date)}</td></tr>`;lastD=m.date}
+      h+=`<tr><td>${i+1}</td><td>${ftime(m.ts)}</td><td><span class="sr-tag t-${m.type.split("_")[0]}">${SYS_LABEL[m.type]}</span></td><td>${esc(m.inv||m.order||"")}</td><td>${esc(m.cust||"")}</td>
+        <td class="sr-items">${m.lines.map(l=>`${esc(iname(l.item))} × ${fmt(l.qty)}`).join("، ")}</td><td>${fmt(g)}</td>${money?`<td>${payTotal(m.pay)?fmt(payTotal(m.pay)):""}</td>`:""}<td>${esc(m.emp||nameOf(m.by))}</td></tr>`});
+    h+=`</tbody><tfoot><tr><td colspan="6">صافي المبيعات</td><td>${fmt(sg)}</td>${money?`<td>${fmt(sm)}</td>`:""}<td></td></tr></tfoot></table>`}
+  // 4) expenses
+  if(money||canSee("exp")){
+    h+=`<div class="sr-break"></div>`+sec(4,`المصروفات – ${esc(period)}`);
+    if(!exps.length)h+=`<p class="sr-empty">مفيش مصروفات في الفترة دي.</p>`;
+    else{h+=`<div class="sr-cats">${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join("")}</div>
+      <table class="sr-tbl"><thead><tr><th>#</th><th>التاريخ</th><th>البند</th><th>البيان</th><th>المبلغ</th><th>الموظف</th></tr></thead><tbody>
+      ${exps.map((c,i)=>`<tr><td>${i+1}</td><td>${fdate(c.date)}</td><td>${esc(c.cat)}</td><td class="sr-items">${esc(c.desc)}</td><td>${fmt(c.amount)}</td><td>${esc(c.emp||nameOf(c.by))}</td></tr>`).join("")}
+      </tbody><tfoot><tr><td colspan="4">إجمالي المصروفات</td><td>${fmt(ex)}</td><td></td></tr></tfoot></table>`}
+  }
+  h+=`<footer class="sr-foot"><span>${esc(VAULT_TITLE)}</span><span>تقرير اتطبع من البرنامج – ${fdate(today())} ${clockText()}</span></footer>`;
+  let p=$("#print");if(!p){p=document.createElement("div");p.id="print";document.body.appendChild(p)}
+  $("#pagesize").textContent="@page{size:A4 portrait;margin:12mm 10mm}";
+  p.className="sysrep";p.innerHTML=h;audit("طباعة تقرير المنظومة",period);
+  const img=p.querySelector(".sr-head img");const go=()=>setTimeout(()=>window.print(),80);
+  if(img&&!img.complete){img.onload=go;img.onerror=go}else go();
 }
 
 /* ---------- utils ---------- */
@@ -1242,7 +1341,7 @@ let subs=[];let unsubMoves=null,unsubCash=null,lastTs,unsubUsers=null;
 function stopSubs(){subs.forEach(u=>u&&u());subs=[];unsubMoves?.();unsubMoves=null;unsubCash?.();unsubCash=null;unsubUsers?.();unsubUsers=null}
 function subLive(){
   unsubMoves?.();unsubCash?.();S.liveLoaded=false;S.cashLoaded=false;
-  let qm=db.collection("moves"),qc=db.collection("cash");if(S.closing?.ts){qm=qm.where("ts",">",S.closing.ts);qc=qc.where("ts",">",S.closing.ts)}
+  let qm=db.collection("moves"),qc=db.collection("cash");if(S.closing?.upto){qm=qm.where("date",">",S.closing.upto);qc=qc.where("date",">",S.closing.upto)}else if(S.closing?.ts){qm=qm.where("ts",">",S.closing.ts);qc=qc.where("ts",">",S.closing.ts)}
   unsubMoves=qm.onSnapshot({includeMetadataChanges:true},snap=>{
     S.live=snap.docs.map(d=>({id:d.id,...d.data(),_pending:d.metadata.hasPendingWrites})).sort((a,b)=>(b.ts||0)-(a.ts||0));
     S.pending=snap.metadata.hasPendingWrites;S.liveLoaded=true;rerender()},
@@ -1258,7 +1357,7 @@ function startData(){
   subs.push(db.doc("users/"+S.email).onSnapshot(s=>{S.me=s.exists?s.data():null;S.meLoaded=true;rerender()},()=>{S.meLoaded=true;rerender()}));
   subs.push(db.doc("config/items").onSnapshot(s=>{S.items=(s.exists?s.data().items:[])||[];S.itemsLoaded=true;if(S.route!=="items")S.itemsDraft=null;rerender()},()=>{S.itemsLoaded=true;rerender()}));
   subs.push(db.collection("moves").where("app","==",true).onSnapshot(s=>{S.appMoves=s.docs.map(d=>({id:d.id,...d.data()}));if(S.route==="app")rerender()},()=>{}));
-  subs.push(db.doc("config/closing").onSnapshot(s=>{S.closing=s.exists?s.data():null;S.closingLoaded=true;const ts=S.closing?.ts||0;if(ts!==lastTs){lastTs=ts;subLive()}rerender()},()=>{S.closingLoaded=true;if(lastTs===undefined){lastTs=0;subLive()}rerender()}));
+  subs.push(db.doc("config/closing").onSnapshot(s=>{S.closing=s.exists?s.data():null;S.closingLoaded=true;const ts=(S.closing?.ts||0)+"|"+(S.closing?.upto||"");if(ts!==lastTs){lastTs=ts;subLive()}rerender()},()=>{S.closingLoaded=true;if(lastTs===undefined){lastTs=0;subLive()}rerender()}));
 }
 /* Make sure every device runs the newest upload: compare with version.json (never cached) and refresh caches if needed. */
 async function ensureLatest(){

@@ -331,6 +331,57 @@ table.mini th,table.mini td{padding:5px 10px}
 .jr.au .who{font-size:14.5px}.jr-nums b.pos{color:var(--ok)}.jr-nums b.neg{color:var(--bad)}
 .brand h1{font-size:19px}
 .brand.big{flex-direction:column;align-items:center;text-align:center;gap:4px}.brand.big .ingot{width:min(280px,80%)}.brand.big h2{font-size:22px;white-space:nowrap}
+
+/* --- full system report (print) --- */
+.hero-c .sysbtn{margin-top:6px;background:var(--gold);color:#1B1405;border-color:var(--gold);font-weight:700}
+.sysdates{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;justify-content:center;margin-top:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.1)}
+.sysdates[hidden]{display:none}
+.sysdates label{display:flex;flex-direction:column;font-size:12px;gap:2px;color:#F3EBD3;font-weight:600}
+.sysdates input{padding:4px 6px;border-radius:8px;border:1px solid #c9b27a;font:inherit;color:#1B1405;background:#fff}
+@media print{
+  #print.sysrep{font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact;color:#1c1c1c}
+  .sysrep .sr-head{display:flex;align-items:center;gap:14px;background:#1F3A31;color:#F3EBD3;border-radius:10px;padding:12px 16px;border-bottom:4px solid #B8862B}
+  .sysrep .sr-head img{width:120px;height:auto}
+  .sysrep .sr-title{flex:1}.sysrep .sr-title h1{margin:0;font-size:21px;color:#F7E7B4;letter-spacing:.3px}
+  .sysrep .sr-sub{font-size:12.5px;margin-top:3px;color:#E7D9AE}
+  .sysrep .sr-meta{text-align:left;font-size:10.5px;line-height:1.6;color:#E7D9AE}
+  .sysrep .sr-sec{display:flex;align-items:center;gap:10px;margin:18px 0 10px;border-bottom:1.5px solid #B8862B;padding-bottom:5px}
+  .sysrep .sr-sec h2{margin:0;font-size:15.5px;color:#3d2c08;font-family:Georgia,"Times New Roman",Tahoma,serif}
+  .sysrep .sr-n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#B8862B;color:#fff;font-weight:700;font-size:12px}
+  .sysrep .sr-kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sysrep .sr-kpi{border-radius:12px;padding:14px 16px;border:1.5px solid #c99a3a;background:linear-gradient(135deg,#FBF1D6,#fff)}
+  .sysrep .sr-kpi.cash{border-color:#2E7D4F;background:linear-gradient(135deg,#E3F2E8,#fff)}
+  .sysrep .sr-kpi span{display:block;font-weight:700;color:#555;font-size:13px}
+  .sysrep .sr-kpi b{display:block;font-size:34px;line-height:1.15;color:#A47816;font-weight:800}
+  .sysrep .sr-kpi.cash b{color:#2E7D4F}
+  .sysrep .sr-kpi i{font-style:normal;color:#666;font-size:11.5px}
+  .sysrep .sr-chips{display:flex;gap:6px;margin-top:8px}.sysrep .sr-chips em{font-style:normal;border:1px solid #d8c9a0;border-radius:999px;padding:1px 9px;background:#fff;font-size:10.5px}
+  .sysrep .sr-mini{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+  .sysrep .sr-mini div{border:1px solid #ddd;border-radius:8px;padding:7px 9px;background:#fafaf7}
+  .sysrep .sr-mini span{display:block;color:#666;font-size:10px}.sysrep .sr-mini b{font-size:13.5px}.sysrep .sr-mini em{display:block;font-style:normal;color:#2E7D4F;font-size:10.5px}
+  .sysrep .sr-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .sysrep .sr-card{border:1px solid #d9cfb4;border-inline-start:4px solid #B8862B;border-radius:9px;padding:8px 10px;background:#fff;break-inside:avoid}
+  .sysrep .sr-ch{display:flex;justify-content:space-between;align-items:baseline;gap:4px}.sysrep .sr-ch b{font-size:12px}.sysrep .sr-ch span{font-size:9.5px;background:#F4E9CC;color:#5C4208;border-radius:4px;padding:0 5px;white-space:nowrap}
+  .sysrep .sr-cn{display:flex;align-items:baseline;gap:5px;margin-top:4px}.sysrep .sr-cn strong{font-size:24px;line-height:1}.sysrep .sr-cn small{color:#777}
+  .sysrep .sr-cg{display:flex;justify-content:space-between;font-size:10px;color:#8a6a12;margin-top:3px;font-weight:700}
+  .sysrep .sr-total{margin-top:10px;background:#1F3A31;color:#F3EBD3;border-radius:8px;padding:8px 12px;font-size:12px}.sysrep .sr-total b{color:#F7D779}
+  #print.sysrep .sr-asof{font-size:10px;color:#6b5a35;margin:-4px 0 8px;text-align:left}
+  #print.sysrep .sr-tbl{width:100%;border-collapse:collapse;font-size:10px}
+  #print.sysrep .sr-tbl th{background:#1F3A31;color:#F3EBD3;padding:5px 4px;border:1px solid #1F3A31}
+  #print.sysrep .sr-tbl td{border:1px solid #ddd;padding:4px;text-align:center;vertical-align:top}
+  #print.sysrep .sr-tbl tbody tr:nth-child(even) td{background:#faf8f2}
+  #print.sysrep .sr-tbl td.sr-items{text-align:right;white-space:normal!important}
+  #print.sysrep .sr-tbl tr.sr-day td{background:#F4E9CC!important;color:#5C4208;font-weight:700;text-align:right}
+  #print.sysrep .sr-tbl tfoot td{background:#F4E9CC;font-weight:800;border:1px solid #c99a3a}
+  .sysrep .sr-tag{border-radius:5px;padding:0 5px;font-weight:700;white-space:nowrap}
+  .sysrep .t-sale,.sysrep .t-app{background:#E1F1E7;color:#1d6b3e}.sysrep .t-cust{background:#FBEFD6;color:#8a5600}.sysrep .t-in,.sysrep .t-open{background:#E7EEF7;color:#24507a}
+  .sysrep .t-buy{background:#F4E9CC;color:#5C4208}.sysrep .t-out,.sysrep .t-adjust{background:#F9E1DF;color:#9b2219}
+  .sysrep .sr-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.sysrep .sr-cats div{border:1px solid #e3c6c3;border-radius:8px;padding:5px 10px;background:#fdf6f5}
+  .sysrep .sr-cats span{color:#666;margin-inline-end:6px}.sysrep .sr-cats b{color:#9b2219}
+  .sysrep .sr-break{break-before:page}
+  .sysrep .sr-empty{color:#777}
+  .sysrep .sr-foot{display:flex;justify-content:space-between;margin-top:16px;border-top:1px solid #B8862B;padding-top:5px;font-size:9.5px;color:#777}
+}
 </style>
 <style id="pagesize">@page{size:A4 portrait;margin:10mm}</style>
 </head>
@@ -356,7 +407,7 @@ table.mini th,table.mini td{padding:5px 10px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="config.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>

@@ -252,7 +252,7 @@ table.t{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
 .sheet__h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--line)}
 .sheet__h h3{margin:0;font-size:17px;font-weight:700}
 .sheet__h p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-.sheet__b{flex:1;overflow:auto;padding:18px 20px;display:grid;gap:16px;align-content:start}
+.sheet__b{flex:1;overflow:auto;padding:18px 20px;display:grid;gap:16px;align-content:start;grid-auto-rows:max-content;grid-template-columns:minmax(0,1fr)}
 .sheet__f{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
 .sheet__f .msg{margin-inline-end:auto}
 .modal{margin:auto;background:var(--surface);width:min(860px,calc(100% - 32px));max-height:calc(100vh - 32px);overflow:auto;border-radius:var(--r);box-shadow:var(--shadow-lg);animation:fade .15s ease}
@@ -3724,8 +3724,10 @@ function buildLedger(days,catalog,until){
         (ls.length?ls:[{item:"",count:0,scale:0}]).forEach((l,i)=>{const it=catalog[l.item];add("vault",l.item,n(l.count),n(l.scale));const actual=it?n(it.w)*n(l.count):0;
           prod.push({...base,id:e.id+"-"+i,item:l.item,count:n(l.count),scale:n(l.scale),actual:r2(actual),diff:r2(actual-n(l.scale)),
             received:i===0?r2(iw+n(e.added)):0,cutW:i===0?r2(sc+rw):0,castW:i===0?n(e.castW):0,castLoss:i===0&&n(e.castW)?r2(iw+n(e.added)-n(e.castW)):0,
-            cutLoss:i===0&&n(e.castW)&&n(e.cutW)?r2(n(e.castW)-n(e.cutW)):0,remaining:i===0?rw:0,_khF:i===0?lf:0})})}
-      losses.push({_date:ed,job:J,worker:e.worker,wname:e.wname,w:lw,f:lf,id:e.id});
+            cutLoss:i===0&&n(e.cutW)?r2((n(e.castW)||iw+n(e.added))-n(e.cutW)):0,remaining:i===0?rw:0,_khF:i===0?lf:0})})}
+      /* manufacturing loss by section: received − cast weight = casting; cast − cut weight = cutting; anything else (old records) stays unsplit */
+      let lc=0,lt=0;if(J==="mfg"){const b0=iw+n(e.added);if(n(e.castW))lc=b0-n(e.castW);if(n(e.cutW))lt=(n(e.castW)||b0)-n(e.cutW)}
+      losses.push({_date:ed,job:J,worker:e.worker,wname:e.wname,w:lw,f:lf,id:e.id,cast:lc,cut:lt});
       continue}
     if(!ok(e._date))continue;
     if(m==="bars"){const w=n(e.weight),f=w*n(e.karat)/1000;pa(e.dest==="shop"?P.shop:P.vault,w,f);bars[e.serial]={...e,issued:0}}
@@ -3773,6 +3775,8 @@ async function addEntry(map,body,k=today()){
 const entryOp=(map,body,k=today())=>{const id=newId();const e={...body,id,ts:new Date().toISOString(),by:S.uid||null};return {e,op:{path:(MAP_COLL[map]||map)+"/"+k,data:{date:k,[map]:{[id]:e}}}}};
 const patchOp=(e,patch)=>({path:(MAP_COLL[e._map]||e._map)+"/"+e._date,data:{[e._map]:{[e.id]:patch}}});
 async function commit(ops){if(!S.db)throw {code:"no_db"};if(!ops.length)return;if(ops.length===1||typeof S.db.batch!=="function"){for(const o of ops)await S.db.doc(o.path).update(o.data);return}await S.db.batch(ops)}
+const mfgPart=(L,d,k)=>L.losses.reduce((a,x)=>a+(x._date===d&&x.job==="mfg"?(x[k]||0):0),0);
+const mfgSplit=(L,d)=>"سبك "+fg(mfgPart(L,d,"cast"))+" · تقطيع "+fg(mfgPart(L,d,"cut"));
 const lossOn=(L,d,job)=>L.losses.reduce((a,x)=>a+(x._date===d&&(!job||x.job===job)?x.w:0),0);
 async function voidEntry(e,reason){
   if(!S.db)throw {code:"no_db"};
@@ -3903,7 +3907,7 @@ function fieldsOf(e,catalog,customers){const it=catalog[e.item]?.name;const F=[]
     case "counts":g("المكان",(COUNT_LOCS.find(x=>x[0]===e.loc)||[0,""])[1]);if(e.owner)g("بواسطة","تعديل المالك");(e.lines||[]).forEach(l=>g(l.item?(catalog[l.item]?.name||l.item):"الخام",(COUNT_POOL[e.loc]?"":fi(n(l.cntC))+" قطعة ("+(n(l.dc)>0?"+":"")+fi(n(l.dc))+") · ")+fg(n(l.cntW))+" جم ("+(n(l.dw)>0?"+":"")+fg(n(l.dw))+")"));break;
     case "sessions":g("العامل",e.wname||"—");g("القسم",e.dept||"—");g("الشغل",e.task||"—");
       if(GOLD_JOBS.includes(e.job)){g("من",POOL[e.src||JOBS[e.job].src[0]]);g("الوزنة المستلمة",fg(n(e.inW))+" جم عيار "+fk(e.inK));if(e.serial)g("السبيكة",e.serial);
-        if(e.end){if(e.job==="mfg"){g("الأصناف",jobItems(e,catalog)||"—");g("وزن الأصناف",fg(jobOut(e))+" جم");if(n(e.castW))g("وزنة السبك",fg(n(e.castW)));if(n(e.cutW))g("وزنة التقطيع",fg(n(e.cutW)));if(n(e.added))g("إضافة للعيار",fg(n(e.added)))}else{g(e.job==="refine"?"بعد المصفاة":"الناتج",fg(n(e.outW))+" جم"+(e.job==="refine"&&n(e.outK)?" عيار "+fk(e.outK):""));if(e.job==="strip"&&stripItems(e,catalog))g("الشرايط",stripItems(e,catalog))}
+        if(e.end){if(e.job==="mfg"){g("الأصناف",jobItems(e,catalog)||"—");g("وزن الأصناف",fg(jobOut(e))+" جم");if(n(e.added))g("إضافة للعيار",fg(n(e.added)));if(n(e.castW)){g("وزنة السبك",fg(n(e.castW)));g("خسية السبك",fg(n(e.inW)+n(e.added)-n(e.castW))+" جم")}if(n(e.cutW)){g("وزنة التقطيع",fg(n(e.cutW)));g("خسية التقطيع",fg((n(e.castW)||n(e.inW)+n(e.added))-n(e.cutW))+" جم")}}else{g(e.job==="refine"?"بعد المصفاة":"الناتج",fg(n(e.outW))+" جم"+(e.job==="refine"&&n(e.outK)?" عيار "+fk(e.outK):""));if(e.job==="strip"&&stripItems(e,catalog))g("الشرايط",stripItems(e,catalog))}
           g("المرتجع",fg(n(e.retW))+" جم");g("الخسية",fg(n(e.loss))+" جم")}}if(it)g("الصنف",it);if(n(e.reqCount))g("العدد المطلوب",fi(n(e.reqCount))+" قطعة");g("البداية",String(e.start||"").slice(0,16).replace("T"," "));g("النهاية",e.end?String(e.end).slice(0,16).replace("T"," "):"جارية");g("المدة",fh(sesHours(e)));if(e.end&&!GOLD_JOBS.includes(e.job)){g("القطع",fi(n(e.pcs)));g("الوزن",fg(n(e.weight))+" جم")}break;
     case "attend":g("العامل",e.wname||"—");g("الحالة",(ATT[e.status]||ATT.present)[0]);if(e.in)g("الحضور",hhmm(e.in));if(e.out)g("الانصراف",hhmm(e.out));break;
     case "pen":g("العامل",e.wname||"—");g("النوع",e.kind||"—");if(n(e.days))g("خصم",fg(n(e.days))+" يوم");if(n(e.amount))g("مبلغ",fm(n(e.amount))+" ج.م");if(e.reason)g("السبب",e.reason);break;
@@ -4253,7 +4257,7 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
     {key:"inW",label:"استلم",num:1,get:r=>n(r.inW),render:r=>fg(n(r.inW))},
     {key:"out",label:job==="mfg"?"الأصناف":"الناتج",num:job!=="mfg",cls:job==="mfg"?"wrap":"",get:r=>jobOut(r),render:r=>job==="mfg"?html`<span>${jobItems(r,catalog)||"—"}</span><span class="sub num">${fg(jobOut(r))} جم</span>`:html`${fg(jobOut(r))}${stripItems(r,catalog)?html`<span class="sub">${stripItems(r,catalog)}</span>`:""}`},
     {key:"retW",label:"مرتجع",num:1,get:r=>n(r.retW),render:r=>n(r.retW)?fg(n(r.retW)):"—"},
-    {key:"loss",label:"الخسية",num:1,get:r=>n(r.loss),render:r=>html`<span class=${n(r.loss)>limit?"neg strong":""}>${fg(n(r.loss))}</span>`},stCol()];
+    {key:"loss",label:"الخسية",num:1,get:r=>n(r.loss),render:r=>html`<span class=${n(r.loss)>limit?"neg strong":""}>${fg(n(r.loss))}</span>${job==="mfg"&&n(r.cutW)?html`<span class="sub">سبك ${n(r.castW)?fg(n(r.inW)+n(r.added)-n(r.castW)):"—"} · تقطيع ${fg((n(r.castW)||n(r.inW)+n(r.added))-n(r.cutW))}</span>`:""}`},stCol()];
   const kp=job==="refine"?html`
       <${Kpi} icon="bar" label="رصيد وارد محل" value=${fg(L.P.shop.w)} unit="جم" sub=${"فاين "+fg(L.P.shop.f)}/>
       <${Kpi} icon="clock" label="مع عمال الحل الآن" value=${fg(L.W.refine.w)} unit="جم" sub=${fi(running.length)+" عامل"}/>
@@ -4268,7 +4272,7 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
       <${Kpi} icon="bar" label="متاح للتصنيع" value=${fg(L.P.vault.w+L.P.strips.w)} unit="جم" sub=${"خام "+fg(L.P.vault.w)+" · شرايط "+fg(L.P.strips.w)}/>
       <${Kpi} icon="clock" label="مع عمال التصنيع الآن" value=${fg(L.W.mfg.w)} unit="جم" sub=${fi(running.length)+" عامل"}/>
       <${Kpi} icon="box" label="إنتاج اليوم" value=${fi(pcsT)} unit="قطعة" sub=${fg(prodT.reduce((a,e)=>a+n(e.scale),0))+" جم · استلموا "+fg(tIn)}/>
-      <${Kpi} icon="flame" label="خسية التصنيع اليوم" value=${fg(tLoss)} unit="جم" alert=${tLoss>limit}/>`;
+      <${Kpi} icon="flame" label="خسية التصنيع اليوم" value=${fg(tLoss)} unit="جم" sub=${mfgSplit(L,t)} alert=${tLoss>limit}/>`;
   return html`<${React.Fragment}>
     <${PH} title=${J.title} desc=${J.desc}>${can&&html`<button class="btn p" onClick=${()=>setStart(true)}><${I} n="plus"/>${J.verb}</button>`}</${PH}>
     ${!can&&html`<${ReadOnly} role=${role}/>`}
@@ -4326,25 +4330,33 @@ function JobCloseSheet({e,L,catalog,config,toast,onClose}){
   const [sl,setSl]=useState([{item:"",w:"",k:dk}]);
   const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const up=(k,v)=>setF(o=>({...o,[k]:v}));
   const setLn=(i,k,v)=>setLines(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));const setS=(i,k,v)=>setSl(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));
-  const ls=lines.filter(l=>l.item&&n(l.count)>0);const sc=ls.reduce((a,l)=>a+n(l.scale),0);
-  const actual=ls.reduce((a,l)=>a+n(catalog[l.item]?.w)*n(l.count),0);
-  const retAuto=job==="mfg"&&f.cutW!==""?r2(Math.max(0,n(f.cutW)-sc)):null;
-  const rw=f.retW!==""?n(f.retW):(retAuto||0);
+  /* scale weight: what was typed; until then the catalog weight (count × piece weight), shown in the field */
+  const nomW=l=>r2(n(catalog[l.item]?.w)*n(l.count));const scOf=l=>l.scale!==""?n(l.scale):nomW(l);
+  const ls=lines.filter(l=>l.item&&n(l.count)>0);const sc=ls.reduce((a,l)=>a+scOf(l),0);
+  const actual=ls.reduce((a,l)=>a+nomW(l),0);
+  /* manufacturing: received (+copper) → cast weight → cut weight → items; what is left of the cut weight goes back */
+  const base=iw+n(f.added);const castL=f.castW!==""?base-n(f.castW):null;const cutL=f.castW!==""&&f.cutW!==""?n(f.castW)-n(f.cutW):null;
+  const rem=f.cutW!==""?r2(n(f.cutW)-sc):null;
+  const rw=job==="mfg"?Math.max(0,rem||0):(f.retW!==""?n(f.retW):0);
   const slv=sl.filter(l=>n(l.w)>0);const outW=job==="strip"?slv.reduce((a,l)=>a+n(l.w),0):n(f.outW);
   /* refine: fine gold before the refinery − weight after it (the output is 999.9) */
   const fineIn=(iw-rw)*ik/1000;
   const sFine=slv.reduce((a,l)=>a+n(l.w)*n(l.k)/1000,0);const sMix=slv.some(l=>Math.abs(n(l.k)-ik)>0.05);
-  const loss=job==="refine"?fineIn-outW:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):iw+n(f.added)-sc-rw;
+  const loss=job==="refine"?fineIn-outW:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):(castL||0)+(cutL||0);
   const ms=Date.now()-new Date(e.start);
   const save=async()=>{setErr("");
-    if(rw>iw+0.001)return setErr("المرتجع أكبر من الوزنة المستلمة.");
+    if(job!=="mfg"&&rw>iw+0.001)return setErr("المرتجع أكبر من الوزنة المستلمة.");
     if(job!=="mfg"&&outW<=0&&rw<=0)return setErr(job==="strip"?"اكتب وزن الشرايط.":"اكتب "+J.outL+".");
     if(job==="strip"){const ids=slv.map(l=>l.item).filter(Boolean);if(new Set(ids).size!==ids.length)return setErr("فيه صنف مكرر في الشرايط — اجمعه في سطر واحد.");if(slv.some(l=>n(l.k)<=0))return setErr("اختر عيار الشرايط.")}
-    if(job==="mfg"){if(lines.some(l=>l.item&&n(l.count)>0&&n(l.scale)<=0))return setErr("اكتب وزن الميزان لكل صنف.");if(!ls.length&&rw<=0)return setErr("سجّل الأصناف المنتجة أو الوزنة المرتجعة.")}
+    if(job==="mfg"){if(n(f.castW)<=0)return setErr("اكتب وزنة السبك.");if(n(f.cutW)<=0)return setErr("اكتب وزنة التقطيع.");
+      if(castL<-0.05)return setErr("وزنة السبك أكبر من الوزنة المستلمة بـ "+fg(-castL)+" جم.");
+      if(cutL<-0.05)return setErr("وزنة التقطيع أكبر من وزنة السبك بـ "+fg(-cutL)+" جم.");
+      if(ls.some(l=>scOf(l)<=0))return setErr("اكتب وزن الميزان لكل صنف.");
+      if(rem<-0.05)return setErr("وزن الأصناف على الميزان أكبر من وزنة التقطيع بـ "+fg(-rem)+" جم. راجع الأوزان.")}
     if(loss<-0.05&&job==="strip"&&sMix)return setErr("فاين الشرايط أكبر من فاين الدهب المستلم بـ "+fg(-loss)+" جم. راجع الوزن أو العيار.");
     if(loss<-0.05)return setErr(job==="refine"?"الوزن بعد المصفاة أكبر من الفاين الداخل بـ "+fg(-loss)+" جم. راجع الوزن أو عيار السبيكة.":"الخارج أكبر من المستلم بـ "+fg(-loss)+" جم."+(job==="mfg"?" لو أضفت نحاس للعيار اكتبه في «إضافة للعيار».":" راجع الأوزان."));
     const body={end:new Date().toISOString(),hours:r2(hrs(ms)),retW:r2(rw),loss:r2(loss),note:f.note.trim()};
-    if(job==="mfg")Object.assign(body,{lines:ls.map(l=>({item:l.item,count:n(l.count),scale:r2(n(l.scale))})),castW:r2(n(f.castW)),cutW:r2(n(f.cutW)),added:r2(n(f.added)),pcs:ls.reduce((a,l)=>a+n(l.count),0),weight:r2(sc)});
+    if(job==="mfg")Object.assign(body,{lines:ls.map(l=>({item:l.item,count:n(l.count),scale:r2(scOf(l))})),castW:r2(n(f.castW)),cutW:r2(n(f.cutW)),castLoss:r2(castL),cutLoss:r2(cutL),added:r2(n(f.added)),pcs:ls.reduce((a,l)=>a+n(l.count),0),weight:r2(sc)});
     else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:OUT_K,lossMode:"w"}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
     setBusy(true);try{await stopSession(e,body);toast("استُلم من "+e.wname+" — "+fhs(ms)+" · خسية "+fg(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
   const has=k=>f[k]!=="";
@@ -4353,21 +4365,23 @@ function JobCloseSheet({e,L,catalog,config,toast,onClose}){
     ${job==="mfg"?html`
       <div class="sect">الأوزان</div>
       <div class="fg">
-        <${F} label="وزنة السبك" hint="اختياري"><${Num} id="jc-cast" value=${f.castW} set=${v=>up("castW",v)}/></${F}>
-        <${F} label="وزنة التقطيع" hint="اختياري — تحسب المتبقي"><${Num} id="jc-cut" value=${f.cutW} set=${v=>up("cutW",v)}/></${F}>
-        <${F} label="إضافة للعيار (نحاس)" hint="لأصناف 21 من دهب 999.9"><${Num} id="jc-add" value=${f.added} set=${v=>up("added",v)}/></${F}>
-        <${F} label="الوزنة المتبقية المرتجعة" hint=${retAuto!==null&&f.retW===""?"محسوبة: التقطيع − الميزان":"ترجع "+POOL[e.src||"vault"]}><${Num} id="jc-ret" value=${f.retW!==""?f.retW:(retAuto!==null?String(retAuto):"")} set=${v=>up("retW",v)}/></${F}>
+        <${F} full label="الوزنة المستلمة" hint=${"عيار "+fk(ik)+" · من "+POOL[e.src||"vault"]}><input class="in nm" readOnly value=${fg(iw)}/></${F}>
+        <${F} label="وزنة السبك" err=${castL!==null&&castL<-0.05?"أكبر من المستلمة":""} hint=${castL===null?"المستلمة − السبك = خسية السبك":"خسية السبك: "+fg(castL)+" جم"}><${Num} id="jc-cast" value=${f.castW} set=${v=>up("castW",v)}/></${F}>
+        <${F} label="وزنة التقطيع" err=${cutL!==null&&cutL<-0.05?"أكبر من وزنة السبك":""} hint=${cutL===null?"السبك − التقطيع = خسية التقطيع":"خسية التقطيع: "+fg(cutL)+" جم"}><${Num} id="jc-cut" value=${f.cutW} set=${v=>up("cutW",v)}/></${F}>
       </div>
       <div class="sect">الأصناف المنتجة</div>
       <div class="tw"><table class="t lines"><thead><tr><th>الصنف</th><th class="n">العدد</th><th class="n">الوزن على الميزان</th><th class="n">الفعلي</th><th></th></tr></thead><tbody>
         ${lines.map((l,i)=>{const it=catalog[l.item];return html`<tr key=${i}><td style=${{minWidth:"170px"}}><${ItemSel} id=${"jc-it-"+i} value=${l.item} set=${v=>setLn(i,"item",v)} catalog=${catalog}/></td>
           <td style=${{width:"90px"}}><${Num} id=${"jc-c-"+i} ph="0" value=${l.count} set=${v=>setLn(i,"count",v)}/></td>
-          <td style=${{width:"120px"}}><${Num} id=${"jc-s-"+i} ph=${it&&n(l.count)?fg(n(it.w)*n(l.count)):"0.00"} value=${l.scale} set=${v=>setLn(i,"scale",v)}/></td>
+          <td style=${{width:"120px"}}><${Num} id=${"jc-s-"+i} value=${l.scale!==""?l.scale:(it&&n(l.count)?String(nomW(l)):"")} set=${v=>setLn(i,"scale",v)}/></td>
           <td class="n">${it?fg(n(it.w)*n(l.count)):"—"}</td>
           <td>${lines.length>1&&html`<button class="btn ghost sm" aria-label="حذف الصنف" onClick=${()=>setLines(x=>x.filter((_,j)=>j!==i))}><${I} n="x"/></button>`}</td></tr>`})}
       </tbody></table></div>
       <button class="btn sm" style=${{justifySelf:"start"}} onClick=${()=>setLines(x=>[...x,{item:"",count:"",scale:""}])}><${I} n="plus"/>صنف آخر</button>
-      <${Calc} items=${[["المستلم",fg(iw)+" جم"],["الأصناف (ميزان)",fg(sc)+" جم"],["الفرق عن الفعلي",fg(actual-sc),actual-sc<-0.005?"neg":""],["خسية السبك",has("castW")?fg(iw+n(f.added)-n(f.castW)):"—"],["خسية التقطيع",has("castW")&&has("cutW")?fg(n(f.castW)-n(f.cutW)):"—"],["الخسية",fg(loss),loss>limit?"neg":"hl"],["العدد: المطلوب / المنتج",(n(e.reqCount)?fi(n(e.reqCount)):"—")+" / "+fi(ls.reduce((a,l)=>a+n(l.count),0))],["قطعة/ساعة",ms>60000&&ls.length?(ls.reduce((a,l)=>a+n(l.count),0)/hrs(ms)).toFixed(1):"—"]]}/>`
+      ${lines.some(l=>l.item&&n(l.count)>0&&l.scale==="")&&html`<div class="sub" style=${{fontSize:"12.5px",color:"var(--muted)"}}>وزن الميزان معبّي بالوزن الفعلي (العدد × وزن الصنف) — غيّره بالوزن الحقيقي بعد ما توزن.</div>`}
+      <${Calc} items=${[[n(f.added)?"المستلمة + الإضافة":"المستلمة",fg(base)+" جم"],["خسية السبك",castL===null?"—":fg(castL)+" جم",castL!==null&&castL<-0.05?"neg":""],["خسية التقطيع",cutL===null?"—":fg(cutL)+" جم",cutL!==null&&cutL<-0.05?"neg":""],
+        ["وزنة التقطيع",f.cutW!==""?fg(n(f.cutW))+" جم":"—"],["− الأصناف على الميزان",fg(sc)+" جم"],["= المتبقي يرجع "+POOL[e.src||"vault"],rem===null?"—":fg(rem)+" جم",rem!==null&&rem<-0.05?"neg":"hl"],
+        ["إجمالي الخسية",castL!==null&&cutL!==null?fg(loss)+" جم":"—",loss>limit?"neg":""],["الفرق عن الفعلي",ls.length?fg(actual-sc):"—",actual-sc<-0.005?"neg":""],["العدد: المطلوب / المنتج",(n(e.reqCount)?fi(n(e.reqCount)):"—")+" / "+fi(ls.reduce((a,l)=>a+n(l.count),0))]]}/>`
     :job==="strip"?html`
       <div class="sect">الشرايط المستلمة ووزنها</div>
       <div class="tw"><table class="t lines"><thead><tr><th>شرايط صنف</th><th>العيار</th><th class="n">وزن الشرايط (جم)</th><th></th></tr></thead><tbody>
@@ -4665,7 +4679,7 @@ function ReviewPage({L,days,catalog,workers,config,go,dailies}){
       ${isT&&html`<span class="live"><i></i>مباشر <span class="num">${new Date().toLocaleTimeString("en-GB")}</span></span>`}</${PH}>
     <section class="card review"><div class="card__b">
       <p>استلمت من <b>قسم الحل</b> ${B(R.rOut)} جم عيار 999.9${R.rIn?html` (اتسلّم للحل ${B(R.rIn)} جم بلدي، خسية ${B(lw("refine"))} جم)`:""}.</p>
-      <p>اتسلّم <b>للتصنيع</b> ${B(R.mIn)} جم${R.mInS?html` (منها ${B(R.mInS)} جم شرايط)`:""}، اتصنع منها <b class="num">${fi(pcs)}</b> قطعة وزنها ${B(pw)} جم، وخسية التصنيع ${html`<b class=${"num"+(lw("mfg")>limit?" neg":"")}>${fg(lw("mfg"))}</b>`} جم.</p>
+      <p>اتسلّم <b>للتصنيع</b> ${B(R.mIn)} جم${R.mInS?html` (منها ${B(R.mInS)} جم شرايط)`:""}، اتصنع منها <b class="num">${fi(pcs)}</b> قطعة وزنها ${B(pw)} جم، وخسية التصنيع ${html`<b class=${"num"+(lw("mfg")>limit?" neg":"")}>${fg(lw("mfg"))}</b>`} جم (${mfgSplit(L,d)}).</p>
       ${(R.sIn||R.sOut)?html`<p>قسم <b>الشرايط</b> استلم ${B(R.sIn)} جم وسلّم ${B(R.sOut)} جم شرايط، خسية ${B(lw("strip"))} جم.</p>`:""}
       <p>المتبقي ${isT?"الآن":"آخر اليوم"}: ${B(C.W.mfg.w)} جم في <b>التصنيع</b>${isT&&nm.mfg?" مع "+nm.mfg+" عامل":""}، ${B(C.P.strips.w)} جم شرايط جاهزة، و${B(C.P.vault.w)} جم خام في <b>الخزنة</b> + <b class="num">${fi(vC.c)}</b> قطعة (${B(vC.w)} جم).</p>
       <p class=${Math.abs(bal)<0.01?"ok":"bad"}><${I} n=${Math.abs(bal)<0.01?"check":"alert"}/> إجمالي الذهب فاين: أول اليوم ${B(f0)} + وارد ${B(inF)} − مبيع ${B(soldF)} − خسية ${B(lossF)}${adjF?html` ${adjF>0?"+":"−"} تسوية ${B(Math.abs(adjF))}`:""} = ${B(f1)} جم ${Math.abs(bal)<0.01?"— متوازن":"— فرق "+fg(bal)+" جم راجع القيود"}</p>
@@ -4674,7 +4688,7 @@ function ReviewPage({L,days,catalog,workers,config,go,dailies}){
       <${Kpi} icon="drop" label="خرج من الحل" value=${fg(R.rOut)} unit="جم" sub="عيار 999.9" onClick=${()=>go("refine")}/>
       <${Kpi} icon="flame" label="استلم التصنيع" value=${fg(R.mIn)} unit="جم" onClick=${()=>go("casting")}/>
       <${Kpi} icon="box" label="اتصنع" value=${fi(pcs)} unit="قطعة" sub=${fg(pw)+" جم"}/>
-      <${Kpi} icon="alert" label="الخسية كلها" value=${fg(lw("refine")+lw("strip")+lw("mfg"))} unit="جم" sub=${"حل "+fg(lw("refine"))+" · شرايط "+fg(lw("strip"))+" · تصنيع "+fg(lw("mfg"))} alert=${lw("mfg")>limit}/>
+      <${Kpi} icon="alert" label="الخسية كلها" value=${fg(lw("refine")+lw("strip")+lw("mfg"))} unit="جم" sub=${"حل "+fg(lw("refine"))+" · شرايط "+fg(lw("strip"))+" · تصنيع "+fg(lw("mfg"))+" ("+mfgSplit(L,d)+")"} alert=${lw("mfg")>limit}/>
       <${Kpi} icon="clock" label="مع العمال الآن" value=${fg(C.W.refine.w+C.W.strip.w+C.W.mfg.w)} unit="جم" sub=${fi(running.length)+" عامل شغال"}/>
       <${Kpi} icon="bar" label="في الخزنة" value=${fg(C.P.vault.w)} unit="جم خام" sub=${fi(vC.c)+" قطعة · "+fg(vC.w)+" جم"} onClick=${()=>go("stock")}/>
     </div>
@@ -5816,7 +5830,7 @@ function DailyReport({L,catalog,workers,config,can,toast,open,dailies}){
   const bad=wd.filter(r=>evd[r.id]?.rating==="bad"||(!evd[r.id]&&r.auto[0]==="bad")).length;
   const stage=[["الحل","drop",[["اتسلّم للحل",fg(D.refineIn)+" جم"],["خرج عيار 999.9",fg(D.refineOut)+" جم"]]],
     ["الشرايط","strips",[["اتسلّم",fg(D.stripIn)+" جم"],["شرايط جاهزة",fg(D.stripOut)+" جم"]]],
-    ["التصنيع","flame",[["المتسلم",fg(D.mfgIn||D.received)+" جم"],["المُنتج",fi(D.made)+" قطعة · "+fg(D.madeW)+" جم"],["الخسية",fg(D.kh)+" جم",D.kh>limit]]],
+    ["التصنيع","flame",[["المتسلم",fg(D.mfgIn||D.received)+" جم"],["المُنتج",fi(D.made)+" قطعة · "+fg(D.madeW)+" جم"],["خسية السبك",fg(mfgPart(L,d,"cast"))+" جم"],["خسية التقطيع",fg(mfgPart(L,d,"cut"))+" جم"],["إجمالي الخسية",fg(D.kh)+" جم",D.kh>limit]]],
     ["التجهيز","prep",[["سُلم للتجهيز",fi(D.prep.c)+" قطعة · "+fg(D.prep.w)+" جم"]]],
     ["الدمغة","stamp",[["سُلم للدمغة",fi(D.hmOut.c)+" قطعة · "+fi(D.hmOut.b)+" علبة"],["استُلم من الدمغة",fi(D.hmIn.c)+" قطعة · "+fg(D.hmIn.w)+" جم"],["مرتجع",fi(D.hmRet.c)+" قطعة",D.hmRet.c>0],["رسوم",fm(D.hmOut.fee)+" ج.م"]]],
     ["مراجعة الجودة","shield",[["اعتُمد",fi(D.qcOk.c)+" قطعة"],["رُفض",fi(D.qcBad.c)+" قطعة",D.qcBad.c>0]]],

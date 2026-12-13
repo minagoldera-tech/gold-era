@@ -435,6 +435,136 @@ label.btn{cursor:pointer}
 .att__e{font-size:12.5px;color:var(--muted);padding:10px 12px;border:1px dashed var(--line-strong);border-radius:var(--r)}
 .sheet{width:min(600px,100%)}
 
+
+/* ---------- job screens: running jobs as cards, the receive sheet, larger number fields ---------- */
+.sheet .in.nm{height:44px;font-size:17px}
+.sheet .t.lines .in{height:42px}
+.jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:14px 16px}
+.job{border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;background:var(--surface);cursor:pointer;text-align:right;align-content:start}
+.job:hover,.job:focus-visible{border-color:var(--ink);outline:none}
+.job.late{border-color:color-mix(in srgb,var(--warn) 55%,var(--line));background:color-mix(in srgb,var(--warn-soft) 45%,var(--surface))}
+.job__h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.job__n{font-weight:700;font-size:15.5px}
+.job__s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.job__w{font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.job__w small{font-size:12.5px;color:var(--muted);font-weight:500}
+.job__f{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.jchip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.jchip svg{width:14px;height:14px}
+.jchip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.jchip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.jchip.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.jchip.gold{background:var(--gold-soft);border-color:transparent;color:var(--gold-ink)}
+.jc-top{display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
+.jc-top__w{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.jc-top__w span{font-size:12.5px;color:var(--muted);flex-basis:100%}
+.jc-top__w b{font-size:30px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.jc-top__w small{font-size:13px;color:var(--ink-2)}
+.jc-top__m{display:flex;gap:6px;flex-wrap:wrap}
+.jstep{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin:6px 0 -4px}
+.jstep i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--surface);font-size:12.5px;font-variant-numeric:tabular-nums;flex:none}
+.jstep.done i{background:var(--ok);color:#fff}
+.jstep small{font-weight:500;color:var(--muted);font-size:12.5px}
+tr.jdev td{padding-top:0;border-top:0}
+.jflow-w{display:grid;gap:6px;min-width:0}
+.jflow{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--line)}
+.jflow i{display:block;height:100%}
+.jflow .pr,.jflow__k .pr{background:var(--gold-ink)}
+.jflow .it,.jflow__k .it{background:var(--gold)}
+.jflow .rt,.jflow__k .rt{background:var(--muted)}
+.jflow .ls,.jflow__k .ls{background:var(--bad)}
+.jflow__k{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2)}
+.jflow__k i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:5px}
+.jflow__k b{font-variant-numeric:tabular-nums}
+.jc-live{flex-basis:100%;min-width:0}
+.jrv{display:grid;gap:2px;padding:16px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--line);text-align:center}
+.jrv span{font-size:13px;color:var(--muted)}
+.jrv b{font-size:30px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.jrv small{font-size:12.5px;color:var(--ink-2)}
+.jrv.ok{background:var(--ok-soft);border-color:transparent}.jrv.ok b{color:var(--ok)}
+.jrv.bad{background:var(--bad-soft);border-color:transparent}.jrv.bad b{color:var(--bad)}
+.jwarns{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.jwarns li{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:var(--r-sm);background:var(--warn-soft);font-size:13px;color:var(--ink)}
+.jwarns li svg{flex:none;margin-top:2px;width:16px;height:16px;color:var(--warn)}
+.jwarns li.bad{background:var(--bad-soft)}.jwarns li.bad svg{color:var(--bad)}
+.jwarns li.info{background:var(--surface-2);border:1px solid var(--line)}.jwarns li.info svg{color:var(--muted)}
+@media (max-width:520px){.jobs{grid-template-columns:minmax(0,1fr);padding:10px}.jc-top__w b{font-size:26px}}
+/* a summary grid never ends with an empty cell */
+@media (min-width:521px){.calc>div:last-child:nth-child(3n+1){grid-column:1/-1}.calc>div:last-child:nth-child(3n+2){grid-column:span 2}}
+@media (max-width:520px){.calc>div:last-child:nth-child(odd){grid-column:1/-1}}
+.jscrap{display:grid;gap:2px;padding:14px 16px;border-radius:var(--r);background:var(--surface-2);border:1px solid var(--line)}
+.jscrap span{font-size:12.5px;color:var(--muted)}
+.jscrap b{font-size:26px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.jscrap b small{font-size:13px;font-weight:500;color:var(--ink-2)}
+.jscrap>small{font-size:12.5px;color:var(--ink-2)}
+.jscrap.bad{background:var(--bad-soft);border-color:transparent}.jscrap.bad b{color:var(--bad)}
+
+/* ---------- follow-up board ---------- */
+.tk-tabs{display:flex;overflow-x:auto}
+.tk-tabs .seg button{padding-inline:16px;font-size:14px}
+.tk-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tk-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.tk-o{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);display:grid;gap:12px;padding:16px;align-content:start;min-width:0}
+.tk-o.late{border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.tk-o header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.tk-o header>div:first-child{display:grid;gap:2px;min-width:0}
+.tk-o header b{font-size:16px}
+.tk-o header span{font-size:12.5px;color:var(--muted)}
+.tk-o__st{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tk-o__st>b{font-size:22px;font-variant-numeric:tabular-nums}
+.tk-bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.tk-bar i{display:block;height:100%;background:var(--gold);border-radius:999px}
+.tk-bar.thin{height:8px}.tk-bar i.bad{background:var(--bad)}
+.tk-t{width:100%;border-collapse:collapse;font-size:13px}
+.tk-t th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+.tk-t td{padding:6px;border-bottom:1px solid var(--line)}
+.tk-t tr:last-child td{border-bottom:0}
+.tk-t td:first-child{font-weight:600}
+.tk-t .num{font-variant-numeric:tabular-nums}
+.tk-left{color:var(--warn);font-weight:700}.tk-ok{color:var(--ok);font-weight:700}
+.tk-o footer{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:10px}
+.tk-o footer b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.tk-o footer .on{color:var(--warn)}.tk-o footer .on b{color:var(--warn)}
+.tk-o footer .bad,.tk-o footer .bad b{color:var(--bad)}
+.tk-g{width:100%;border-collapse:collapse;font-size:13.5px}
+.tk-g th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.tk-g td{padding:10px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.tk-g td small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+.tk-g td:first-child{font-weight:600}
+.tk-g .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tk-g__h td{background:var(--surface-2);font-size:12px;font-weight:700;color:var(--muted);padding:7px 16px}
+.tk-g tfoot td{background:var(--surface-2);font-weight:600}
+.tk-g__t td{font-size:15.5px;font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.tk-click{cursor:pointer}.tk-click:hover td{background:var(--surface-2)}
+.tk-none{color:var(--muted);font-weight:400!important}
+@media (max-width:520px){.tk-os{grid-template-columns:minmax(0,1fr)}.tk-g th,.tk-g td{padding:8px 10px}}
+
+/* order cards: wider, numbers centred under their headings, three states spelled out */
+.tk-os{grid-template-columns:repeat(auto-fill,minmax(540px,1fr))}
+.tk-t th,.tk-t td{text-align:center;white-space:nowrap}
+.tk-t th:first-child,.tk-t td:first-child{text-align:right}
+.tk-t td{font-variant-numeric:tabular-nums}
+.tk-t tfoot td{font-weight:700;border-top:2px solid var(--line-strong,var(--ink-2));border-bottom:0;background:var(--surface-2)}
+.tk-t th{padding:7px 8px;background:var(--surface-2)}.tk-t td{padding:8px}
+.tk-w{color:var(--gold-ink);font-weight:700}.tk-z{color:var(--muted)}
+.tk-g th,.tk-g td{text-align:center}
+.tk-g th:first-child,.tk-g td:first-child{text-align:right}
+.tk-g__h td,.tk-none{text-align:right!important}
+.tk-say{font-size:14px;font-weight:600;color:var(--ink)}
+.tk-o.late .tk-say{color:var(--bad)}
+.tk-pct{display:grid;justify-items:center;line-height:1.1}.tk-pct b{font-size:24px;font-variant-numeric:tabular-nums}.tk-pct small{font-size:11.5px;color:var(--muted)}
+.tk-bar.two{display:flex;height:12px}.tk-bar.two i{border-radius:0}
+.tk-bar.two i.w{background:repeating-linear-gradient(135deg,var(--gold-soft) 0 6px,color-mix(in srgb,var(--gold) 55%,var(--gold-soft)) 6px 12px)}
+.tk-lg{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin-top:-4px}
+.tk-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px;vertical-align:-1px}
+.tk-lg i.m{background:var(--gold)}.tk-lg i.w{background:color-mix(in srgb,var(--gold) 55%,var(--gold-soft))}.tk-lg i.d{background:var(--line)}
+.tk-lg b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.tk-sub{font-size:13px;font-weight:700;margin-bottom:-6px}
+.tk-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden}
+.tk-sum>div{background:var(--surface-2);padding:10px 12px;display:grid;gap:2px;text-align:center}
+.tk-sum span{font-size:12px;color:var(--muted)}.tk-sum b{font-size:17px;font-variant-numeric:tabular-nums}.tk-sum small{font-size:11px;color:var(--muted)}
+.tk-sum .on b{color:var(--gold-ink)}.tk-sum .bad b{color:var(--bad)}
+@media (max-width:620px){.tk-os{grid-template-columns:minmax(0,1fr)}.tk-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.tk-t th,.tk-t td{padding:6px 5px;font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -3168,22 +3298,10 @@ var qrcode = function() {
     const listeners = new Set();
     const notify = () => setTimeout(() => listeners.forEach(f => f()), 0);
     addEventListener("storage", ev => { if (ev.key === KEY) { store = load(KEY); notify(); } if (ev.key === AUTH) auth = load(AUTH); });
-    const sha = async s => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
-    const salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, "0")).join("");
     let current = null;
     const accessOf = uid => store["access/" + uid] || null;
-    /* the same checks firestore.rules makes */
-    const can = (path, write) => {
-      if (!current) return false;
-      if (current.isOwner) return true;
-      const a = accessOf(current.id); const seg = path.split("/");
-      if (seg[0] === "access") return !write && seg[1] === current.id;
-      if (!a || a.active !== true) return false;
-      if (seg[0] === "settings") return write ? a.settings === true : true;
-      if (seg[0] === "months") return write ? a.settings === true : (a.read || []).includes("months");
-      if (GUARDED.includes(seg[0])) return (write ? a.write : a.read || []).includes(seg[0]);
-      return false;
-    };
+    /* the one shared check (checkAccess above), the same for every backend without server rules */
+    const can = (path, write) => checkAccess(current, accessOf(current && current.id), path, write);
     const merge = (t, s) => { for (const k in s) { const v = s[k]; if (v && typeof v === "object" && !Array.isArray(v) && t[k] && typeof t[k] === "object" && !Array.isArray(t[k])) merge(t[k], v); else t[k] = clone(v); } };
     const snap = p => snapOf(p.split("/").pop(), p in store, clone(store[p]));
     const children = p => Object.keys(store).filter(k => k.startsWith(p + "/") && k.split("/").length === p.split("/").length + 1).sort().map(snap);
@@ -3267,13 +3385,41 @@ var qrcode = function() {
     /* offline cache: reads come from the device when the connection drops, writes queue and sync later */
     let persisted = false;
     try { fs.enablePersistence({ synchronizeTabs: true }).then(() => { persisted = true; }).catch(e => console.warn("offline cache off:", e && e.code)); } catch (e) {}
-    /* a queued write never resolves while offline; after 3s treat it as saved-on-device and report a late failure */
-    const w = p => !persisted ? p : new Promise((res, rej) => {
-      let done = false;
-      const t = setTimeout(() => { if (!done) { done = true; try { dispatchEvent(new CustomEvent("ge-queued")); } catch (e) {} res(); } }, 3000);
-      p.then(() => { clearTimeout(t); if (!done) { done = true; res(); } },
-             e => { clearTimeout(t); if (!done) { done = true; rej(e); } else { try { dispatchEvent(new CustomEvent("ge-write-failed", { detail: dbError(e) })); } catch (x) {} } });
+    /* a queued write never resolves while offline; after 3s treat it as saved-on-device and report a late failure.
+       What was queued is also noted in a small on-device outbox, so a refusal that lands after the page was reloaded is still found. */
+    const OUTBOX = "gold-era-erp:outbox";
+    const obLoad = () => { try { const a = JSON.parse(localStorage.getItem(OUTBOX) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    const obSave = a => { try { localStorage.setItem(OUTBOX, JSON.stringify(a.slice(-100))); } catch (e) {} };
+    const slim = ops => (ops || []).map(o => { let d = null; try { const j = JSON.stringify(o.data); if (j && j.length <= 6000) d = JSON.parse(j); } catch (e) {} return { path: o.path, data: d }; });
+    const failEvent = (err, ops, late) => { try { dispatchEvent(new CustomEvent("ge-write-failed", { detail: { error: err, ops: slim(ops), late: !!late } })); } catch (x) {} };
+    const w = (p, ops) => !persisted ? p : new Promise((res, rej) => {
+      let done = false; const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const clear = () => obSave(obLoad().filter(r => r.k !== key));
+      const t = setTimeout(() => { if (!done) { done = true; obSave(obLoad().concat([{ k: key, at: new Date().toISOString(), uid: current && current.id, ops: slim(ops) }])); try { dispatchEvent(new CustomEvent("ge-queued")); } catch (e) {} res(); } }, 3000);
+      p.then(() => { clearTimeout(t); if (!done) { done = true; res(); } else clear(); },
+             e => { clearTimeout(t); if (!done) { done = true; rej(e); } else { clear(); failEvent(dbError(e), ops); } });
     });
+    /* is every queued entry on the server? (the entry exists; a queued void or closing is there too) */
+    const landed = (srv, d) => { for (const m in d) { const v = d[m]; if (!v || typeof v !== "object" || Array.isArray(v)) continue; const sm = srv && srv[m];
+      for (const id in v) { const e = v[id]; if (!e || typeof e !== "object" || Array.isArray(e)) continue; const se = sm && sm[id]; if (!se) return false; if (e.void === true && se.void !== true) return false; if (e.end && !se.end) return false; } } return true; };
+    /* after a reload nobody hears a refusal any more: once the queue has really been sent, look for each queued entry on the server */
+    const checkOutbox = async () => {
+      try {
+        const mine = obLoad().filter(r => current && r.uid === current.id); if (!mine.length || navigator.onLine === false) return;
+        const sent = await Promise.race([fs.waitForPendingWrites().then(() => true), new Promise(z => setTimeout(() => z(false), 20000))]);
+        if (!sent) return; /* still queued: check again next time the app opens */
+        for (const r of mine) {
+          let ok = true, unknown = false;
+          for (const o of r.ops || []) {
+            try { const d = await fs.doc(o.path).get({ source: "server" }); if (!d.exists || (o.data && !landed(d.data(), o.data))) ok = false; }
+            catch (e) { if (e && e.code === "permission-denied") ok = false; else unknown = true; }
+          }
+          if (unknown) continue;
+          obSave(obLoad().filter(x => x.k !== r.k));
+          if (!ok) failEvent({ code: "rejected_late", message: "not on the server" }, r.ops, true);
+        }
+      } catch (e) { console.warn("outbox check", e); }
+    };
     const counter = async (path, floor) => {
       const ref = fs.doc(path);
       try { return await fs.runTransaction(async t => { const d = await t.get(ref); const v = Math.max(+(d.exists && d.data().n) || 0, +floor || 0) + 1; t.set(ref, { n: v, updatedAt: new Date().toISOString() }); return v; }); }
@@ -3287,8 +3433,8 @@ var qrcode = function() {
       return {
         id: ref.id, path,
         get: async () => { try { return wrapDoc(await ref.get()); } catch (e) { if (e && e.code === "permission-denied") return snapOf(ref.id, false); throw dbError(e); } },
-        set: async d => { try { await w(ref.set(d)); } catch (e) { throw dbError(e); } },
-        update: async d => { try { await w(ref.set(d, { merge: true })); } catch (e) { throw dbError(e); } },
+        set: async d => { try { await w(ref.set(d), [{ path, data: d }]); } catch (e) { throw dbError(e); } },
+        update: async d => { try { await w(ref.set(d, { merge: true }), [{ path, data: d }]); } catch (e) { throw dbError(e); } },
         delete: async () => { try { await ref.delete(); } catch (e) { throw dbError(e); } },
         acquire: async () => ({ acquired: true }),
         onSnapshot: (next, err) => ref.onSnapshot(s => next(wrapDoc(s)), e => err && err(dbError(e))),
@@ -3300,7 +3446,7 @@ var qrcode = function() {
       return {
         path,
         doc: id => doc(path + "/" + (id || ref.doc().id)),
-        add: async d => { try { const r = ref.doc(); await w(r.set(d)); return doc(path + "/" + r.id); } catch (e) { throw dbError(e); } },
+        add: async d => { try { const r = ref.doc(); await w(r.set(d), [{ path: path + "/" + r.id, data: d }]); return doc(path + "/" + r.id); } catch (e) { throw dbError(e); } },
         get: async () => { try { const q = await ref.get(); const docs = q.docs.map(wrapDoc); return { docs, size: docs.length, empty: !docs.length }; } catch (e) { throw dbError(e); } },
         onSnapshot: (next, err) => ref.onSnapshot(q => { const docs = q.docs.map(wrapDoc); next({ docs, size: docs.length, empty: !docs.length, docChanges: () => [] }); }, e => err && err(dbError(e)))
       };
@@ -3310,13 +3456,13 @@ var qrcode = function() {
     return {
       mode: "firebase",
       /* all-or-nothing: every write in the batch lands together, online or from the offline queue */
-      db: { doc, collection: coll, counter, batch: async ops => { try { const b = fs.batch(); ops.forEach(o => b.set(fs.doc(o.path), o.data, { merge: true })); await w(b.commit()); } catch (e) { throw dbError(e); } } },
+      db: { doc, collection: coll, counter, batch: async ops => { try { const b = fs.batch(); ops.forEach(o => b.set(fs.doc(o.path), o.data, { merge: true })); await w(b.commit(), ops); } catch (e) { throw dbError(e); } } },
       needsSetup: async () => false,
       setupOwner: async (username, password) => {
         const u = cleanUser(username); if (!owners.includes(u)) throw "هذا الاسم ليس اسم المالك في config.js.";
         try { await auth.createUserWithEmailAndPassword(emailOf(u), password); location.reload(); } catch (e) { throw authError(e); }
       },
-      auth: () => new Promise(res => { const off = auth.onAuthStateChanged(async u => { off(); if (!u) return res(null); try { const s = await fs.doc("settings/people").get(); peopleCache = (s.exists && s.data().map) || {}; } catch (e) {} current = toMe(u); res(current); }); }),
+      auth: () => new Promise(res => { const off = auth.onAuthStateChanged(async u => { off(); if (!u) return res(null); try { const s = await fs.doc("settings/people").get(); peopleCache = (s.exists && s.data().map) || {}; } catch (e) {} current = toMe(u); setTimeout(checkOutbox, 4000); res(current); }); }),
       signIn: async (username, password, remember) => {
         try { await auth.setPersistence(remember ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION); await auth.signInWithEmailAndPassword(emailOf(username), password); location.reload(); }
         catch (e) { throw authError(e); }
@@ -3626,11 +3772,12 @@ const karatLabel=k=>{const f=KARATS.find(x=>+x[0]===+k);return f?f[1]:String(k)}
 const priceKey=k=>(+k>=990?"g24":+k>=870?"g21":"g18");
 const ROLES={manager:{label:"مدير",pages:"*"},production:{label:"تصنيع وخزنة",pages:["bars","refine","strips","casting","orders","labels"]},stages:{label:"المراحل",pages:["prep","hallmark","finish","labels"]},sales:{label:"مبيعات وحسابات",pages:["sales","customers"]},viewer:{label:"مشاهد",pages:[]}};
 const NAV=[
-  ["الرئيسية",[["dash","لوحة التحكم"],["review","المراجعة"]]],
-  ["الذهب",[["stock","الخزنة"],["bars","وارد محل"],["refine","الحل"],["orders","أوامر التصنيع"],["strips","الشرايط"],["casting","التصنيع"]]],
-  ["المراحل",[["prep","التجهيز"],["hallmark","الدمغة"],["qc","مراجعة الجودة"],["finish","التشطيب"]]],
-  ["المخزون",[["count","الجرد والتسويات"],["labels","ملصقات QR"]]],
-  ["التجارة",[["sales","المبيعات"],["customers","العملاء والحسابات"]]],
+  ["المتابعة",[["track","متابعة الدورة"],["dash","لوحة التحكم"],["review","المراجعة"]]],
+  ["١ · الوارد والخام",[["bars","وارد محل"],["refine","الحل"],["stock","الخزنة"]]],
+  ["٢ · التصنيع",[["orders","أوامر التصنيع"],["strips","الشرايط"],["casting","التصنيع"]]],
+  ["٣ · المراحل",[["prep","التجهيز"],["hallmark","الدمغة"],["qc","مراجعة الجودة"],["finish","التشطيب"]]],
+  ["٤ · البيع",[["sales","المبيعات"],["customers","العملاء والحسابات"]]],
+  ["الجرد والملصقات",[["count","الجرد والتسويات"],["labels","ملصقات QR"]]],
   ["العمال",[["workers","العمال والأقسام"],["presence","الحضور والانصراف"],["attendance","وقت العمل"],["daily","التقرير اليومي"]]],
   ["الإدارة",[["reports","التقارير"],["settings","الإعدادات"]]]
 ];
@@ -3723,7 +3870,7 @@ function buildLedger(days,catalog,until){
         const base={_map:"casting",_virtual:true,_sid:e.id,_sdate:e._date,_date:ed,ts:e.end,by:e.by,worker:e.wname,wid:e.worker,order:e.order||"",orderNo:e.orderNo||0};
         (ls.length?ls:[{item:"",count:0,scale:0}]).forEach((l,i)=>{const it=catalog[l.item];add("vault",l.item,n(l.count),n(l.scale));const actual=it?n(it.w)*n(l.count):0;
           prod.push({...base,id:e.id+"-"+i,item:l.item,count:n(l.count),scale:n(l.scale),actual:r2(actual),diff:r2(actual-n(l.scale)),
-            received:i===0?r2(iw+n(e.added)):0,cutW:i===0?r2(sc+rw):0,castW:i===0?n(e.castW):0,castLoss:i===0&&n(e.castW)?r2(iw+n(e.added)-n(e.castW)):0,
+            received:i===0?r2(iw+n(e.added)):0,cutW:i===0?r2(n(e.cutW)||sc+rw):0,finLoss:i===0?n(e.finLoss):0,castW:i===0?n(e.castW):0,castLoss:i===0&&n(e.castW)?r2(iw+n(e.added)-n(e.castW)):0,
             cutLoss:i===0&&n(e.cutW)?r2((n(e.castW)||iw+n(e.added))-n(e.cutW)):0,remaining:i===0?rw:0,_khF:i===0?lf:0})})}
       /* manufacturing loss by section: received − cast weight = casting; cast − cut weight = cutting; anything else (old records) stays unsplit */
       let lc=0,lt=0;if(J==="mfg"){const b0=iw+n(e.added);if(n(e.castW))lc=b0-n(e.castW);if(n(e.cutW))lt=(n(e.castW)||b0)-n(e.cutW)}
@@ -3753,7 +3900,12 @@ const locTotal=(stock,l)=>Object.values(stock[l]||{}).reduce((a,s)=>({c:a.c+s.c,
 const khisya=e=>n(e.received)-n(e.cutW);
 
 /* ---------- store ---------- */
-const S={db:null,user:null,uid:null};
+const S={db:null,user:null,uid:null,locked:false};
+/* write lock: while the data is still loading ("open with what has arrived"), nothing can be saved — from any page */
+function guardDb(db){const no=()=>{if(S.locked)throw {code:"read_only"}};
+  const gd=d=>({...d,set:async x=>{no();return d.set(x)},update:async x=>{no();return d.update(x)},delete:async()=>{no();return d.delete()},collection:p=>gc(d.collection(p))});
+  const gc=c=>({...c,doc:id=>gd(c.doc(id)),add:async x=>{no();return c.add(x)}});
+  return {...db,doc:p=>gd(db.doc(p)),collection:p=>gc(db.collection(p)),batch:async ops=>{no();return db.batch(ops)},counter:async(p,f)=>{no();return db.counter(p,f)}}}
 async function ensureDay(map,k){
   const ref=S.db.doc(map+"/"+k);
   for(let i=0;i<8;i++){
@@ -3783,12 +3935,15 @@ async function voidEntry(e,reason){
   await S.db.doc((MAP_COLL[e._map]||e._map)+"/"+e._date).update({[e._map]:{[e.id]:{void:true,voidReason:reason||"",voidBy:S.uid||null,voidAt:new Date().toISOString()}}});
 }
 /* invoice and order numbers come from one counter in the database, so two devices never get the same number */
+/* returns {no,temp}: temp is true whenever the number did not come from the shared counter (offline, or the counter was slow) */
 async function nextNo(coll,floor){
-  if(typeof navigator!=="undefined"&&navigator.onLine===false)return floor+1;
-  try{return await Promise.race([S.db.counter(coll+"/__counter",floor),new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),5000))])}
-  catch(e){console.warn("counter fallback",e);return floor+1}
+  if(S.locked)throw {code:"read_only"};
+  if(typeof navigator!=="undefined"&&navigator.onLine===false)return {no:floor+1,temp:platform.mode!=="local"};
+  try{return {no:await Promise.race([S.db.counter(coll+"/__counter",floor),new Promise((_,rej)=>setTimeout(()=>rej({code:"timeout"}),5000))]),temp:false}}
+  catch(e){console.warn("counter fallback",e);return {no:floor+1,temp:true}}
 }
 const errText=e=>{const c=e&&e.code;
+  if(c==="read_only")return "التسجيل مقفول: البيانات لسه ما اكتملتش. استنى التحميل يخلص ثم احفظ.";
   if(c==="no_db")return "قاعدة البيانات غير متاحة. تحقق من إعداد config.js.";
   if(c==="invalid_argument")return "لم يُحفظ: ليست لديك صلاحية لهذا الإجراء. اطلب من المالك مراجعة دورك.";
   if(c==="quota_exceeded")return "امتلأت مساحة قاعدة البيانات. صدّر التقارير القديمة ثم احذف أياماً قديمة.";
@@ -3824,7 +3979,7 @@ const IP={
   arrow:"M5 12h14M13 6l6 6-6 6",clip:"M9 4h6v3H9zM7 5.5H5.5V21h13V5.5H17M8.5 12l2 2 4-4M8.5 17h7",info:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.6v.1"
 };
 const I=({n,s})=>html`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=${s?{width:s+"px",height:s+"px"}:null}><path d=${IP[n]}/></svg>`;
-const NAV_ICON={qc:"shield",presence:"door",dash:"dash",review:"eye",refine:"drop",bars:"bar",strips:"strips",casting:"flame",prep:"prep",hallmark:"stamp",finish:"finish",stock:"box",sales:"receipt",customers:"users",reports:"chart",settings:"gear",orders:"clip",count:"check",labels:"qr",workers:"users",attendance:"clock",daily:"clip"};
+const NAV_ICON={track:"arrow",qc:"shield",presence:"door",dash:"dash",review:"eye",refine:"drop",bars:"bar",strips:"strips",casting:"flame",prep:"prep",hallmark:"stamp",finish:"finish",stock:"box",sales:"receipt",customers:"users",reports:"chart",settings:"gear",orders:"clip",count:"check",labels:"qr",workers:"users",attendance:"clock",daily:"clip"};
 const MAP_ICON={lots:"clip",returns:"receipt",attend:"door",pen:"alert",bars:"bar",strips:"strips",casting:"flame",moves:"arrow",sales:"receipt",payments:"wallet",counts:"check",labels:"qr",sessions:"clock",evals:"check"};
 const PAGE_GROUP=Object.fromEntries(NAV.flatMap(([g,items])=>items.map(([k])=>[k,g])));
 const BADGE_TONE={prep:"gold",recv:"warn",dlv:"ok",done:"ok",ret:"bad","":"plain"};
@@ -3858,13 +4013,18 @@ function Seg({opts,value,set}){return html`<div class="seg" role="group">${opts.
 function Range({value,set}){return html`<${Seg} opts=${[["1","اليوم"],["7","7 أيام"],["30","30 يوماً"],["all","الكل"]]} value=${value} set=${set}/>`}
 const inRange=(e,r)=>r==="all"||e._date>=addDays(today(),-(+r-1));
 function F({label,hint,err,children,full}){return html`<label class=${"f"+(err?" err":"")+(full?" full":"")}><span>${label}</span>${children}${(err||hint)&&html`<small>${err||hint}</small>`}</label>`}
-function Num({value,set,ro,ph,id}){return html`<input id=${id} class="in nm" inputmode="decimal" autocomplete="off" value=${value} placeholder=${ph||"0.00"} readOnly=${!!ro} onInput=${e=>set&&set(e.target.value)}/>`}
+/* number fields: Arabic and Persian digits are accepted and kept as plain digits; focus selects the value so retyping replaces it; Enter moves to the next field */
+const numClean=v=>{let x=String(v??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[^0-9.\-]/g,"");
+  const neg=x[0]==="-";x=x.replace(/-/g,"");const i=x.indexOf(".");if(i>=0)x=x.slice(0,i+1)+x.slice(i+1).replace(/\./g,"");return (neg?"-":"")+x};
+const nextField=ev=>{if(ev.key!=="Enter"||ev.isComposing)return;const root=ev.target.closest(".sheet,.modal,.card")||document;
+  const all=[...root.querySelectorAll("input:not([readonly]):not([disabled]):not([type=hidden]):not([type=file]),select:not([disabled]),textarea:not([disabled])")];const nx=all[all.indexOf(ev.target)+1];if(nx){ev.preventDefault();nx.focus()}};
+function Num({value,set,ro,ph,id}){return html`<input id=${id} class="in nm" inputmode="decimal" autocomplete="off" value=${value} placeholder=${ph||"0.00"} readOnly=${!!ro} onFocus=${e=>{if(!ro)try{e.target.select()}catch(x){}}} onKeyDown=${nextField} onInput=${e=>set&&set(numClean(e.target.value))}/>`}
 function Sel({id,value,set,children}){return html`<select id=${id} class="in" value=${value} onChange=${e=>set(e.target.value)}>${children}</select>`}
 function ItemSel({value,set,catalog,id,only,avail}){const items=Object.entries(catalog).filter(([k])=>!only||only.includes(k)).sort((a,b)=>n(a[1].order)-n(b[1].order));
   return html`<${Sel} id=${id} value=${value} set=${set}><option value="">${items.length?"اختر الصنف":"لا توجد أصناف — أضفها من الإعدادات"}</option>${items.map(([k,it])=>html`<option key=${k} value=${k}>${it.name}${avail&&avail[k]?" — متاح "+fi(avail[k].c):""}</option>`)}</${Sel}>`}
 function Calc({items}){return html`<div class="calc">${items.map((x,i)=>html`<div key=${i}><span>${x[0]}</span><b class=${x[2]||""}>${x[1]}</b></div>`)}</div>`}
 function Who({id,names}){const p=id&&names[id];if(!id)return html`<span class="who" style=${{color:"var(--muted)"}}>مستورد من الإكسل</span>`;return html`<span class="who">${p&&p.avatarUrl&&html`<img alt="" src=${p.avatarUrl}/>`}${(p&&p.name)||"مستخدم"}</span>`}
-function ReadOnly(){return html`<div class="note"><${I} n="info"/><span>صلاحيتك في هذه الصفحة: عرض فقط. المالك يغيّرها من الإعدادات ← المستخدمون والصلاحيات.</span></div>`}
+function ReadOnly(){if(S.locked)return null;return html`<div class="note"><${I} n="info"/><span>صلاحيتك في هذه الصفحة: عرض فقط. المالك يغيّرها من الإعدادات ← المستخدمون والصلاحيات.</span></div>`}
 function useEsc(f){useEffect(()=>{const h=e=>{if(e.key==="Escape")f()};addEventListener("keydown",h);return()=>removeEventListener("keydown",h)},[f])}
 function Sheet({title,sub,onClose,children,footer}){useEsc(onClose);
   return html`<div class="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)onClose()}}><aside class="sheet" role="dialog" aria-modal="true" aria-label=${title}>
@@ -3899,7 +4059,7 @@ function fieldsOf(e,catalog,customers){const it=catalog[e.item]?.name;const F=[]
   switch(e._map){
     case "bars":g("رقم السبيكة",e.serial);g("المكان",e.dest==="shop"?"وارد محل":"الخزنة");g("الوزن",fg(n(e.weight))+" جم");g("العيار",karatLabel(e.karat));g("الفاين",fg(n(e.weight)*n(e.karat)/1000)+" جم");if(e.source)g("المصدر",e.source);break;
     case "strips":g("النوع",e.kind==="return"?"رد للخزنة":"صرف للتصنيع");g("الوزن",fg(n(e.weight))+" جم");g("العيار",karatLabel(e.karat));if(e.serial)g("السبيكة",e.serial);if(it){g("الصنف المطلوب",it);g("العدد المطلوب",fi(n(e.count)));g("وزن المطلوب",fg(n(e.reqWeight))+" جم")}break;
-    case "casting":g("الصانع",e.worker||"—");if(e.order)g("أمر التصنيع",e.orderNo?"#"+e.orderNo:"مرتبط");g("الوزنة المتسلمة",fg(n(e.received)));g("وزنة السبك",fg(n(e.castW)));g("وزنة التقطيع",fg(n(e.cutW)));g("خسية السبك",fg(n(e.castLoss)));g("خسية التقطيع",fg(n(e.cutLoss)));g("الصنف",it||"—");g("العدد",fi(n(e.count)));g("الوزن علي الميزان",fg(n(e.scale)));g("الوزن الفعلي",fg(n(e.actual)));g("الفرق",fg(n(e.diff)));g("الوزنة المتبقية",fg(n(e.remaining)));break;
+    case "casting":g("الصانع",e.worker||"—");if(e.order)g("أمر التصنيع",e.orderNo?"#"+e.orderNo:"مرتبط");g("الوزنة المتسلمة",fg(n(e.received)));g("وزنة السبك",fg(n(e.castW)));g("وزنة التقطيع",fg(n(e.cutW)));g("خسية السبك",fg(n(e.castLoss)));g("خسية التقطيع",fg(n(e.cutLoss)));if(n(e.finLoss))g("خسية بعد التقطيع",fg(n(e.finLoss)));g("الصنف",it||"—");g("العدد",fi(n(e.count)));g("الوزن علي الميزان",fg(n(e.scale)));g("الوزن الفعلي",fg(n(e.actual)));g("الفرق",fg(n(e.diff)));g("الوزنة المتبقية",fg(n(e.remaining)));break;
     case "moves":g("الحركة",ACTIONS[e.action]?.label||e.action);g("من ← إلى",LOC[e.from]+" ← "+LOC[e.to]);g("الصنف",it||"—");g("العدد",fi(n(e.count)));g(n(e.bagW)?"الوزن قبل الأكياس":"الوزن",fg(n(e.weight))+" جم");if(n(e.bagW)){g("الوزن بعد الأكياس",fg(n(e.bagW))+" جم");g("وزن الأكياس",fg(n(e.bagW)-n(e.weight))+" جم")}if(e.boxes)g("العلب",fi(n(e.boxes)));if(e.worker)g("المستلم",e.worker+(e.work?" · "+e.work:""));if(e.reason)g("سبب الرفض",e.reason);if(e.fee)g("رسوم الدمغة",fm(n(e.fee))+" ج.م");break;
     case "sales":g("رقم الفاتورة",e.no);g("العميل",customers[e.customer]?.name||"—");g("الإجمالي",fm(n(e.total))+" ج.م");g("المدفوع",fm(n(e.paid))+" ج.م");break;
     case "returns":g("فاتورة",e.no?"#"+e.no:"—");g("العميل",customers[e.customer]?.name||"—");(e.lines||[]).forEach(l=>g(catalog[l.item]?.name||l.item,fi(n(l.count))+" قطعة · "+fg(n(l.weight))+" جم · "+fm(n(l.total))+" ج.م"));g("قيمة المرتجع",fm(n(e.total))+" ج.م");g("مردود نقداً",fm(n(e.refund))+" ج.م");g("خُصم من الحساب",fm(n(e.total)-n(e.refund))+" ج.م");break;
@@ -3908,7 +4068,8 @@ function fieldsOf(e,catalog,customers){const it=catalog[e.item]?.name;const F=[]
     case "sessions":g("العامل",e.wname||"—");g("القسم",e.dept||"—");g("الشغل",e.task||"—");
       if(GOLD_JOBS.includes(e.job)){g("من",POOL[e.src||JOBS[e.job].src[0]]);g("الوزنة المستلمة",fg(n(e.inW))+" جم عيار "+fk(e.inK));if(e.serial)g("السبيكة",e.serial);
         if(e.end){if(e.job==="mfg"){g("الأصناف",jobItems(e,catalog)||"—");g("وزن الأصناف",fg(jobOut(e))+" جم");if(n(e.added))g("إضافة للعيار",fg(n(e.added)));if(n(e.castW)){g("وزنة السبك",fg(n(e.castW)));g("خسية السبك",fg(n(e.inW)+n(e.added)-n(e.castW))+" جم")}if(n(e.cutW)){g("وزنة التقطيع",fg(n(e.cutW)));g("خسية التقطيع",fg((n(e.castW)||n(e.inW)+n(e.added))-n(e.cutW))+" جم")}}else{g(e.job==="refine"?"بعد المصفاة":"الناتج",fg(n(e.outW))+" جم"+(e.job==="refine"&&n(e.outK)?" عيار "+fk(e.outK):""));if(e.job==="strip"&&stripItems(e,catalog))g("الشرايط",stripItems(e,catalog))}
-          g("المرتجع",fg(n(e.retW))+" جم");g("الخسية",fg(n(e.loss))+" جم")}}if(it)g("الصنف",it);if(n(e.reqCount))g("العدد المطلوب",fi(n(e.reqCount))+" قطعة");g("البداية",String(e.start||"").slice(0,16).replace("T"," "));g("النهاية",e.end?String(e.end).slice(0,16).replace("T"," "):"جارية");g("المدة",fh(sesHours(e)));if(e.end&&!GOLD_JOBS.includes(e.job)){g("القطع",fi(n(e.pcs)));g("الوزن",fg(n(e.weight))+" جم")}break;
+          g(e.partial?"فضل مع العامل":"المرتجع",fg(n(e.retW))+" جم");if(!e.partial)g("الخسية",fg(n(e.loss))+" جم");if(e.partial)g("نوع الاستلام","دفعة — الوزنة كملت مع العامل");if(e.lossReason)g("السبب المكتوب",e.lossReason)}
+          if(n(e.part)>1)g("دفعة رقم",fi(n(e.part))+" — من وزنة أصلية "+fg(n(e.origW))+" جم")}if(it)g("الصنف",it);if(n(e.reqCount))g("العدد المطلوب",fi(n(e.reqCount))+" قطعة");g("البداية",String(e.start||"").slice(0,16).replace("T"," "));g("النهاية",e.end?String(e.end).slice(0,16).replace("T"," "):"جارية");g("المدة",fh(sesHours(e))+(e.end&&e.workH!=null&&e.workH!==""?" شغل — الوزنة فضلت مع العامل "+fh(hrs(new Date(e.end)-new Date(e.start))):""));if(e.end&&!GOLD_JOBS.includes(e.job)){g("القطع",fi(n(e.pcs)));g("الوزن",fg(n(e.weight))+" جم")}break;
     case "attend":g("العامل",e.wname||"—");g("الحالة",(ATT[e.status]||ATT.present)[0]);if(e.in)g("الحضور",hhmm(e.in));if(e.out)g("الانصراف",hhmm(e.out));break;
     case "pen":g("العامل",e.wname||"—");g("النوع",e.kind||"—");if(n(e.days))g("خصم",fg(n(e.days))+" يوم");if(n(e.amount))g("مبلغ",fm(n(e.amount))+" ج.م");if(e.reason)g("السبب",e.reason);break;
     case "evals":g("العامل",e.wname||"—");g("التقييم",RATING[e.rating]?.[0]||"—");break;
@@ -3970,13 +4131,31 @@ function KhisyaChart({L,limit}){
   </div>
   <div class="legend"><span><i></i>الخسية اليومية — كل الأقسام (جم)</span><span><i class="l"></i>حد خسية التصنيع <span class="num">${fg(limit)}</span></span><span>متوسط أيام العمل <b class="num">${fg(avg)}</b></span></div>`;
 }
+/* gold balance in fine grams, added up a second, separate way: everything that came in must equal what is held + what was lost.
+   It closes by itself when the ledger is right; a difference means an entry the ledger could not place (e.g. no item) or a fault in the maths. */
+function goldCheck(L,catalog){const kf=id=>{const it=catalog[id];return it?n(it.karat):999.9};let inF=0;
+  for(const e of L.all){if(e.void)continue;const m=e._map;
+    if(m==="bars")inF+=n(e.weight)*n(e.karat)/1000;
+    else if(m==="casting"&&e.opening)inF+=n(e.scale)*kf(e.item)/1000;
+    else if(m==="counts"){const pool=COUNT_POOL[e.loc];for(const l of e.lines||[])inF+=pool?n(l.dw)*n(l.karat||999.9)/1000:n(l.dw)*kf(l.item)/1000}}
+  let hold=0;for(const p of Object.values(L.P))hold+=p.f;for(const w of Object.values(L.W))hold+=w.f;
+  for(const l of LOC_ORDER)for(const [id,s] of Object.entries(L.stock[l]))hold+=s.w*kf(id)/1000;
+  const loss=L.losses.reduce((a,x)=>a+x.f,0);return {inF,hold,loss,diff:inF-hold-loss,ok:Math.abs(inF-hold-loss)<0.005}}
+/* the last entries that took an item out of a place — shown beside a negative balance */
+function lastOut(L,loc,item){const out=L.live.filter(e=>!e._virtual&&((e._map==="moves"&&e.from===loc&&e.item===item)||(e._map==="sales"&&loc==="master"&&(e.lines||[]).some(l=>l.item===item))||(e._map==="returns"&&loc==="sold"&&(e.lines||[]).some(l=>l.item===item)))).slice(-2).reverse();
+  return out.length?" — آخر خروج: "+out.map(e=>e._date+" "+tme(e.ts)+" ("+(e._map==="moves"?(ACTIONS[e.action]?.label||"حركة"):e._map==="sales"?"فاتورة #"+e.no:"مرتجع #"+e.no)+")").join("، "):""}
 function alertsOf(L,catalog,prices,limit){
   const A=[];const t=today();
+  const gc=goldCheck(L,catalog);if(!gc.ok)A.push(["bad","ميزان الذهب مش قافل","فرق "+gc.diff.toFixed(3)+" جم فاين بين الوارد وبين الأرصدة + الخسية — غالباً قيد من غير صنف أو تسوية ناقصة. راجع آخر القيود.","review"]);
+  const tmp=L.live.filter(e=>e._map==="sales"&&e.offlineNo).length;if(tmp)A.push(["warn",fi(tmp)+" فاتورة برقم مؤقت","اتسجلت بدون اتصال أو والعدّاد متأخر — افتح المبيعات واضغط «تثبيت الأرقام».","sales"]);
   const kh=lossOn(L,t,"mfg");
   if(kh>limit)A.push(["bad","خسية التصنيع اليوم "+fg(kh)+" جم","أعلى من الحد المسموح "+fg(limit)+" جم","casting"]);
   const dupNo={};L.live.filter(e=>e._map==="sales").forEach(e=>{dupNo[e.no]=(dupNo[e.no]||0)+1});
   Object.entries(dupNo).filter(([,c])=>c>1).forEach(([no,c])=>A.push(["bad","رقم فاتورة مكرر #"+no,c+" فواتير بنفس الرقم — غالباً اتسجلت بدون اتصال. ألغِ واحدة وأعد إصدارها.","sales"]));
-  for(const l of LOC_ORDER)for(const [k,s] of Object.entries(L.stock[l]))if(s.c<-0.0001)A.push(["bad","رصيد سالب في "+LOC[l],(catalog[k]?.name||k)+": "+fi(s.c)+" قطعة — راجع الحركات",LOC_PAGE[l]]);
+  for(const l of LOC_ORDER)for(const [k,s] of Object.entries(L.stock[l])){if(s.c<-0.0001)A.push(["bad","رصيد سالب في "+LOC[l],(catalog[k]?.name||k)+": "+fi(s.c)+" قطعة"+lastOut(L,l,k),LOC_PAGE[l]]);
+    else if(s.w<-0.01)A.push(["bad","وزن سالب في "+LOC[l],(catalog[k]?.name||k)+": "+fg(s.w)+" جم والعدد "+fi(s.c)+lastOut(L,l,k),LOC_PAGE[l]]);
+    else if(l!=="sold"&&Math.abs(s.c)<0.0001&&s.w>0.05)A.push(["warn","وزن من غير قطع في "+LOC[l],(catalog[k]?.name||k)+": باقي "+fg(s.w)+" جم والعدد صفر — فرق أوزان بين الحركات، سوّيه من الجرد",LOC_PAGE[l]])}
+  for(const [k,p] of Object.entries(L.W))if(p.w<-0.01)A.push(["bad","رصيد سالب تحت التشغيل — "+(JOBS[k]?.label||k),fg(p.w)+" جم — استلام أكبر من التسليم، راجع القيود",k==="refine"?"refine":k==="strip"?"strips":"casting"]);
   const hm=locTotal(L.stock,"hallmark");
   if(hm.c>0){let need=hm.c,last="";
     for(const e of L.live.filter(e=>e._map==="moves"&&e.to==="hallmark").sort((a,b)=>(b.ts||"").localeCompare(a.ts||""))){last=e._date;need-=n(e.count);if(need<=0.0001)break}
@@ -3998,7 +4177,7 @@ function Dashboard({L,catalog,go,names,customers,prices,config}){
   const hm=locTotal(L.stock,"hallmark");
   const recv=Object.values(L.custBal).reduce((a,v)=>a+(v>0?v:0),0);
   const inStages=LOC_ORDER.filter(l=>l!=="sold").reduce((a,l)=>a+locTotal(L.stock,l).w,0);
-  const alerts=alertsOf(L,catalog,prices,limit);
+  const alerts=alertsOf(L,catalog,prices,limit);const gc=useMemo(()=>goldCheck(L,catalog),[L,catalog]);
   const flowMax=Math.max(1,...LOC_ORDER.map(l=>locTotal(L.stock,l).w));
   const recent=L.all.slice(-8).reverse();
   const topItems=Object.entries(L.live.filter(e=>e._map==="casting"&&e._date>=addDays(t,-29)).reduce((o,e)=>{const b=o[e.item]||(o[e.item]={c:0,w:0});b.c+=n(e.count);b.w+=n(e.scale);return o},{})).sort((a,b)=>b[1].w-a[1].w).slice(0,5);
@@ -4018,6 +4197,7 @@ function Dashboard({L,catalog,go,names,customers,prices,config}){
       <${Card} title="التنبيهات" sub=${alerts.length?alerts.length+" يحتاج متابعة":"كل شيء في حدوده"}>
         <ul class="alerts">${alerts.length?alerts.map((a,i)=>html`<li key=${i} class=${a[0]}><${I} n="alert"/><div style=${{flex:1}}><b>${a[1]}</b><small>${a[2]}</small></div><button class="btn sm ghost" onClick=${()=>go(a[3])}>فتح</button></li>`)
           :html`<li class="ok"><${I} n="check"/><div><b>لا توجد تنبيهات</b><small>الخسية والأرصدة والأسعار في حدودها.</small></div></li>`}</ul>
+        <div class="card__b" style=${{borderTop:"1px solid var(--line)",fontSize:"12.5px",color:"var(--muted)"}}>ميزان الذهب (فاين): الوارد <b class="num">${fg(gc.inF)}</b> = الأرصدة <b class="num">${fg(gc.hold)}</b> + الخسية <b class="num">${fg(gc.loss)}</b> جم — ${gc.ok?html`<b style=${{color:"var(--ok)"}}>قافل</b>`:html`<b class="neg">فرق <span class="num">${gc.diff.toFixed(3)}</span> جم</b>`}</div>
       </${Card}>
     </div>
     <div class="g2">
@@ -4243,21 +4423,14 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
   const tOut=ses.filter(e=>e.end&&endDay(e)===t).reduce((a,e)=>a+jobOut(e),0);
   const tLoss=L.losses.filter(x=>x.job===job&&x._date===t).reduce((a,x)=>a+x.w,0);
   const prodT=L.prod.filter(e=>e._date===t);const pcsT=prodT.reduce((a,e)=>a+n(e.count),0);
-  const runCols=[
-    {key:"wname",label:"العامل",render:r=>html`<span class="strong">${r.wname}</span><span class="sub">${[r.item&&catalog[r.item]?catalog[r.item].name+(n(r.reqCount)?" × "+fi(n(r.reqCount)):""):"",r.orderNo?"أمر #"+r.orderNo:""].filter(Boolean).join(" · ")}</span>`},
-    {key:"start",label:"استلم",get:r=>r.start,render:r=>html`<span class="num">${hhmm(r.start)}</span>${r._date!==t&&html`<span class="sub num">${r._date}</span>`}`},
-    {key:"dur",label:"الوقت",num:1,get:r=>Date.now()-new Date(r.start),render:r=>html`<span class="strong timer">${fhs(Date.now()-new Date(r.start))}</span>`},
-    {key:"inW",label:"الوزنة (جم)",num:1,get:r=>n(r.inW),render:r=>html`${fg(n(r.inW))}<span class="sub">عيار ${fk(r.inK)}</span>`},
-    {key:"src",label:"من",get:r=>r.src,render:r=>html`<${SrcLabel} s=${r.src}/>`,cls:"keep"},
-    {key:"act",label:"",sort:false,cls:"keep",render:r=>can?html`<button class="btn sm p" onClick=${ev=>{ev.stopPropagation();setClose(r)}}><${I} n="check"/>استلام من العامل</button>`:null}];
   const doneCols=[
     {key:"end",label:"سلّم",get:r=>r.end,render:r=>html`<span class="num">${endDay(r)}</span><span class="sub num">${hhmm(r.start)} ← ${hhmm(r.end)}</span>`},
     {key:"wname",label:"العامل"},
     {key:"h",label:"المدة",num:1,get:r=>sesHours(r),render:r=>fh(sesHours(r))},
     {key:"inW",label:"استلم",num:1,get:r=>n(r.inW),render:r=>fg(n(r.inW))},
     {key:"out",label:job==="mfg"?"الأصناف":"الناتج",num:job!=="mfg",cls:job==="mfg"?"wrap":"",get:r=>jobOut(r),render:r=>job==="mfg"?html`<span>${jobItems(r,catalog)||"—"}</span><span class="sub num">${fg(jobOut(r))} جم</span>`:html`${fg(jobOut(r))}${stripItems(r,catalog)?html`<span class="sub">${stripItems(r,catalog)}</span>`:""}`},
-    {key:"retW",label:"مرتجع",num:1,get:r=>n(r.retW),render:r=>n(r.retW)?fg(n(r.retW)):"—"},
-    {key:"loss",label:"الخسية",num:1,get:r=>n(r.loss),render:r=>html`<span class=${n(r.loss)>limit?"neg strong":""}>${fg(n(r.loss))}</span>${job==="mfg"&&n(r.cutW)?html`<span class="sub">سبك ${n(r.castW)?fg(n(r.inW)+n(r.added)-n(r.castW)):"—"} · تقطيع ${fg((n(r.castW)||n(r.inW)+n(r.added))-n(r.cutW))}</span>`:""}`},stCol()];
+    {key:"retW",label:"مرتجع",num:1,get:r=>n(r.retW),render:r=>r.partial?html`${fg(n(r.retW))}<span class="sub">دفعة — فضل مع العامل</span>`:n(r.retW)?fg(n(r.retW)):"—"},
+    {key:"loss",label:"الخسية",num:1,get:r=>n(r.loss),render:r=>r.partial?html`<span class="sub">في الاستلام النهائي</span>`:html`<span class=${n(r.loss)>limit?"neg strong":""}>${fg(n(r.loss))}</span>${r.lossReason?html`<span class="sub">${r.lossReason}</span>`:""}${job==="mfg"&&n(r.cutW)?html`<span class="sub">سبك ${n(r.castW)?fg(n(r.inW)+n(r.added)-n(r.castW)):"—"} · تقطيع ${fg((n(r.castW)||n(r.inW)+n(r.added))-n(r.cutW))}</span>`:""}`},stCol()];
   const kp=job==="refine"?html`
       <${Kpi} icon="bar" label="رصيد وارد محل" value=${fg(L.P.shop.w)} unit="جم" sub=${"فاين "+fg(L.P.shop.f)}/>
       <${Kpi} icon="clock" label="مع عمال الحل الآن" value=${fg(L.W.refine.w)} unit="جم" sub=${fi(running.length)+" عامل"}/>
@@ -4279,22 +4452,29 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
     <div class="kpis">${kp}</div>
     ${job==="strip"&&html`<${StripStock} L=${L} catalog=${catalog}/>`}
     <${Card} title="شغل جاري الآن" sub=${running.length?"الوقت بدأ تلقائياً لحظة الاستلام، ويقف لما تستلم من العامل":"مفيش وزنة مع أي عامل دلوقتي"}>
-      <${DataTable} cols=${runCols} rows=${running} pageSize=${30} onRow=${open} searchPh="اسم العامل" empty=${html`<${Empty} icon="clock" t="لا يوجد شغل جاري" s=${can?"اضغط «"+J.verb+"» لتسليم وزنة لعامل.":""}/>`}/>
+      ${running.length?html`<div class="jobs">${running.map(r=>{const ms=Date.now()-new Date(r.start);const sd=dkey(new Date(r.start));const late=sd!==t;const it=r.item&&catalog[r.item];
+        return html`<div key=${r.id} class=${"job"+(late?" late":"")} role="button" tabIndex="0" aria-label=${"تفاصيل وزنة "+r.wname} onClick=${()=>open(r)} onKeyDown=${ev=>{if(ev.key==="Enter"&&ev.target===ev.currentTarget)open(r)}}>
+          <div class="job__h"><div><div class="job__n">${r.wname}</div><div class="job__s">${[it?it.name+(n(r.reqCount)?" × "+fi(n(r.reqCount)):""):"",r.orderNo?"أمر #"+r.orderNo:""].filter(Boolean).join(" · ")||J.label}</div></div><${SrcLabel} s=${r.src}/></div>
+          <div class="job__w"><span class="num">${fg(n(r.inW))}</span> <small>جم · عيار ${fk(r.inK)}</small></div>
+          ${n(r.part)>1&&html`<div><span class="jchip gold">دفعة <span class="num">${fi(n(r.part))}</span> · اتسلّم <span class="num">${fg(n(r.doneW))}</span> من <span class="num">${fg(n(r.origW))}</span> جم</span></div>`}
+          <div class="job__f"><span class=${"jchip"+(late?" warn":"")}><${I} n="clock"/><span class="num timer">${fhs(ms)}</span>${late?html` · من <span class="num">${sd.slice(5)}</span>`:html` · من <span class="num">${hhmm(r.start)}</span>`}</span>
+            ${can&&html`<button class="btn sm p" onClick=${ev=>{ev.stopPropagation();setClose(r)}}><${I} n="check"/>استلام</button>`}</div></div>`})}</div>`
+        :html`<${Empty} icon="clock" t="لا يوجد شغل جاري" s=${can?"اضغط «"+J.verb+"» لتسليم وزنة لعامل.":""}/>`}
     </${Card}>
     <${Card} title="سجل التسليم" actions=${html`<${Range} value=${rg} set=${setRg}/>`}>
       <${DataTable} cols=${doneCols} rows=${done} sort=${["end","desc"]} rowCls=${voidCls} onRow=${open} empty=${html`<${Empty} icon=${J.icon} t="لا يوجد شغل مُسلَّم في الفترة" s=""/>`}/>
     </${Card}>
-    ${start&&html`<${JobStartSheet} job=${job} L=${L} catalog=${catalog} workers=${workers} orders=${orders} toast=${toast} onClose=${()=>setStart(false)}/>`}
-    ${close&&html`<${JobCloseSheet} e=${close} L=${L} catalog=${catalog} config=${config} toast=${toast} onClose=${()=>setClose(null)}/>`}
+    ${start&&html`<${JobStartSheet} job=${job} L=${L} catalog=${catalog} workers=${workers} orders=${orders} toast=${toast} preset=${start===true?null:start} onClose=${()=>setStart(false)}/>`}
+    ${close&&html`<${JobCloseSheet} e=${close} L=${L} catalog=${catalog} config=${config} orders=${orders} toast=${toast} onClose=${x=>{setClose(null);if(x&&x.next)setStart(x.next)}}/>`}
   </${React.Fragment}>`;
 }
 
 function StripStock({L,catalog}){const rows=Object.entries(L.stripBy||{}).filter(([,b])=>Math.abs(b.w)>0.004).map(([k,b])=>({id:k||"_",name:k?(catalog[k]?.name||k):"بدون صنف محدد",w:b.w,f:b.f,k:pk(b)}));
   if(!rows.length)return null;
   return html`<${Card} title="الشرايط الجاهزة حسب الصنف" sub="من استلامات الشرايط، ناقص اللي اتسلّم للتصنيع"><${DataTable} cols=${[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>`},{key:"k",label:"العيار",num:1,render:r=>r.w>0.004?fk(r.k):"—"},{key:"w",label:"الوزن (جم)",num:1,render:r=>html`<span class=${r.w<-0.004?"neg":""}>${fg(r.w)}</span>`},{key:"f",label:"فاين",num:1,render:r=>fg(r.f)}]} rows=${rows} sort=${["w","desc"]} pageSize=${30} foot=${{w:fg(L.P.strips.w),f:fg(L.P.strips.f)}}/></${Card}>`}
-function JobStartSheet({job,L,catalog,workers,orders,toast,onClose}){
-  const J=JOBS[job];const mfg=job==="mfg";
-  const [f,setF]=useState({worker:"",src:J.src[0],serial:"",weight:"",karat:"875",item:"",reqCount:"",order:"",note:""});const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+function JobStartSheet({job,L,catalog,workers,orders,toast,onClose,preset}){
+  const J=JOBS[job];const mfg=job==="mfg";const ps=preset||{};
+  const [f,setF]=useState({worker:ps.worker&&workers[ps.worker]?ps.worker:"",src:J.src.includes(ps.src)?ps.src:J.src[0],serial:"",weight:"",karat:"875",item:ps.item||"",reqCount:ps.reqCount||"",order:ps.order&&orders&&orders[ps.order]?ps.order:"",note:""});const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
   const up=(k,v)=>setF(o=>({...o,[k]:v}));const pool=L.P[f.src]||{w:0,f:0};
   const bars=job==="refine"?Object.values(L.bars).filter(b=>b.dest==="shop"&&n(b.weight)-b.issued>0.001):[];
   const sbk=mfg&&f.src==="strips"&&f.item?(L.stripBy||{})[f.item]:null;
@@ -4320,68 +4500,166 @@ function JobStartSheet({job,L,catalog,workers,orders,toast,onClose}){
     <${Calc} items=${[["الفاين",fg(n(f.weight)*k/1000)+" جم","hl"],["رصيد "+POOL[f.src]+" بعد التسليم",fg(pool.w-n(f.weight))+" جم",pool.w-n(f.weight)<-0.001?"neg":""],
       mfg&&it&&n(f.reqCount)?["وزن العدد المطلوب",fg(n(it.w)*n(f.reqCount))+" جم",n(it.w)*n(f.reqCount)>n(f.weight)+0.001&&n(f.weight)>0?"neg":""]:["الوقت","يبدأ تلقائياً"],
       ...(mfg&&f.src==="strips"&&f.item?[["شرايط الصنف ده",fg(sbk?sbk.w:0)+" جم"+(sbk&&sbk.w>0.004?" عيار "+fk(pk(sbk)):"")]]:[])]}/>
+    ${mfg&&it&&n(f.reqCount)>0&&n(it.w)>0&&n(f.weight)>n(it.w)*n(f.reqCount)*1.5&&html`<div class="note warn"><${I} n="alert"/><span>الوزنة <b class="num">${fg(n(f.weight))}</b> جم أكبر من وزن المطلوب <b class="num">${fg(n(it.w)*n(f.reqCount))}</b> جم بـ <b class="num">${fg(n(f.weight)-n(it.w)*n(f.reqCount))}</b> جم. سلّم على قد المطلوب وزيادة بسيطة للخسية، عشان الدهب ما يفضلش في عهدة العامل من غير لازمة.</span></div>`}
   </${Sheet}>`;
 }
 
-function JobCloseSheet({e,L,catalog,config,toast,onClose}){
-  useTick(1000);const job=e.job;const J=JOBS[job];const iw=n(e.inW),ik=n(e.inK)||1000;const limit=n(config&&config.khisyaLimit)||0.5;
-  const [f,setF]=useState({outW:"",retW:"",castW:"",cutW:"",added:"",note:e.note||""});const [lines,setLines]=useState([{item:e.item||"",count:n(e.reqCount)?String(n(e.reqCount)):"",scale:""}]);
+/* ---------- receiving a job back from a worker ----------
+   One screen, two steps: enter the weights → review everything → confirm.
+   A manufacturing job can be received in parts: a part closes this job with the pieces handed over and opens a new one
+   for the same worker with what is left, so balances, hours and pieces stay right without touching the ledger. */
+/* hours that fall inside the working shifts between two moments (off days skipped) */
+function shiftHours(a,b,Sd){let t=0;const last=dkey(new Date(b));for(let d=dkey(new Date(a)),i=0;d<=last&&i<400;d=addDays(d,1),i++){if(Sd.off.includes(dowOf(d)))continue;
+  const s=Math.max(a,new Date(atTime(d,Sd.start)).getTime()),x=Math.min(b,new Date(atTime(d,Sd.end)).getTime());if(x>s)t+=x-s}return hrs(t)}
+/* this screen keeps the third decimal of the scale (704.766), shown only when it is not zero */
+const r3=x=>Math.round((n(x)+Number.EPSILON)*1000)/1000;
+const fg3=x=>(r3(x)===0?0:r3(x)).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:3});
+/* where the received weight went, drawn to scale */
+function FlowBar({base,parts}){const tot=Math.max(base,0.0001);
+  return html`<div class="jflow-w"><div class="jflow" role="img" aria-label=${"توزيع الوزنة: "+parts.map(p=>p[0]+" "+fg3(p[1]||0)).join("، ")}>${parts.filter(p=>p[1]>0.004).map(p=>html`<i key=${p[2]} class=${p[2]} style=${{width:Math.min(100,p[1]/tot*100)+"%"}}></i>`)}</div>
+    <div class="jflow__k">${parts.map(p=>html`<span key=${p[2]}><i class=${p[2]}></i>${p[0]} <b class="num">${p[1]===null?"—":fg3(p[1])}</b></span>`)}</div></div>`}
+function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
+  useTick(1000);const job=e.job;const J=JOBS[job];const mfg=job==="mfg";const iw=n(e.inW),ik=n(e.inK)||1000;
+  const limit=n(config&&config.khisyaLimit)||0.5;const tol=config&&config.pieceTol!=null&&config.pieceTol!==""?n(config.pieceTol):2;
+  /* a job that continues an earlier part: cast and cut weights are those of the whole original weight */
+  const origW=n(e.origW)||iw,doneW=n(e.doneW),part=n(e.part)||1;
+  const [f,setF]=useState({outW:"",retW:"",castW:"",cutW:"",added:"",retS:"",note:e.note||""});const [wh,setWh]=useState("");
+  const [mode,setMode]=useState("final");const [review,setReview]=useState(false);const [reason,setReason]=useState("");const [showAdd,setShowAdd]=useState(false);const [fin,setFin]=useState(null);
+  const [lines,setLines]=useState([{item:e.item||"",count:n(e.reqCount)?String(n(e.reqCount)):"",scale:""}]);
   const dk=String((KARATS.find(x=>Math.abs(+x[0]-ik)<0.05)||[ik])[0]);
   const [sl,setSl]=useState([{item:"",w:"",k:dk}]);
-  const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const up=(k,v)=>setF(o=>({...o,[k]:v}));
-  const setLn=(i,k,v)=>setLines(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));const setS=(i,k,v)=>setSl(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));
-  /* scale weight: what was typed; until then the catalog weight (count × piece weight), shown in the field */
-  const nomW=l=>r2(n(catalog[l.item]?.w)*n(l.count));const scOf=l=>l.scale!==""?n(l.scale):nomW(l);
-  const ls=lines.filter(l=>l.item&&n(l.count)>0);const sc=ls.reduce((a,l)=>a+scOf(l),0);
+  const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const up=(k,v)=>{setErr("");setF(o=>({...o,[k]:v}))};
+  const setLn=(i,k,v)=>{setErr("");setLines(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l))};const setS=(i,k,v)=>{setErr("");setSl(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l))};
+  const partial=mfg&&mode==="partial";
+  /* scale weight: only what was typed after weighing — the catalog weight (count × piece weight) is shown beside it, never saved in its place */
+  const nomW=l=>r2(n(catalog[l.item]?.w)*n(l.count));const scOf=l=>n(l.scale);
+  const ls=lines.filter(l=>l.item&&n(l.count)>0);const sc=ls.reduce((a,l)=>a+scOf(l),0);const pcs=ls.reduce((a,l)=>a+n(l.count),0);
   const actual=ls.reduce((a,l)=>a+nomW(l),0);
-  /* manufacturing: received (+copper) → cast weight → cut weight → items; what is left of the cut weight goes back */
-  const base=iw+n(f.added);const castL=f.castW!==""?base-n(f.castW):null;const cutL=f.castW!==""&&f.cutW!==""?n(f.castW)-n(f.cutW):null;
-  const rem=f.cutW!==""?r2(n(f.cutW)-sc):null;
-  const rw=job==="mfg"?Math.max(0,rem||0):(f.retW!==""?n(f.retW):0);
+  /* average weight of one piece against the catalog weight: catches a wrong count (40 for 400) and pieces cut too heavy */
+  const dev=l=>{const it=catalog[l.item];const c=n(l.count),s=n(l.scale);if(!it||!n(it.w)||c<=0||s<=0)return null;const avg=s/c;return {avg,w:n(it.w),pct:(avg-n(it.w))/n(it.w)*100}};
+  const offLines=ls.filter(l=>{const d=dev(l);return d&&Math.abs(d.pct)>tol});
+  /* manufacturing, the way the workshop does it: the worker rolls and cuts the weight, the whole lot is weighed back (weight after cutting),
+     then it splits in two — work (pieces, weighed) and scrap (what is left). received − weight after cutting = cutting loss. */
+  const base=origW+n(f.added);const castL=0;const cutL=f.cutW!==""?base-n(f.cutW):null;
+  const rem=partial?r3(iw-sc):f.cutW!==""?r3(n(f.cutW)-doneW-sc):null;
+  /* the scrap is the remainder; if it is also put on the scale, a shortfall is recorded as a loss of its own */
+  const weighed=!partial&&rem!==null&&f.retS!=="";const needRet=weighed;const finL=weighed?r3(rem-n(f.retS)):0;
+  const rw=mfg?(weighed?n(f.retS):Math.max(0,rem||0)):(f.retW!==""?n(f.retW):0);
   const slv=sl.filter(l=>n(l.w)>0);const outW=job==="strip"?slv.reduce((a,l)=>a+n(l.w),0):n(f.outW);
   /* refine: fine gold before the refinery − weight after it (the output is 999.9) */
   const fineIn=(iw-rw)*ik/1000;
   const sFine=slv.reduce((a,l)=>a+n(l.w)*n(l.k)/1000,0);const sMix=slv.some(l=>Math.abs(n(l.k)-ik)>0.05);
-  const loss=job==="refine"?fineIn-outW:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):(castL||0)+(cutL||0);
+  const loss=job==="refine"?fineIn-outW:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):partial?0:(castL||0)+(cutL||0)+(finL||0);
+  const lossBase=mfg?base:job==="refine"||sMix?fineIn:iw-rw;const lossPct=lossBase>0?loss/lossBase*100:0;
+  const lossKnown=!mfg||partial||cutL!==null;
+  /* against what was asked for: the order line if the job is tied to an order, otherwise the count asked of this job */
+  const ord=mfg&&e.order&&orders?orders[e.order]:null;const ordP=ord?orderProgress(ord,L):null;
+  const need=ls.map(l=>{const it=catalog[l.item];const ol=ordP&&ordP.lines.find(x=>x.item===l.item);const qty=ol?ol.qty:(l.item===e.item?n(e.reqCount):0);const before=ol?ol.made:0;const now=n(l.count);const left=Math.max(0,qty-before-now);
+    return {item:l.item,name:it?it.name:"—",qty,before,now,left,over:qty>0&&before+now>qty?before+now-qty:0,w:left*(it?n(it.w):0)}}).filter(x=>x.qty>0);
   const ms=Date.now()-new Date(e.start);
-  const save=async()=>{setErr("");
-    if(job!=="mfg"&&rw>iw+0.001)return setErr("المرتجع أكبر من الوزنة المستلمة.");
-    if(job!=="mfg"&&outW<=0&&rw<=0)return setErr(job==="strip"?"اكتب وزن الشرايط.":"اكتب "+J.outL+".");
-    if(job==="strip"){const ids=slv.map(l=>l.item).filter(Boolean);if(new Set(ids).size!==ids.length)return setErr("فيه صنف مكرر في الشرايط — اجمعه في سطر واحد.");if(slv.some(l=>n(l.k)<=0))return setErr("اختر عيار الشرايط.")}
-    if(job==="mfg"){if(n(f.castW)<=0)return setErr("اكتب وزنة السبك.");if(n(f.cutW)<=0)return setErr("اكتب وزنة التقطيع.");
-      if(castL<-0.05)return setErr("وزنة السبك أكبر من الوزنة المستلمة بـ "+fg(-castL)+" جم.");
-      if(cutL<-0.05)return setErr("وزنة التقطيع أكبر من وزنة السبك بـ "+fg(-cutL)+" جم.");
-      if(ls.some(l=>scOf(l)<=0))return setErr("اكتب وزن الميزان لكل صنف.");
-      if(rem<-0.05)return setErr("وزن الأصناف على الميزان أكبر من وزنة التقطيع بـ "+fg(-rem)+" جم. راجع الأوزان.")}
-    if(loss<-0.05&&job==="strip"&&sMix)return setErr("فاين الشرايط أكبر من فاين الدهب المستلم بـ "+fg(-loss)+" جم. راجع الوزن أو العيار.");
-    if(loss<-0.05)return setErr(job==="refine"?"الوزن بعد المصفاة أكبر من الفاين الداخل بـ "+fg(-loss)+" جم. راجع الوزن أو عيار السبيكة.":"الخارج أكبر من المستلم بـ "+fg(-loss)+" جم."+(job==="mfg"?" لو أضفت نحاس للعيار اكتبه في «إضافة للعيار».":" راجع الأوزان."));
-    const body={end:new Date().toISOString(),hours:r2(hrs(ms)),retW:r2(rw),loss:r2(loss),note:f.note.trim()};
-    if(job==="mfg")Object.assign(body,{lines:ls.map(l=>({item:l.item,count:n(l.count),scale:r2(scOf(l))})),castW:r2(n(f.castW)),cutW:r2(n(f.cutW)),castLoss:r2(castL),cutLoss:r2(cutL),added:r2(n(f.added)),pcs:ls.reduce((a,l)=>a+n(l.count),0),weight:r2(sc)});
-    else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:OUT_K,lossMode:"w"}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
-    setBusy(true);try{await stopSession(e,body);toast("استُلم من "+e.wname+" — "+fhs(ms)+" · خسية "+fg(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
-  const has=k=>f[k]!=="";
-  return html`<${Sheet} title=${"استلام من "+e.wname} sub=${J.label+" · استلم "+fg(iw)+" جم عيار "+fk(ik)+" الساعة "+hhmm(e.start)} onClose=${onClose} footer=${html`<span class="msg">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>استلام وإيقاف الوقت</button>`}>
-    <div class="note"><${I} n="clock"/><span>الوقت شغال: <b class="num timer">${fhs(ms)}</b> — يقف لحظة الحفظ.${n(e.reqCount)&&e.item&&catalog[e.item]?html` المطلوب: <b>${catalog[e.item].name} × <span class="num">${fi(n(e.reqCount))}</span></b>.`:""}</span></div>
-    ${job==="mfg"?html`
-      <div class="sect">الأوزان</div>
-      <div class="fg">
-        <${F} full label="الوزنة المستلمة" hint=${"عيار "+fk(ik)+" · من "+POOL[e.src||"vault"]}><input class="in nm" readOnly value=${fg(iw)}/></${F}>
-        <${F} label="وزنة السبك" err=${castL!==null&&castL<-0.05?"أكبر من المستلمة":""} hint=${castL===null?"المستلمة − السبك = خسية السبك":"خسية السبك: "+fg(castL)+" جم"}><${Num} id="jc-cast" value=${f.castW} set=${v=>up("castW",v)}/></${F}>
-        <${F} label="وزنة التقطيع" err=${cutL!==null&&cutL<-0.05?"أكبر من وزنة السبك":""} hint=${cutL===null?"السبك − التقطيع = خسية التقطيع":"خسية التقطيع: "+fg(cutL)+" جم"}><${Num} id="jc-cut" value=${f.cutW} set=${v=>up("cutW",v)}/></${F}>
-      </div>
-      <div class="sect">الأصناف المنتجة</div>
-      <div class="tw"><table class="t lines"><thead><tr><th>الصنف</th><th class="n">العدد</th><th class="n">الوزن على الميزان</th><th class="n">الفعلي</th><th></th></tr></thead><tbody>
-        ${lines.map((l,i)=>{const it=catalog[l.item];return html`<tr key=${i}><td style=${{minWidth:"170px"}}><${ItemSel} id=${"jc-it-"+i} value=${l.item} set=${v=>setLn(i,"item",v)} catalog=${catalog}/></td>
-          <td style=${{width:"90px"}}><${Num} id=${"jc-c-"+i} ph="0" value=${l.count} set=${v=>setLn(i,"count",v)}/></td>
-          <td style=${{width:"120px"}}><${Num} id=${"jc-s-"+i} value=${l.scale!==""?l.scale:(it&&n(l.count)?String(nomW(l)):"")} set=${v=>setLn(i,"scale",v)}/></td>
-          <td class="n">${it?fg(n(it.w)*n(l.count)):"—"}</td>
-          <td>${lines.length>1&&html`<button class="btn ghost sm" aria-label="حذف الصنف" onClick=${()=>setLines(x=>x.filter((_,j)=>j!==i))}><${I} n="x"/></button>`}</td></tr>`})}
+  /* open past the shift: the worker is credited with the hours inside working time (editable), not the whole clock */
+  const Sd=schedOf(config||{});const t0=new Date(e.start).getTime();const shiftH=shiftHours(t0,t0+ms,Sd);const overT=hrs(ms)-shiftH>1;const whV=wh!==""?n(wh):r2(shiftH);
+  const check=()=>{
+    if(overT&&whV<=0)return "اكتب ساعات الشغل الفعلية.";
+    if(overT&&whV>hrs(ms)+0.01)return "ساعات الشغل أكبر من المدة من التسليم للاستلام ("+fh(hrs(ms))+").";
+    if(!mfg&&rw>iw+0.001)return "المرتجع أكبر من الوزنة المستلمة.";
+    if(!mfg&&outW<=0&&rw<=0)return job==="strip"?"اكتب وزن الشرايط.":"اكتب "+J.outL+".";
+    if(job==="strip"){const ids=slv.map(l=>l.item).filter(Boolean);if(new Set(ids).size!==ids.length)return "فيه صنف مكرر في الشرايط — اجمعه في سطر واحد.";if(slv.some(l=>n(l.k)<=0))return "اختر عيار الشرايط."}
+    if(mfg){const ids=ls.map(l=>l.item);if(new Set(ids).size!==ids.length)return "فيه صنف مكرر — اجمعه في سطر واحد.";
+      if(lines.some(l=>(n(l.count)>0||n(l.scale)>0)&&!l.item))return "اختر الصنف لكل سطر فيه عدد أو وزن.";
+      if(ls.some(l=>scOf(l)<=0))return "اوزن كل صنف واكتب وزنه على الميزان.";}
+    if(partial){if(!ls.length)return "اكتب الأصناف اللي اتسلمت في الدفعة دي.";
+      if(rem<-0.05)return "وزن الدفعة أكبر من اللي مع العامل بـ "+fg(-rem)+" جم. راجع الأوزان.";
+      if(rem<=0.05)return "الدفعة دي بتخلّص الوزنة كلها — اختار «استلام نهائي» عشان تتسجل الخسية.";return ""}
+    if(mfg){if(n(f.cutW)<=0)return "اوزن الوزنة كلها بعد التقطيع واكتب وزنها.";
+      if(cutL<-0.05)return "الوزنة بعد التقطيع أكبر من المستلمة بـ "+fg3(-cutL)+" جم."+(n(f.added)?"":" لو فيه إضافة للعيار اكتبها.");
+      if(rem<-0.05)return "وزن الشغل على الميزان"+(doneW?" مع اللي اتسلّم قبل كده":"")+" أكبر من الوزنة بعد التقطيع بـ "+fg3(-rem)+" جم. راجع الأوزان.";
+      if(weighed&&finL<-0.05)return "الكسر على الميزان أكبر من المحسوب بـ "+fg3(-finL)+" جم. راجع وزنة التقطيع أو وزن الشغل."}
+    if(loss<-0.05&&job==="strip"&&sMix)return "فاين الشرايط أكبر من فاين الدهب المستلم بـ "+fg(-loss)+" جم. راجع الوزن أو العيار.";
+    if(loss<-0.05)return job==="refine"?"الوزن بعد المصفاة أكبر من الفاين الداخل بـ "+fg(-loss)+" جم. راجع الوزن أو عيار السبيكة.":"الخارج أكبر من المستلم بـ "+fg(-loss)+" جم. راجع الأوزان.";
+    return ""};
+  /* what the reviewer must see before confirming */
+  const over=!partial&&loss>limit;const needReason=over||offLines.length>0;
+  const warns=[];
+  if(over)warns.push(["bad","الخسية "+fg3(loss)+" جم ("+lossPct.toFixed(3)+"%) فوق الحد المسموح "+fg(limit)+" جم."]);
+  offLines.forEach(l=>{const d=dev(l);warns.push(["bad","متوسط وزن قطعة «"+(catalog[l.item]?.name||"")+"» "+d.avg.toFixed(3)+" جم، ووزن الصنف "+fg(d.w)+" جم — فرق "+(d.pct>0?"+":"")+d.pct.toFixed(1)+"% (المسموح ±"+tol+"%). راجع العدد أو الوزن."])});
+    if(mfg&&!partial&&finL>0.05)warns.push(["warn","الكسر على الميزان أقل من المحسوب بـ "+fg3(finL)+" جم — الفرق اتسجل خسية."]);
+  if(mfg&&!partial)need.forEach(x=>{if(x.over)warns.push(["warn","«"+x.name+"»: اتسلّم "+fi(x.over)+" قطعة زيادة عن المطلوب ("+fi(x.qty)+")."])});
+  if(partial)warns.push(["info","استلام دفعة: الوزنة بتفضل مفتوحة مع "+e.wname+" بالباقي "+fg3(rem)+" جم (بالحساب)، والخسية بتتحسب في الاستلام النهائي."]);
+  if(overT)warns.push(["info","هيتحسب للعامل "+fh(whV)+" ساعة شغل من "+fh(hrs(ms))+" كانت الوزنة معاه."]);
+  const toReview=()=>{const x=check();if(x)return setErr(x);setErr("");setReview(true)};
+  const save=async()=>{const x=check();if(x){setReview(false);return setErr(x)}
+    if(needReason&&reason.trim().length<3)return setErr("اكتب السبب قبل التأكيد.");setErr("");
+    const now=new Date().toISOString();const note=f.note.trim();const lns=ls.map(l=>({item:l.item,count:n(l.count),scale:r3(scOf(l))}));
+    const body={end:now,hours:r2(hrs(ms)),...(overT?{workH:r2(whV)}:{}),retW:r3(rw),loss:r3(loss),note,...(reason.trim()?{lossReason:reason.trim()}:{})};
+    setBusy(true);
+    try{
+      if(partial){Object.assign(body,{lines:lns,castW:0,cutW:0,added:0,pcs,weight:r3(sc),partial:true,part});
+        const nx=entryOp("sessions",{worker:e.worker,wname:e.wname,dept:e.dept||J.dept,task:e.task||J.label,job,src:e.src||J.src[0],inW:r3(rw),inK:ik,serial:e.serial||"",item:e.item||"",reqCount:Math.max(0,n(e.reqCount)-pcs),
+          order:e.order||"",orderNo:e.orderNo||0,note:e.note||"",start:now,end:null,origW:r3(origW),doneW:r3(doneW+sc),part:part+1,contOf:e.id});
+        const cl=patchOp(e,body);
+        /* closing this part and opening the next go together, so the gold is never without a holder */
+        await commit(cl.path===nx.op.path?[{path:cl.path,data:{date:e._date,sessions:{...cl.data.sessions,...nx.op.data.sessions}}}]:[cl,nx.op]);
+        toast("استُلمت دفعة من "+e.wname+" — "+fi(pcs)+" قطعة · الباقي معاه "+fg3(rw)+" جم");onClose();return}
+      /* no separate casting weight in this flow: it is stored equal to the received weight, so the whole difference shows as cutting loss */
+      if(mfg)Object.assign(body,{lines:lns,castW:r3(base-doneW),cutW:r3(n(f.cutW)-doneW),...(doneW?{cutWFull:r3(n(f.cutW))}:{}),castLoss:0,cutLoss:r3(cutL),...(weighed?{finLoss:r3(finL),remCalc:r3(rem)}:{}),added:r3(n(f.added)),pcs,weight:r3(sc)});
+      else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:OUT_K,lossMode:"w"}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
+      await stopSession(e,body);toast("استُلم من "+e.wname+" — "+(overT?fh(whV)+" ساعة شغل":fhs(ms))+" · خسية "+fg3(loss));
+      /* what is still owed on the order: shown before leaving, with one tap to hand out the weight for it */
+      if(mfg&&need.some(x=>x.left>0)){setFin({need,pcs,sc:r3(sc),rw:r3(rw),loss:r3(loss)});setBusy(false);return}
+      onClose()}
+    catch(x){setErr(errText(x))}setBusy(false)};
+  const lossCls=!lossKnown?"":loss>limit?"bad":loss<-0.05?"bad":"ok";
+  const flow=mfg?html`<${FlowBar} base=${partial?origW:base} parts=${[...(doneW?[["اتسلّم قبل كده",doneW,"pr"]]:[]),["شغل",sc,"it"],[partial?"باقي مع العامل":"كسر",partial?Math.max(0,rem):rem===null?null:rw,"rt"],...(partial?[]:[["خسية",lossKnown?Math.max(0,loss):null,"ls"]])]}/>`:null;
+  const needBox=need.length>0&&html`<div class="tw"><table class="tk-t jneed"><thead><tr><th>الصنف</th><th>المطلوب</th><th>اتسلّم قبل كده</th><th>اتسلّم دلوقتي</th><th>الباقي</th><th>وزن الباقي (جم)</th></tr></thead><tbody>
+      ${need.map(x=>html`<tr key=${x.item}><td>${x.name}</td><td>${fi(x.qty)}</td><td>${x.before?fi(x.before):"—"}</td><td class="tk-w">${fi(x.now)}</td><td class=${x.left?"tk-left":"tk-ok"}>${x.left?fi(x.left):"✓ خلص"}</td><td>${x.left?fg3(x.w):"—"}</td></tr>`)}
+    </tbody></table></div>
+    <div style=${{fontSize:"12.5px",color:"var(--muted)"}}>${ord?"محسوب على أمر التصنيع #"+ord.no+" — العدد بيتخصم من المطلوب أول ما تأكد الاستلام.":"محسوب على العدد المطلوب من الوزنة دي (الوزنة مش مربوطة بأمر تصنيع)."} وزن الباقي = العدد الباقي × وزن الصنف.</div>`;
+  const top=html`<div class="jc-top">
+      <div class="jc-top__w"><span>${part>1?"الباقي مع العامل":"الوزنة المستلمة"}</span><b>${fg3(iw)}</b><small>جم · عيار ${fk(ik)} · من ${POOL[e.src||J.src[0]]}</small></div>
+      <div class="jc-top__m"><span class="jchip"><${I} n="clock"/><span class="num timer">${fhs(ms)}</span></span>
+        ${n(e.reqCount)&&e.item&&catalog[e.item]?html`<span class="jchip">المطلوب: ${catalog[e.item].name} × <span class="num">${fi(n(e.reqCount))}</span></span>`:null}
+        ${e.orderNo?html`<span class="jchip">أمر #<span class="num">${e.orderNo}</span></span>`:null}
+        ${part>1?html`<span class="jchip gold">دفعة <span class="num">${part}</span> · الوزنة الأصلية <span class="num">${fg3(origW)}</span> · اتسلّم <span class="num">${fg3(doneW)}</span> جم</span>`:null}</div></div>`;
+  const itemsTable=html`<div class="tw"><table class="t lines"><thead><tr><th>الصنف</th><th class="n">العدد</th><th class="n">وزنهم على الميزان (جم)</th><th class="n">العدد × وزن الصنف</th><th></th></tr></thead><tbody>
+        ${lines.map((l,i)=>{const it=catalog[l.item];const d=dev(l);const off=d&&Math.abs(d.pct)>tol;return html`<${React.Fragment} key=${i}><tr><td style=${{minWidth:"150px"}}><${ItemSel} id=${"jc-it-"+i} value=${l.item} set=${v=>setLn(i,"item",v)} catalog=${catalog}/></td>
+          <td style=${{width:"92px"}}><${Num} id=${"jc-c-"+i} ph="0" value=${l.count} set=${v=>setLn(i,"count",v)}/></td>
+          <td style=${{width:"128px"}}><${Num} id=${"jc-s-"+i} value=${l.scale} set=${v=>setLn(i,"scale",v)}/></td>
+          <td class="n">${it&&n(l.count)?fg3(n(it.w)*n(l.count)):"—"}</td>
+          <td>${lines.length>1&&html`<button class="btn ghost sm" aria-label="حذف الصنف" onClick=${()=>setLines(x=>x.filter((_,j)=>j!==i))}><${I} n="x"/></button>`}</td></tr>
+          ${d&&html`<tr class="jdev"><td colSpan=${5}><span class=${"jchip "+(off?"bad":"ok")}>متوسط القطعة <span class="num">${d.avg.toFixed(3)}</span> جم · ${d.pct>0?"+":""}<span class="num">${d.pct.toFixed(1)}%</span> عن وزن الصنف${off?" — راجع العدد أو الوزن":""}</span></td></tr>`}</${React.Fragment}>`})}
       </tbody></table></div>
-      <button class="btn sm" style=${{justifySelf:"start"}} onClick=${()=>setLines(x=>[...x,{item:"",count:"",scale:""}])}><${I} n="plus"/>صنف آخر</button>
-      ${lines.some(l=>l.item&&n(l.count)>0&&l.scale==="")&&html`<div class="sub" style=${{fontSize:"12.5px",color:"var(--muted)"}}>وزن الميزان معبّي بالوزن الفعلي (العدد × وزن الصنف) — غيّره بالوزن الحقيقي بعد ما توزن.</div>`}
-      <${Calc} items=${[[n(f.added)?"المستلمة + الإضافة":"المستلمة",fg(base)+" جم"],["خسية السبك",castL===null?"—":fg(castL)+" جم",castL!==null&&castL<-0.05?"neg":""],["خسية التقطيع",cutL===null?"—":fg(cutL)+" جم",cutL!==null&&cutL<-0.05?"neg":""],
-        ["وزنة التقطيع",f.cutW!==""?fg(n(f.cutW))+" جم":"—"],["− الأصناف على الميزان",fg(sc)+" جم"],["= المتبقي يرجع "+POOL[e.src||"vault"],rem===null?"—":fg(rem)+" جم",rem!==null&&rem<-0.05?"neg":"hl"],
-        ["إجمالي الخسية",castL!==null&&cutL!==null?fg(loss)+" جم":"—",loss>limit?"neg":""],["الفرق عن الفعلي",ls.length?fg(actual-sc):"—",actual-sc<-0.005?"neg":""],["العدد: المطلوب / المنتج",(n(e.reqCount)?fi(n(e.reqCount)):"—")+" / "+fi(ls.reduce((a,l)=>a+n(l.count),0))]]}/>`
+      <button class="btn sm" style=${{justifySelf:"start"}} onClick=${()=>setLines(x=>[...x,{item:"",count:"",scale:""}])}><${I} n="plus"/>صنف آخر</button>`;
+  const hoursBox=overT&&html`<div class="note warn"><${I} n="alert"/><div style=${{flex:1,minWidth:0}}>الوزنة مع العامل من <b class="num">${fh(hrs(ms))}</b> ساعة، منها <b class="num">${fh(hrs(ms)-shiftH)}</b> خارج مواعيد العمل (<span class="num">${Sd.start}</span> – <span class="num">${Sd.end}</span>). اللي بيتحسب للعامل في التقارير هو ساعات الشغل بس:
+      <div class="fg" style=${{marginTop:"8px"}}><${F} label="ساعات الشغل الفعلية" hint=${"من مواعيد العمل: "+fh(shiftH)+" ("+r2(shiftH)+" ساعة) — عدّلها لو اشتغل وقت إضافي"}><${Num} id="jc-wh" value=${wh!==""?wh:String(r2(shiftH))} set=${v=>{setErr("");setWh(v)}}/></${F}></div></div></div>`;
+  const form=html`
+    ${top}
+    ${hoursBox}
+    ${mfg?html`
+      <${Seg} opts=${[["final","استلام نهائي — يقفل الوزنة"],["partial","استلام دفعة — الباقي يفضل مع العامل"]]} value=${mode} set=${v=>{setErr("");setMode(v)}}/>
+      ${partial?html`
+        <div class="jstep"><i>1</i>الأصناف اللي اتسلمت دلوقتي</div>
+        ${itemsTable}
+        <${Calc} items=${[["مع العامل قبل الدفعة",fg3(iw)+" جم"],["الدفعة دي",fg3(sc)+" جم · "+fi(pcs)+" قطعة"],["يفضل مع العامل",fg3(rem)+" جم",rem<-0.05?"neg":"hl"]]}/>
+        ${needBox}
+        <div style=${{fontSize:"12.5px",color:"var(--muted)"}}>الباقي محسوب (اللي معاه − وزن الدفعة) ومش بيتوزن دلوقتي. وزنة التقطيع والكسر والخسية بيتكتبوا مرة واحدة في الاستلام النهائي.</div>`
+      :html`
+        <div class=${"jstep"+(cutL!==null&&cutL>=-0.05?" done":"")}><i>1</i>وزن الوزنة كلها بعد التقطيع${doneW?html` <small>— الوزنة الأصلية كلها (<span class="num">${fg3(origW)}</span> جم)</small>`:null}</div>
+        <div class="fg">
+          <${F} full label="الوزنة بعد التقطيع (شغل + كسر مع بعض)" err=${cutL!==null&&cutL<-0.05?"أكبر من المستلمة":""}
+            hint=${cutL===null?"اوزن كل اللي رجع من العامل مرة واحدة. المستلمة "+fg3(base)+" − الوزنة دي = خسية التقطيع":"المستلمة "+fg3(base)+" − "+fg3(n(f.cutW))+" = خسية التقطيع "+fg3(cutL)+" جم"}><${Num} id="jc-cut" value=${f.cutW} set=${v=>up("cutW",v)}/></${F}>
+          ${showAdd||n(f.added)?html`<${F} full label="إضافة للعيار" hint="وزن النحاس أو السبيكة اللي اتضافت على الوزنة — بيتجمع على المستلمة."><${Num} id="jc-add" value=${f.added} set=${v=>up("added",v)}/></${F}>`
+            :html`<button class="link" style=${{justifySelf:"start",gridColumn:"1/-1"}} onClick=${()=>setShowAdd(true)}>فيه إضافة للعيار على الوزنة؟</button>`}
+        </div>
+        <div class=${"jstep"+(ls.length&&ls.every(l=>scOf(l)>0)&&!offLines.length?" done":"")}><i>2</i>الشغل — القطع اللي طلعت</div>
+        ${itemsTable}
+        <div class=${"jstep"+(rem!==null&&rem>=-0.05&&(!weighed||finL>=-0.05)?" done":"")}><i>3</i>الكسر</div>
+        <div class=${"jscrap"+(rem!==null&&rem<-0.05?" bad":"")}><span>الكسر = الوزنة بعد التقطيع − وزن الشغل${doneW?" − اللي اتسلّم قبل كده":""}</span>
+          <b>${rem===null?"—":fg3(Math.max(0,weighed?n(f.retS):rem))} <small>جم</small></b>
+          <small>${rem===null?"اكتب الوزنة بعد التقطيع ووزن الشغل":"يرجع "+POOL[e.src||"vault"]+(weighed&&Math.abs(finL)>0.0005?" · المحسوب "+fg3(rem)+" والفرق "+fg3(finL)+" جم خسية":"")}</small></div>
+        <div class="fg"><${F} full label="وزن الكسر على الميزان (اختياري)" err=${weighed&&finL<-0.05?"أكبر من المحسوب":""}
+          hint="سيبها فاضية والكسر يتحسب لوحده. لو وزنته وطلع أقل من المحسوب، الفرق بيتسجل خسية."><${Num} id="jc-rets" ro=${rem===null||rem<=0.0005} value=${f.retS} set=${v=>up("retS",v)}/></${F}></div>
+        ${need.length>0&&html`<div class="jstep done"><i>4</i>حساب المطلوب</div>${needBox}`}`}`
     :job==="strip"?html`
       <div class="sect">الشرايط المستلمة ووزنها</div>
       <div class="tw"><table class="t lines"><thead><tr><th>شرايط صنف</th><th>العيار</th><th class="n">وزن الشرايط (جم)</th><th></th></tr></thead><tbody>
@@ -4392,15 +4670,46 @@ function JobCloseSheet({e,L,catalog,config,toast,onClose}){
       </tbody></table></div>
       <button class="btn sm" style=${{justifySelf:"start"}} onClick=${()=>setSl(x=>[...x,{item:"",w:"",k:x[x.length-1].k}])}><${I} n="plus"/>صنف آخر</button>
       <div class="fg"><${F} label="مرتجع بدون شغل" hint=${"يرجع "+POOL[e.src||J.src[0]]}><${Num} id="jc-ret" value=${f.retW} set=${v=>up("retW",v)}/></${F}></div>
-      <${Calc} items=${[["المستلم",fg(iw)+" جم عيار "+fk(ik)],["الشرايط",fg(outW)+" جم"+(slv.length>1?" · "+fi(slv.length)+" صنف":"")],["فاين الشرايط",fg(sFine)+" جم"],...(sMix?[["فاين المستلم",fg(fineIn)+" جم"],["زيادة الوزن (سبيكة العيار)",fg(Math.max(0,outW-(iw-rw)))+" جم"]]:[]),[sMix?"الخسية (فاين)":"الخسية",fg(loss)+" جم",loss>limit?"neg":"hl"]]}/>
       <div style=${{fontSize:"12px",color:"var(--muted)"}}>العيار إنت اللي بتحدده لكل شرايط. لو عيار الشرايط غير عيار الخام (مثلاً شرايط 875 من دهب 999.9) الخسية بتتحسب بالفاين: فاين المستلم − فاين الشرايط.</div>`
     :html`
       <div class="fg">
         <${F} label=${J.outL}><${Num} id="jc-out" value=${f.outW} set=${v=>up("outW",v)}/></${F}>
         <${F} label="مرتجع بدون شغل" hint=${"يرجع "+POOL[e.src||J.src[0]]}><${Num} id="jc-ret" value=${f.retW} set=${v=>up("retW",v)}/></${F}>
-      </div>
-      <${Calc} items=${[["قبل المصفاة",fg(iw-rw)+" جم عيار "+fk(ik)],["الفاين قبل المصفاة",fg(fineIn)+" جم"],["بعد المصفاة",fg(outW)+" جم عيار "+OUT_K],["الخسية",fg(loss)+" جم",loss>limit?"neg":"hl"],["يدخل الخزنة",fg(outW)+" جم"]]}/>`}
-    <${F} full label="ملاحظة"><input id="jc-note" class="in" value=${f.note} onInput=${x=>up("note",x.target.value)}/></${F}>
+      </div>`}
+    <${F} full label="ملاحظة"><input id="jc-note" class="in" value=${f.note} onInput=${x=>up("note",x.target.value)}/></${F}>`;
+  const sum=mfg?(partial?[["مع العامل قبل الدفعة",fg3(iw)+" جم"],["الدفعة دي",fg3(sc)+" جم"],["يفضل مع العامل",fg3(rem)+" جم","hl"]]
+      :[[n(f.added)?"المستلمة + الإضافة":"المستلمة",fg3(base)+" جم"],["الوزنة بعد التقطيع",fg3(n(f.cutW))+" جم"],["خسية التقطيع",fg3(cutL||0)+" جم",(cutL||0)>limit?"neg":""],
+        ...(doneW?[["اتسلّم قبل كده",fg3(doneW)+" جم"]]:[]),["الشغل",fi(pcs)+" قطعة · "+fg3(sc)+" جم"],["الكسر — يرجع "+POOL[e.src||"vault"],fg3(rw)+" جم","hl"],
+        ...(weighed?[["فرق وزن الكسر (خسية)",fg3(finL)+" جم"]]:[]),["العدد × وزن الصنف",ls.length?fg3(actual)+" جم":"—"],["الفرق عن وزن الميزان",ls.length?fg3(sc-actual)+" جم":"—"]])
+    :job==="strip"?[["المستلم",fg(iw)+" جم عيار "+fk(ik)],["الشرايط",fg(outW)+" جم"+(slv.length>1?" · "+fi(slv.length)+" صنف":"")],["فاين الشرايط",fg(sFine)+" جم"],...(sMix?[["فاين المستلم",fg(fineIn)+" جم"],["زيادة الوزن (سبيكة العيار)",fg(Math.max(0,outW-(iw-rw)))+" جم"]]:[]),["مرتجع بدون شغل",fg(rw)+" جم"]]
+    :[["قبل المصفاة",fg(iw-rw)+" جم عيار "+fk(ik)],["الفاين قبل المصفاة",fg(fineIn)+" جم"],["بعد المصفاة",fg(outW)+" جم عيار "+OUT_K],["مرتجع بدون شغل",fg(rw)+" جم"],["يدخل الخزنة",fg(outW)+" جم","hl"]];
+  const rev=html`
+    <div class=${"jrv "+(partial?"":lossCls)}><span>${partial?"دفعة من "+e.wname:(sMix||job==="refine"?"الخسية (فاين)":"إجمالي الخسية")}</span>
+      <b>${partial?fi(pcs)+" قطعة · "+fg3(sc)+" جم":fg3(loss)+" جم"}</b>
+      <small>${partial?"الباقي مع العامل "+fg3(rem)+" جم":lossPct.toFixed(3)+"% · الحد المسموح "+fg(limit)+" جم"}</small></div>
+    ${flow}
+    <${Calc} items=${sum}/>
+    ${mfg&&ls.length>0&&html`<div class="tw"><table class="t"><thead><tr><th>الصنف</th><th class="n">العدد</th><th class="n">وزنهم على الميزان</th><th class="n">متوسط القطعة</th></tr></thead><tbody>
+      ${ls.map((l,i)=>{const d=dev(l);return html`<tr key=${i}><td class="strong">${catalog[l.item]?.name||"—"}</td><td class="n">${fi(n(l.count))}</td><td class="n">${fg3(scOf(l))}</td><td class=${"n"+(d&&Math.abs(d.pct)>tol?" neg":"")}>${d?d.avg.toFixed(3):"—"}</td></tr>`})}</tbody></table></div>`}
+    ${mfg&&needBox}
+    ${warns.length>0&&html`<ul class="jwarns">${warns.map((w,i)=>html`<li key=${i} class=${w[0]}><${I} n=${w[0]==="info"?"info":"alert"}/><span>${w[1]}</span></li>`)}</ul>`}
+    ${needReason&&html`<${F} full label="السبب (إجباري)" hint=${over?"الخسية فوق الحد — اكتب السبب عشان يتسجل مع القيد ويظهر للمالك.":"وزن القطعة بعيد عن وزن الصنف — اكتب السبب."}><textarea id="jc-reason" class="in" rows="2" value=${reason} onInput=${x=>{setErr("");setReason(x.target.value)}}></textarea></${F}>`}
+    <div class="note"><${I} n="info"/><span>القيد ما بيتعدلش بعد الحفظ — التصحيح بيكون بإلغائه وتسجيله من جديد. راجع الأرقام قبل ما تأكد.</span></div>`;
+  if(fin){const nx=fin.need.find(x=>x.left>0);
+    return html`<${Sheet} title=${"تم الاستلام من "+e.wname} sub=${JOBS[job].label+(ord?" · أمر #"+ord.no:"")} onClose=${()=>onClose()}
+      footer=${html`<span class="msg"></span><button class="btn" onClick=${()=>onClose()}>إغلاق</button>${nx&&html`<button class="btn p" onClick=${()=>onClose({next:{worker:e.worker,item:nx.item,reqCount:String(nx.left),order:e.order||"",src:e.src||""}})}><${I} n="clock"/>تسليم وزنة للباقي</button>`}`}>
+      <div class="jrv ok"><span>اتسجّل الاستلام</span><b>${fi(fin.pcs)} قطعة · ${fg3(fin.sc)} جم</b><small>كسر رجع ${POOL[e.src||"vault"]}: ${fg3(fin.rw)} جم · خسية ${fg3(fin.loss)} جم</small></div>
+      <div class="jstep"><i>!</i>لسه مطلوب</div>
+      <div class="tw"><table class="tk-t jneed"><thead><tr><th>الصنف</th><th>المطلوب</th><th>اتسلّم لحد دلوقتي</th><th>الباقي</th><th>يحتاج وزن (جم)</th></tr></thead><tbody>
+        ${fin.need.map(x=>html`<tr key=${x.item}><td>${x.name}</td><td>${fi(x.qty)}</td><td>${fi(x.before+x.now)}</td><td class=${x.left?"tk-left":"tk-ok"}>${x.left?fi(x.left):"✓ خلص"}</td><td>${x.left?fg3(x.w):"—"}</td></tr>`)}</tbody></table></div>
+      <div class="note"><${I} n="info"/><span>وزن الباقي = العدد الباقي × وزن الصنف، من غير حساب الكسر والخسية — سلّم زيادة عليه على قد اللي بيطلع كسر عندك في العادة.</span></div>
+    </${Sheet}>`}
+  return html`<${Sheet} title=${(review?"مراجعة الاستلام من ":"استلام من ")+e.wname} sub=${J.label+" · استلم "+fg3(iw)+" جم عيار "+fk(ik)+" الساعة "+hhmm(e.start)} onClose=${onClose}
+    footer=${html`${!review&&mfg?html`<div class="jc-live">${flow}</div>`:null}${!review&&!mfg?html`<div class="jc-live"><span class=${"jchip "+lossCls}>${sMix||job==="refine"?"الخسية (فاين)":"الخسية"} <b class="num">${fg(loss)}</b> جم · <span class="num">${lossPct.toFixed(2)}%</span></span></div>`:null}
+      <span class="msg" role="alert">${err}</span>
+      ${review?html`<button class="btn" disabled=${busy} onClick=${()=>{setErr("");setReview(false)}}>رجوع للتعديل</button><button class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>${busy?"جاري الحفظ…":partial?"تأكيد استلام الدفعة":"تأكيد الاستلام وإيقاف الوقت"}</button>`
+        :html`<button class="btn" onClick=${onClose}>إلغاء</button><button class="btn p" onClick=${toReview}>مراجعة قبل الحفظ</button>`}`}>
+    ${review?rev:form}
   </${Sheet}>`;
 }
 
@@ -4929,7 +5238,7 @@ function InvoiceView({e,catalog,customers,onClose,toast,L,can}){
   const print=()=>printHtml(invoiceHtml(e,catalog,customers),toast);const wa=waPhone(c.phone);
   const dl=async()=>{const d=await platform.use("downloads");if(!d)return toast("التنزيل غير متاح في هذا العرض.");try{await d.save({filename:"invoice-"+e.no+".html",data:invoiceHtml(e,catalog,customers)})}catch(er){if(er&&er.code!=="declined")toast("تعذر التنزيل.")}};
   return html`<${Modal} label=${"فاتورة "+e.no} onClose=${onClose}>
-    <div class="inv"><div class="inv__top"><img src=${LOGO} alt="GOLD ERA"/><div><h4>فاتورة بيع</h4>رقم <span class="num">${e.no}</span> · <span class="num">${e._date}</span></div></div>
+    <div class="inv"><div class="inv__top"><img src=${LOGO} alt="GOLD ERA"/><div><h4>فاتورة بيع</h4>رقم <span class="num">${e.no}</span>${e.offlineNo?" (مؤقت)":""}${e.oldNo?html` <small>(سابقاً <span class="num">${e.oldNo}</span>)</small>`:null} · <span class="num">${e._date}</span></div></div>
       <div class="inv__body">
         ${e.void&&html`<div class="note warn"><${I} n="alert"/><span>فاتورة ملغاة${e.voidReason?": "+e.voidReason:""}</span></div>`}
         <div class="inv__meta"><div><span>العميل</span><b>${c.name||"—"}</b></div><div><span>الهاتف</span><b class="num">${c.phone||"—"}</b></div><div><span>القطع / الوزن</span><b class="num">${fi((e.lines||[]).reduce((a,l)=>a+n(l.count),0))} / ${fg((e.lines||[]).reduce((a,l)=>a+n(l.weight),0))} جم</b></div></div>
@@ -4942,7 +5251,17 @@ function InvoiceView({e,catalog,customers,onClose,toast,L,can}){
   </${Modal}>`;
 }
 function SalesPage({L,catalog,customers,prices,can,toast,role,go,intent,open}){
-  const [sheet,setSheet]=useState(false);const [rg,setRg]=useState("30");const [view,setView]=useState(null);
+  const [sheet,setSheet]=useState(false);const [rg,setRg]=useState("30");const [view,setView]=useState(null);const [fixing,setFixing]=useState(false);
+  /* invoices whose number did not come from the shared counter, or is used twice: the earliest keeps its number, later ones get a new one */
+  const liveAll=L.all.filter(e=>e._map==="sales"&&!e.void);const noCnt={};liveAll.forEach(e=>{noCnt[e.no]=(noCnt[e.no]||0)+1});
+  const fixList=liveAll.filter(e=>e.offlineNo||noCnt[e.no]>1);
+  const fixNos=async()=>{if(typeof navigator!=="undefined"&&navigator.onLine===false&&platform.mode!=="local")return toast("تثبيت الأرقام محتاج اتصال بالإنترنت.");
+    setFixing(true);try{const seen=new Set(liveAll.filter(e=>!e.offlineNo&&noCnt[e.no]===1).map(e=>n(e.no)));let mx=Math.max(0,...liveAll.map(e=>n(e.no)));let moved=0,kept=0;
+      for(const e of fixList){
+        if(!seen.has(n(e.no))){seen.add(n(e.no));if(e.offlineNo){await commit([patchOp(e,{offlineNo:false})]);kept++}continue}
+        const r=await nextNo("sales",mx);if(r.temp){toast("العدّاد مش متاح دلوقتي — جرّب تاني لما الاتصال يثبت.");setFixing(false);return}
+        mx=Math.max(mx,r.no);seen.add(r.no);await commit([patchOp(e,{no:r.no,oldNo:e.no,offlineNo:false})]);moved++}
+      toast(moved?"اتغيّر رقم "+fi(moved)+" فاتورة مكررة"+(kept?" واتثبت "+fi(kept):""):"اتثبتت الأرقام — مفيش تكرار")}catch(er){toast(errText(er))}setFixing(false)};
   useEffect(()=>{if(intent&&intent.invoice){const v=L.all.find(e=>e._map==="sales"&&e.id===intent.invoice);if(v)setView(v)}if(intent&&intent.sell&&can)setSheet(intent.sell)},[intent]);
   const rows=L.all.filter(e=>e._map==="sales"&&inRange(e,rg)).reverse();const live=rows.filter(e=>!e.void);
   const rets=L.all.filter(e=>e._map==="returns"&&inRange(e,rg)).reverse();const retT=rets.filter(e=>!e.void).reduce((a,e)=>a+n(e.total),0);
@@ -4960,6 +5279,7 @@ function SalesPage({L,catalog,customers,prices,can,toast,role,go,intent,open}){
   return html`<${React.Fragment}>
     <${PH} title="المبيعات" desc="فواتير البيع من مخزون المعلم بسعر الجرام اليومي + المصنعية"><${Range} value=${rg} set=${setRg}/>${can&&html`<button class="btn p" onClick=${()=>setSheet(true)}><${I} n="plus"/>فاتورة جديدة</button>`}</${PH}>
     ${!can&&html`<${ReadOnly} role=${role}/>`}
+    ${fixList.length>0&&html`<div class="note warn"><${I} n="alert"/><span><b>${fi(fixList.length)} فاتورة برقم مؤقت أو مكرر</b> (${fixList.slice(0,8).map(e=>"#"+e.no).join("، ")}${fixList.length>8?"…":""}) — اتسجلت بدون اتصال أو والعدّاد متأخر. الأقدم بتحتفظ برقمها والمكررة بعدها بتاخد رقم جديد والرقم القديم بيتحفظ معاها. ${can?html`<button class="link" disabled=${fixing} onClick=${fixNos}>${fixing?"جاري التثبيت…":"تثبيت الأرقام"}</button>`:"اطلب من مسؤول المبيعات تثبيتها."}</span></div>`}
     ${!(prices.g21||prices.g24)&&html`<div class="note warn"><${I} n="alert"/><span>لم تُحدد أسعار الذهب بعد. <button class="link" onClick=${()=>go("settings")}>حددها من الإعدادات</button> قبل إصدار الفواتير.</span></div>`}
     <div class="kpis">
       <${Kpi} icon="receipt" label="مبيعات الفترة" value=${fm(tot-retT)} unit="ج.م" sub=${fi(live.length)+" فاتورة · "+fg(wt)+" جم"+(retT?" · بعد مرتجع "+fm(retT):"")}/>
@@ -4983,10 +5303,9 @@ function SaleSheet({L,catalog,customers,prices,toast,onClose,init}){
   const setLn=(i,k,v)=>setLines(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l));
   const save=async()=>{setErr("");if(!cust)return setErr("اختر العميل.");const ok=calc.filter(l=>l.item&&n(l.count)>0);if(!ok.length)return setErr("أضف صنفاً واحداً على الأقل.");
     for(const l of ok){if(n(l.count)>l.avail+0.0001)return setErr("المتاح لدى المعلم من "+catalog[l.item].name+" "+fi(l.avail)+" فقط.");if(!l.price)return setErr("حدد سعر جرام عيار "+karatLabel(l.karat)+" من الإعدادات.");if(l.weight<=0)return setErr("اكتب وزن "+catalog[l.item].name+".")}
-    const off=typeof navigator!=="undefined"&&navigator.onLine===false&&platform.mode!=="local";
-    setBusy(true);try{const t=r2(ok.reduce((a,l)=>a+l.total,0));const no=await nextNo("sales",Math.max(0,...L.all.filter(e=>e._map==="sales").map(e=>n(e.no))));
+    setBusy(true);try{const t=r2(ok.reduce((a,l)=>a+l.total,0));const nx=await nextNo("sales",Math.max(0,...L.all.filter(e=>e._map==="sales").map(e=>n(e.no))));const no=nx.no;const off=nx.temp;
       await addEntry("sales",{no,customer:cust,lines:ok.map(l=>({item:l.item,count:n(l.count),weight:l.weight,karat:l.karat,price:l.price,gold:l.gold,labor:n(l.labor),laborT:l.laborT,total:l.total})),total:t,paid:Math.min(n(paid),t)||0,note:note.trim(),...(off?{offlineNo:true}:{})});
-      toast("حُفظت الفاتورة رقم "+no+(off?" — رقم مؤقت بدون اتصال، راجعه لما النت يرجع":""));onClose()}catch(er){setErr(errText(er))}setBusy(false)};
+      toast("حُفظت الفاتورة رقم "+no+(off?" — رقم مؤقت، ثبّته من صفحة المبيعات لما الاتصال يرجع":""));onClose()}catch(er){setErr(errText(er))}setBusy(false)};
   const custList=Object.entries(customers).sort((a,b)=>(a[1].name||"").localeCompare(b[1].name||"","ar"));
   const only=Object.keys(avail).filter(k=>avail[k].c>0);
   return html`<${Sheet} title="فاتورة بيع جديدة" sub=${"جرام 21: "+(prices.g21?fm(n(prices.g21)):"—")+" · جرام 24: "+(prices.g24?fm(n(prices.g24)):"—")} onClose=${onClose} footer=${html`<span class="msg">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>حفظ الفاتورة</button>`}>
@@ -5175,13 +5494,14 @@ function PricesEdit({prices,phist,can,toast}){
   </${Card}></${React.Fragment}>`;
 }
 function OpsEdit({config,can,toast}){
-  const Sd=schedOf(config);const [f,setF]=useState({lim:String(config.khisyaLimit||0.5),start:Sd.start,end:Sd.end,grace:String(Sd.grace),off:Sd.off,absPen:String(Sd.absPen),latePen:String(Sd.latePen),lateFree:String(Sd.lateFree)});const [err,setErr]=useState("");
+  const Sd=schedOf(config);const [f,setF]=useState({lim:String(config.khisyaLimit||0.5),tol:String(config.pieceTol!=null&&config.pieceTol!==""?config.pieceTol:2),start:Sd.start,end:Sd.end,grace:String(Sd.grace),off:Sd.off,absPen:String(Sd.absPen),latePen:String(Sd.latePen),lateFree:String(Sd.lateFree)});const [err,setErr]=useState("");
   const up=(k,v)=>setF(o=>({...o,[k]:v}));
-  const save=async()=>{setErr("");if(n(f.lim)<=0)return setErr("حد الخسية لازم يكون أكبر من صفر.");if(!f.start||!f.end||minsOf(f.end)<=minsOf(f.start))return setErr("راجع مواعيد العمل.");
-    if(await saveDoc("settings/config",{...config,khisyaLimit:n(f.lim),workStart:f.start,workEnd:f.end,grace:n(f.grace),offDays:f.off,absPen:n(f.absPen),latePen:n(f.latePen),lateFree:n(f.lateFree)},setErr,"حدود التشغيل ومواعيد العمل — حد الخسية "+fg(n(f.lim))))toast("حُفظت الإعدادات")};
+  const save=async()=>{setErr("");if(n(f.lim)<=0)return setErr("حد الخسية لازم يكون أكبر من صفر.");if(n(f.tol)<=0)return setErr("فرق وزن القطعة المسموح لازم يكون أكبر من صفر.");if(!f.start||!f.end||minsOf(f.end)<=minsOf(f.start))return setErr("راجع مواعيد العمل.");
+    if(await saveDoc("settings/config",{...config,khisyaLimit:n(f.lim),pieceTol:n(f.tol),workStart:f.start,workEnd:f.end,grace:n(f.grace),offDays:f.off,absPen:n(f.absPen),latePen:n(f.latePen),lateFree:n(f.lateFree)},setErr,"حدود التشغيل ومواعيد العمل — حد الخسية "+fg(n(f.lim))))toast("حُفظت الإعدادات")};
   return html`<${Card} title="حدود التشغيل ومواعيد العمل" sub="الخسية، مواعيد الحضور والانصراف، أيام الراحة، وقواعد الجزاءات التلقائية" body=${true}>
     <div class="fg">
       <${F} label="الحد المسموح للخسية اليومية (جم)"><${Num} id="ops-lim" value=${f.lim} set=${v=>up("lim",v)} ro=${!can}/></${F}>
+      <${F} label="فرق وزن القطعة المسموح (%)" hint="عند الاستلام: لو متوسط وزن القطعة بعيد عن وزن الصنف بأكثر من كده، يظهر تحذير ويتطلب سبب"><${Num} id="ops-tol" ph="2" value=${f.tol} set=${v=>up("tol",v)} ro=${!can}/></${F}>
       <${F} label="سماح التأخير (دقيقة)"><${Num} id="ops-grace" ph="15" value=${f.grace} set=${v=>up("grace",v)} ro=${!can}/></${F}>
       <${F} label="بداية العمل"><input id="ops-start" type="time" class="in nm" disabled=${!can} value=${f.start} onChange=${e=>up("start",e.target.value)}/></${F}>
       <${F} label="نهاية العمل"><input id="ops-end" type="time" class="in nm" disabled=${!can} value=${f.end} onChange=${e=>up("end",e.target.value)}/></${F}>
@@ -5256,7 +5576,7 @@ function navOf(order){
     const its=(Array.isArray(g.items)?g.items:[]).filter(k=>{if(!PAGE_TITLE[k]||seen.has(k))return false;seen.add(k);return true});
     out.push([g.g,its.map(k=>[k,PAGE_TITLE[k]])])}
   /* pages added to the app after the order was saved go to their default group */
-  NAV.forEach(([g,items])=>items.forEach(([k,l])=>{if(seen.has(k))return;let t=out.find(x=>x[0]===g);if(!t){t=[g,[]];out.push(t)}t[1].push([k,l])}));
+  NAV.forEach(([g,items])=>items.forEach(([k,l])=>{if(seen.has(k))return;let t=out.find(x=>x[0]===g);if(!t){t=[g,[]];if(k==="track")out.unshift(t);else out.push(t)}t[1].push([k,l])}));
   return out;
 }
 function NavEdit({config,can,toast}){
@@ -5367,7 +5687,7 @@ function OrderSheet({o,catalog,customers,orders,toast,onClose}){
   const save=async()=>{setErr("");if(!ls.length)return setErr("أضف صنفاً واحداً بعدده على الأقل.");const ids=ls.map(l=>l.item);if(new Set(ids).size!==ids.length)return setErr("فيه صنف مكرر — اجمعه في سطر واحد.");if(!S.db)return setErr(errText({code:"no_db"}));
     setBusy(true);try{const body={item:ls[0].item,qty:ls.reduce((a,l)=>a+n(l.qty),0),lines:ls.map(l=>({item:l.item,qty:n(l.qty)})),due:f.due||"",customer:f.customer,note:f.note.trim()};let id,no;
       if(ed){id=o.id;no=o.no;await S.db.doc("orders/"+id).update({...body,editedAt:new Date().toISOString(),editedBy:S.uid||null})}
-      else{id=newId();no=await nextNo("orders",Math.max(0,...Object.values(orders).map(x=>n(x.no))));await S.db.doc("orders/"+id).set({id,no,...body,status:"open",createdAt:new Date().toISOString(),by:S.uid})}
+      else{id=newId();const nx=await nextNo("orders",Math.max(0,...Object.values(orders).map(x=>n(x.no))));no=nx.no;await S.db.doc("orders/"+id).set({id,no,...(nx.temp?{tempNo:true}:{}),...body,status:"open",createdAt:new Date().toISOString(),by:S.uid})}
       if(file){try{await saveFile("orders",id,file)}catch(x){toast("اتحفظ الأمر #"+no+"، لكن الصورة ما اترفعتش: "+errText(x));onClose();return}}
       toast(ed?"اتعدلت الطلبية #"+no:"أُنشئ أمر التصنيع #"+no);onClose()}catch(e){setErr(errText(e))}setBusy(false)};
   return html`<${Sheet} title=${ed?"تعديل الطلبية #"+o.no:"طلبية جديدة"} sub="ارفع صورة الطلبية واكتب الأصناف والأعداد وهي قدامك — الوزن بيتحسب لوحده" onClose=${onClose} footer=${html`<span class="msg">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>${ed?"حفظ التعديل":"إنشاء الأمر"}</button>`}>
@@ -5571,8 +5891,9 @@ function MonthBars({data,label}){
 }
 function MonthlyReport({L,catalog,prices,months,perm,toast,phist}){
   const [ym,setYm]=useState(ymOf(today()));const mgr=!!(perm&&perm.settings);
-  const st=monthStats(L,catalog,ym,prices,months,phist);const prev=monthStats(L,catalog,addMonths(ym,-1),prices,months,phist);
-  const last12=[...Array(12)].map((_,i)=>addMonths(ym,i-11)).map(m=>({m,s:monthStats(L,catalog,m,prices,months,phist)}));
+  /* twelve months worked out once per change of data or month — not on every keystroke in the expenses box */
+  const last12=useMemo(()=>[...Array(12)].map((_,i)=>addMonths(ym,i-11)).map(m=>({m,s:monthStats(L,catalog,m,prices,months,phist)})),[L,catalog,ym,prices,months,phist]);
+  const st=last12[11].s,prev=last12[10].s;
   const [lbl,setLbl]=useState("");const [amt,setAmt]=useState("");const [err,setErr]=useState("");
   const exps=(months[ym]||{}).expenses||[];
   const saveExp=async list=>{setErr("");try{await S.db.doc("months/"+ym).set({expenses:list,updatedAt:new Date().toISOString(),by:S.uid});logChange("مصروفات "+ym,fi(list.length)+" بند — "+fm(list.reduce((a,x)=>a+n(x.amount),0))+" ج.م");return true}catch(e){setErr(errText(e));return false}};
@@ -5616,21 +5937,52 @@ async function seedDefaults(){try{const d=window.__DEFAULTS;const s=await S.db.d
 const FILE_COLLS=["orders/__files/f","bars/__files/f"];
 const BK_LAST="gold-era-erp:lastBackup",BK_AUTO="gold-era-erp:autoBackup";
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-async function backupAll(auto){const out={app:"gold-era-erp",version:1,exportedAt:new Date().toISOString(),docs:{}};
-  for(const c of ["settings","customers","orders","months","staff","dailies",...ALL_LEDGER]){const q=await S.db.collection(c).get();q.docs.forEach(d=>{out.docs[c+"/"+d.id]=d.data()})}
-  for(const c of FILE_COLLS){try{const q=await S.db.collection(c).get();q.docs.forEach(d=>{out.docs[c+"/"+d.id]=d.data()})}catch(e){console.warn("attachments not in backup",c,e)}}
+/* every document the backup covers, read once per collection */
+async function readAll(){const docs={};
+  for(const c of ["settings","customers","orders","months","staff","dailies",...ALL_LEDGER]){const q=await S.db.collection(c).get();q.docs.forEach(d=>{docs[c+"/"+d.id]=d.data()})}
+  for(const c of FILE_COLLS){try{const q=await S.db.collection(c).get();q.docs.forEach(d=>{docs[c+"/"+d.id]=d.data()})}catch(e){console.warn("attachments not in backup",c,e)}}
+  return docs}
+async function backupAll(auto){const out={app:"gold-era-erp",version:1,exportedAt:new Date().toISOString(),docs:await readAll()};
+  /* users' permissions are kept in the file for reference; a restore never writes them back */
+  try{const q=await S.db.collection("access").get();q.docs.forEach(d=>{out.docs["access/"+d.id]=d.data()})}catch(e){}
   const dl=await platform.use("downloads");await dl.save({filename:"gold-era-backup-"+today()+(auto?"-auto":"")+".json",data:JSON.stringify(out,null,1)});lsSet(BK_LAST,new Date().toISOString())}
+const RESTORE_OK=p=>/^(settings|customers|orders|months|staff|dailies|bars|strips|casting|moves|sales|payments|counts|labels|sessions|evals)\/[A-Za-z0-9_.~:@+-]+$/.test(p)||/^(orders|bars)\/__files\/f\/[A-Za-z0-9_-]+$/.test(p);
+const stable=v=>v&&typeof v==="object"?(Array.isArray(v)?v.map(stable):Object.fromEntries(Object.keys(v).sort().map(k=>[k,stable(v[k])]))):v;
+/* what is in the database now and not in the file: entries (or items) saved after the backup was taken */
+const newerIn=(cur,old)=>{let k=0;for(const m in cur){const a=cur[m],b=old&&old[m];if(!a||typeof a!=="object"||Array.isArray(a))continue;for(const id in a){if(a[id]&&typeof a[id]==="object"&&!(b&&typeof b==="object"&&id in b))k++}}return k};
+async function restorePlan(d){const cur=await readAll();const plan={paths:[],neu:0,same:0,diff:0,newer:0,extra:0};
+  /* documents saved after the backup that the file does not have at all (whole new days): a restore never touches them */
+  for(const p of Object.keys(cur))if(RESTORE_OK(p)&&!(p in d.docs))plan.extra++;
+  for(const [p,v] of Object.entries(d.docs)){if(!RESTORE_OK(p))continue;const c=cur[p];
+    if(c===undefined){plan.neu++;plan.paths.push(p);continue}
+    if(JSON.stringify(stable(c))===JSON.stringify(stable(v))){plan.same++;continue}
+    plan.diff++;plan.newer+=newerIn(c,v);plan.paths.push(p)}
+  return plan}
 function BackupEdit({isOwner,mgr,toast}){
   const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [pending,setPending]=useState(null);
   const [last,setLast]=useState(lsGet(BK_LAST));const [auto,setAuto]=useState(lsGet(BK_AUTO)!=="off");
   const exportAll=async()=>{setErr("");setBusy(true);try{await backupAll(false);setLast(lsGet(BK_LAST));toast("تم تنزيل النسخة الاحتياطية")}catch(e){setErr(errText(e))}setBusy(false)};
-  const pick=async ev=>{setErr("");const f=ev.target.files&&ev.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||d.app!=="gold-era-erp"||!d.docs)throw 0;setPending(d)}catch(e){setErr("الملف ليس نسخة احتياطية من هذا النظام.")}ev.target.value=""};
-  const restore=async()=>{setBusy(true);setErr("");try{for(const [p,v] of Object.entries(pending.docs)){if(!/^(settings|customers|orders|months|staff|dailies|bars|strips|casting|moves|sales|payments|counts|labels|sessions|evals)\/[A-Za-z0-9_.~:@+-]+$/.test(p)&&!/^(orders|bars)\/__files\/f\/[A-Za-z0-9_-]+$/.test(p))continue;await S.db.doc(p).set(v)}toast("تمت الاستعادة");setPending(null)}catch(e){setErr(errText(e))}setBusy(false)};
+  const [plan,setPlan]=useState(null);const [mode,setMode]=useState("merge");const [prog,setProg]=useState(0);
+  const pick=async ev=>{setErr("");setPlan(null);const f=ev.target.files&&ev.target.files[0];if(!f)return;ev.target.value="";let d;
+    try{d=JSON.parse(await f.text());if(!d||d.app!=="gold-era-erp"||!d.docs)throw 0}catch(e){return setErr("الملف ليس نسخة احتياطية من هذا النظام.")}
+    setBusy(true);try{const p=await restorePlan(d);setPending(d);setPlan(p);setMode("merge")}catch(e){setErr("تعذرت مقارنة الملف بالبيانات الحالية: "+errText(e))}setBusy(false)};
+  /* merge keeps whatever was saved after the backup; replace puts each document back exactly as it was in the file. Identical documents are skipped either way. */
+  const restore=async()=>{setBusy(true);setErr("");setProg(0);let k=0;
+    try{for(const p of plan.paths){const v=pending.docs[p];if(mode==="merge")await S.db.doc(p).update(v);else await S.db.doc(p).set(v);k++;if(k%10===0)setProg(k)}
+      logChange("استعادة نسخة احتياطية",(mode==="merge"?"دمج":"استبدال")+" — "+fi(k)+" مستند من نسخة "+String(pending.exportedAt||"").slice(0,10));
+      toast("تمت الاستعادة — "+fi(k)+" مستند");setPending(null);setPlan(null)}catch(e){setErr("وقفت الاستعادة بعد "+fi(k)+" مستند من "+fi(plan.paths.length)+": "+errText(e)+" — شغّلها تاني وهتكمل من غير تكرار.")}setBusy(false)};
   return html`<${Card} title="النسخ الاحتياطي" sub="تنزيل كل البيانات في ملف واحد، واستعادتها عند الحاجة" body=${true}>
     <div style=${{display:"grid",gap:"14px"}}>
       <div class="ph__a"><button class="btn p" disabled=${busy||!mgr} onClick=${exportAll}><${I} n="dl"/>تنزيل نسخة احتياطية</button>
-        ${isOwner&&html`<label class="btn"><${I} n="plus"/>استعادة من ملف<input type="file" accept="application/json,.json" hidden onChange=${pick}/></label>`}</div>
-      ${pending&&html`<div class="note warn"><${I} n="alert"/><span>الملف يحتوي <b class="num">${fi(Object.keys(pending.docs).length)}</b> مستند، بتاريخ <span class="num">${String(pending.exportedAt||"").slice(0,10)}</span>. الاستعادة تستبدل المستندات التي تحمل نفس الأسماء. <span style=${{display:"flex",gap:"8px",marginTop:"8px"}}><button class="btn d sm" disabled=${busy} onClick=${restore}>تأكيد الاستعادة</button><button class="btn sm" onClick=${()=>setPending(null)}>إلغاء</button></span></span></div>`}
+        ${isOwner&&html`<label class="btn"><${I} n="plus"/>${busy&&!plan?"جاري المقارنة…":"استعادة من ملف"}<input type="file" accept="application/json,.json" hidden disabled=${busy} onChange=${pick}/></label>`}</div>
+      ${pending&&plan&&html`<div class="note warn"><${I} n="alert"/><div style=${{flex:1,minWidth:0}}>نسخة بتاريخ <b class="num">${String(pending.exportedAt||"").slice(0,10)}</b> — مقارنة بالبيانات الحالية:
+        <b class="num"> ${fi(plan.neu)}</b> مستند مش موجود دلوقتي · <b class="num">${fi(plan.diff)}</b> مختلف · <b class="num">${fi(plan.same)}</b> مطابق (هيتساب زي ما هو).
+        ${plan.newer>0&&html`<div style=${{marginTop:"6px"}}><b>في المستندات المختلفة <span class="num">${fi(plan.newer)}</span> قيد اتسجل بعد النسخة.</b> الدمج بيحافظ عليهم، والاستبدال الكامل بيمسحهم.</div>`}
+        ${plan.extra>0&&html`<div style=${{marginTop:"6px"}}><span class="num">${fi(plan.extra)}</span> مستند موجود دلوقتي ومش في النسخة أصلاً (أيام اتسجلت بعدها) — الاستعادة مش بتلمسه في الحالتين.</div>`}
+        ${plan.paths.length?html`<div style=${{marginTop:"8px"}}><${Seg} opts=${[["merge","دمج — يحافظ على اللي اتسجل بعد النسخة"],["replace","استبدال كامل — يرجّع كل مستند زي النسخة"]]} value=${mode} set=${setMode}/></div>
+          <div style=${{fontSize:"12.5px",color:"var(--muted)",marginTop:"6px"}}>${mode==="merge"?"الدمج بيرجّع القيود الناقصة وقيم النسخة، وما بيمسحش حاجة: قيد اتلغى بعد النسخة بيفضل ملغى.":"الاستبدال بيمسح من المستندات المختلفة أي قيد أو إلغاء اتسجل بعد تاريخ النسخة."}</div>`
+          :html`<div style=${{marginTop:"6px"}}>البيانات الحالية مطابقة للنسخة — مفيش حاجة تتستعاد.</div>`}
+        <span style=${{display:"flex",gap:"8px",marginTop:"8px"}}>${plan.paths.length>0&&html`<button class="btn d sm" disabled=${busy} onClick=${restore}>${busy?"جاري الاستعادة… "+fi(prog)+" / "+fi(plan.paths.length):mode==="merge"?"تأكيد الدمج":"تأكيد الاستبدال الكامل"}</button>`}<button class="btn sm" disabled=${busy} onClick=${()=>{setPending(null);setPlan(null)}}>إلغاء</button></span></div></div>`}
       <div class="note"><${I} n="info"/><span>آخر نسخة من هذا الجهاز: <b class="num">${last?String(last).slice(0,16).replace("T"," "):"لا يوجد"}</b>. انقل الملف لمكان خارج الجهاز (فلاشة أو درايف). الاستعادة للمالك فقط.</span></div>
       ${isOwner&&html`<label class="chk"><input type="checkbox" checked=${auto} onChange=${e=>{setAuto(e.target.checked);lsSet(BK_AUTO,e.target.checked?"on":"off")}}/> نسخة تلقائية كل أسبوع: لما المالك يفتح النظام وعدّى 7 أيام على آخر نسخة، الملف بينزل لوحده على الجهاز ده</label>`}
       ${err&&html`<span class="msg">${err}</span>`}
@@ -5644,7 +5996,8 @@ const TASKS=["حل","شرايط","تصنيع","سبك","تقطيع","هزاز","
 const hrs=ms=>ms/3600000;
 const fh=h=>{const m=Math.round(h*60);return Math.floor(m/60)+":"+pad(m%60)};
 const sesEnd=e=>e.end?new Date(e.end).getTime():Date.now();
-const sesHours=e=>e.start?Math.max(0,hrs(sesEnd(e)-new Date(e.start).getTime())):0;
+/* a closed job that ran past the shift carries its real working hours (workH); otherwise start → end */
+const sesHours=e=>e.end&&e.workH!=null&&e.workH!==""?Math.max(0,n(e.workH)):e.start?Math.max(0,hrs(sesEnd(e)-new Date(e.start).getTime())):0;
 const hhmm=iso=>{try{const d=new Date(iso);return pad(d.getHours())+":"+pad(d.getMinutes())}catch(e){return "—"}};
 const atTime=(dateKey,t)=>{const [y,m,d]=dateKey.split("-").map(Number);const [H,M]=String(t||"00:00").split(":").map(Number);return new Date(y,m-1,d,H||0,M||0).toISOString()};
 function useTick(ms){const [,set]=useState(0);useEffect(()=>{const t=setInterval(()=>set(x=>x+1),ms);return()=>clearInterval(t)},[ms])}
@@ -5925,7 +6278,7 @@ const PAGE_LIST=NAV.flatMap(([g,items])=>items.map(([k,l])=>({k,l,g})));
 const ALL_LEDGER=["bars","strips","casting","moves","sales","payments","counts","labels","sessions","evals"];
 /* collections a page has to read to show correct balances */
 const GOLD_READ=[...ALL_LEDGER,"staff","orders"];
-const READ_NEEDS={dash:[...ALL_LEDGER,"customers","orders"],review:GOLD_READ,stock:GOLD_READ,bars:GOLD_READ,refine:GOLD_READ,strips:GOLD_READ,casting:GOLD_READ,orders:GOLD_READ,
+const READ_NEEDS={track:[...ALL_LEDGER,"staff","orders","customers"],dash:[...ALL_LEDGER,"customers","orders"],review:GOLD_READ,stock:GOLD_READ,bars:GOLD_READ,refine:GOLD_READ,strips:GOLD_READ,casting:GOLD_READ,orders:GOLD_READ,
   prep:GOLD_READ,hallmark:GOLD_READ,qc:GOLD_READ,finish:GOLD_READ,workers:["staff","sessions"],presence:GOLD_READ,attendance:GOLD_READ,daily:[...GOLD_READ,"dailies"],
   count:GOLD_READ,labels:["labels","orders"],sales:["sales","moves","casting","counts","customers","payments"],
   customers:["customers","sales","payments"],reports:[...GOLD_READ,"customers","months","dailies"],settings:[]};
@@ -6038,6 +6391,201 @@ function PasswordSheet({onClose,toast}){const [a,setA]=useState("");const [b,set
     <${F} label="الجديدة"><input id="pw-b" class="in nm" type="password" autocomplete="new-password" value=${b} onInput=${e=>setB(e.target.value)}/></${F}><${F} label="تأكيد الجديدة"><input id="pw-c" class="in nm" type="password" autocomplete="new-password" value=${c} onInput=${e=>setC(e.target.value)}/></${F}></div>
   </${Sheet}>`}
 
+/* ---------- follow-up board: the whole cycle on one page ----------
+   Four questions, four tabs: what has been made of each order · what gold there is and where · scrap and loss · who handed what to whom.
+   Everything here is read from the ledger; the page writes nothing. */
+const TRACK_TABS=[["orders","الطلبيات"],["gold","الذهب عندي"],["loss","الكسر والخسية"],["hand","التسليم والاستلام"]];
+const itemFine=(L,catalog,loc)=>Object.entries(L.stock[loc]||{}).reduce((a,[k,s])=>a+s.w*(catalog[k]?n(catalog[k].karat):999.9)/1000,0);
+/* every change of hands, newest first */
+function custodyLog(L,catalog,customers){const rows=[];const nm=id=>catalog[id]?.name||"—";
+  for(const e of L.all){if(e.void)continue;const m=e._map;
+    if(m==="bars")rows.push({id:e.id+"-in",e,ts:e.ts,kind:"in",from:"وارد من الخارج",to:POOL[e.dest==="shop"?"shop":"vault"],who:"",what:"سبيكة "+(e.serial||""),w:n(e.weight),k:n(e.karat),pcs:0});
+    else if(m==="sessions"&&GOLD_JOBS.includes(e.job)){const J=JOBS[e.job];const src=POOL[e.src||J.src[0]];const dst=e.job==="refine"?POOL.vault:e.job==="strip"?POOL.strips:LOC.vault+" (أصناف)";
+      /* the job a part opens for the same worker is not a new handover: the gold never left him */
+      if(!e.contOf)rows.push({id:e.id+"-s",e,ts:e.start||e.ts,kind:"give",from:src,to:e.wname||"—",who:e.wname||"",what:J.label+(e.item?" — "+nm(e.item)+(n(e.reqCount)?" × "+fi(n(e.reqCount)):""):""),w:n(e.inW),k:n(e.inK),pcs:0,order:e.orderNo});
+      if(e.end)rows.push({id:e.id+"-e",e,ts:e.end,kind:"take",from:e.wname||"—",to:dst,who:e.wname||"",what:J.label+(e.partial?" — دفعة":"")+(e.job==="mfg"&&jobItems(e,catalog)?" — "+jobItems(e,catalog):""),w:jobOut(e),k:e.job==="refine"?OUT_K:n(e.inK),pcs:n(e.pcs),
+        ret:e.partial?0:n(e.retW),left:e.partial?n(e.retW):0,loss:e.partial?null:n(e.loss),order:e.orderNo})}
+    else if(m==="moves"){const A=ACTIONS[e.action]||{};rows.push({id:e.id,e,ts:e.ts,kind:"move",from:LOC[e.from]||"—",to:(LOC[e.to]||"—")+(e.wname?" — "+e.wname:""),who:e.wname||"",what:(A.label||"حركة")+" — "+nm(e.item),w:n(e.weight),k:catalog[e.item]?n(catalog[e.item].karat):0,pcs:n(e.count)})}
+    else if(m==="sales")rows.push({id:e.id,e,ts:e.ts,kind:"sale",from:LOC.master,to:customers[e.customer]?.name||"عميل",who:"",what:"فاتورة بيع #"+e.no,w:(e.lines||[]).reduce((a,l)=>a+n(l.weight),0),k:0,pcs:(e.lines||[]).reduce((a,l)=>a+n(l.count),0)})}
+  return rows.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))}
+const HAND_KIND={in:["وارد","gold"],give:["تسليم لعامل","warn"],take:["استلام من عامل","ok"],move:["نقل مرحلة","info"],sale:["بيع","plain"]};
+/* a handover slip for both signatures */
+function handoverHtml(r,by){const esc=s=>String(s??"").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));const d=new Date(r.ts);
+  const row=(a,b)=>b?`<tr><th>${a}</th><td>${b}</td></tr>`:"";
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إيصال ${esc(HAND_KIND[r.kind][0])}</title><style>
+  @page{size:A5;margin:12mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;font-size:13px;margin:0}h1{font-size:18px;margin:0 0 2px}.h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}
+  .h small{color:#555}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:8px 10px;text-align:right}th{width:34%;background:#f3f1ea;font-weight:600}.big td{font-size:18px;font-weight:700}
+  .sg{display:flex;gap:24px;margin-top:38px}.sg div{flex:1;border-top:1px solid #111;padding-top:6px;text-align:center}.sg small{display:block;color:#555;margin-top:2px}.f{margin-top:18px;color:#666;font-size:11px}</style></head><body>
+  <div class="h"><div><h1>GOLD ERA</h1><small>إيصال ${esc(HAND_KIND[r.kind][0])}</small></div><div><b>${esc(dkey(d))}</b> · ${esc(pad(d.getHours())+":"+pad(d.getMinutes()))}</div></div>
+  <table>${row("المسلِّم",esc(r.from))}${row("المستلم",esc(r.to))}${row("البيان",esc(r.what))}${r.order?row("أمر التصنيع","#"+esc(r.order)):""}
+  <tr class="big"><th>الوزن</th><td>${fg(r.w)} جم${r.k?" — عيار "+esc(fk(r.k)):""}</td></tr>${r.pcs?row("عدد القطع",fi(r.pcs)):""}${r.ret?row("مرتجع (كسر)",fg(r.ret)+" جم"):""}${r.left?row("فضل مع العامل",fg(r.left)+" جم"):""}${r.loss!=null&&r.loss!==undefined?row("الخسية",fg(r.loss)+" جم"):""}${r.e&&r.e.note?row("ملاحظة",esc(r.e.note)):""}</table>
+  <div class="sg"><div>توقيع المسلِّم<small>${esc(r.from)}</small></div><div>توقيع المستلم<small>${esc(r.to)}</small></div></div>
+  <div class="f">سُجّل في النظام بواسطة: ${esc(by||"—")} · رقم القيد ${esc(String(r.e&&r.e.id||"").slice(0,8))}</div></body></html>`}
+function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,open,toast}){
+  useTick(30000);const [tab,setTab]=useState("orders");const [rg,setRg]=useState("7");const [day,setDay]=useState(today());const [who,setWho]=useState("");const [showDone,setShowDone]=useState(false);
+  const limit=n(config&&config.khisyaLimit)||0.5;const t=today();
+  /* ── orders ── */
+  const sesOf=useMemo(()=>{const m={};L.live.forEach(e=>{if(e._map==="sessions"&&e.order)(m[e.order]||(m[e.order]=[])).push(e)});return m},[L]);
+  const lossBySes=useMemo(()=>{const m={};L.losses.forEach(x=>{m[x.id]=(m[x.id]||0)+x.w});return m},[L]);
+  const oRows=useMemo(()=>Object.values(orders||{}).filter(o=>o&&o.id&&o.status!=="cancelled").map(o=>{const p=orderProgress(o,L);const ses=sesOf[o.id]||[];const run=ses.filter(e=>!e.end);
+    const inw={};run.forEach(e=>{if(e.item)inw[e.item]=(inw[e.item]||0)+n(e.reqCount)});
+    return {o,p,run:run.slice().sort((a,b)=>String(a.start).localeCompare(String(b.start))),inw,given:ses.filter(e=>!e.contOf).reduce((a,e)=>a+n(e.inW),0),withW:run.reduce((a,e)=>a+n(e.inW),0),withN:[...new Set(run.map(e=>e.wname))],
+      ret:ses.filter(e=>e.end&&!e.partial).reduce((a,e)=>a+n(e.retW),0),loss:ses.reduce((a,e)=>a+(lossBySes[e.id]||0),0)}}).sort((a,b)=>(a.p.st==="open"?0:1)-(b.p.st==="open"?0:1)||n(b.o.no)-n(a.o.no)),[orders,L]);
+  const openO=oRows.filter(r=>r.p.st==="open"),doneO=oRows.filter(r=>r.p.st!=="open");const leftPcs=openO.reduce((a,r)=>a+r.p.left,0);
+  /* ── gold ── */
+  const running=L.live.filter(e=>e._map==="sessions"&&GOLD_JOBS.includes(e.job)&&!e.end).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  const LOCS=LOC_ORDER.filter(l=>l!=="sold");
+  const locRows=LOCS.map(l=>{const its=Object.entries(L.stock[l]||{}).filter(([,s])=>Math.abs(s.c)>0.0001||Math.abs(s.w)>0.004);return {l,c:its.reduce((a,[,s])=>a+s.c,0),w:its.reduce((a,[,s])=>a+s.w,0),f:itemFine(L,catalog,l),its:its.sort((a,b)=>b[1].w-a[1].w)}});
+  const rawW=L.P.shop.w+L.P.vault.w+L.P.strips.w,rawF=L.P.shop.f+L.P.vault.f+L.P.strips.f;
+  const wipW=GOLD_JOBS.reduce((a,j)=>a+L.W[j].w,0),wipF=GOLD_JOBS.reduce((a,j)=>a+L.W[j].f,0);
+  const itW=locRows.reduce((a,r)=>a+r.w,0),itF=locRows.reduce((a,r)=>a+r.f,0),itC=locRows.reduce((a,r)=>a+r.c,0);
+  const totW=rawW+wipW+itW,totF=rawF+wipF+itF;const p24=n(prices&&prices.g24);
+  /* ── scrap and loss ── */
+  const LS=useMemo(()=>{const inR=d=>inRangeD(d,rg);const ls=L.losses.filter(x=>inR(x._date));
+    const ended=L.live.filter(e=>e._map==="sessions"&&GOLD_JOBS.includes(e.job)&&e.end&&inR(endDay(e)));
+    const st={refine:0,strip:0,cast:0,cut:0,other:0};ls.forEach(x=>{if(x.job==="refine"||x.job==="strip")st[x.job]+=x.w;else{st.cast+=x.cast||0;st.cut+=x.cut||0;st.other+=x.w-(x.cast||0)-(x.cut||0)}});
+    const used={refine:0,strip:0,mfg:0},scrap={refine:0,strip:0,mfg:0};ended.forEach(e=>{used[e.job]+=n(e.inW)-n(e.retW);if(!e.partial)scrap[e.job]+=n(e.retW)});
+    const rej=L.live.filter(e=>e._map==="moves"&&(e.action==="qc_rework"||e.action==="qc_rehall")&&inR(e._date));
+    const bw={};const W=k=>bw[k]||(bw[k]={id:k,name:"",jobs:new Set(),inW:0,out:0,scrap:0,loss:0,used:0,pcs:0});
+    ended.forEach(e=>{const b=W(e.worker||e.wname);b.name=e.wname||"—";b.jobs.add(JOBS[e.job].label);if(!e.contOf)b.inW+=n(e.inW);b.out+=jobOut(e);b.pcs+=n(e.pcs);b.used+=n(e.inW)-n(e.retW);if(!e.partial)b.scrap+=n(e.retW)});
+    ls.forEach(x=>{const b=W(x.worker||x.wname);b.name=b.name||x.wname||"—";b.jobs.add((JOBS[x.job]||JOBS.mfg).label);b.loss+=x.w});
+    const tot=ls.reduce((a,x)=>a+x.w,0),usedT=used.refine+used.strip+used.mfg;
+    return {st,used,scrap,tot,usedT,scrapT:scrap.refine+scrap.strip+scrap.mfg,rejC:rej.reduce((a,e)=>a+n(e.count),0),rejW:rej.reduce((a,e)=>a+n(e.weight),0),workers:Object.values(bw).map(b=>({...b,jobs:[...b.jobs].join("، "),pct:b.used>0?b.loss/b.used*100:0}))}},[L,rg]);
+  const pc=(a,b)=>b>0?(a/b*100).toFixed(2)+"%":"—";
+  const stageRows=[["الحل",LS.st.refine,LS.used.refine,"الفاين قبل المصفاة − الوزن بعدها"],["الشرايط",LS.st.strip,LS.used.strip,""],["السبك",LS.st.cast,LS.used.mfg,"المستلمة − وزنة السبك"],["التقطيع",LS.st.cut,LS.used.mfg,"وزنة السبك − وزنة التقطيع"],["بعد التقطيع وغير مفصّلة",LS.st.other,LS.used.mfg,"نقص المرتجع على الميزان، وقيود قديمة بدون تفصيل"]];
+  const lossMax=Math.max(0.0001,...stageRows.map(r=>Math.max(0,r[1])));
+  /* ── handovers ── */
+  const log=useMemo(()=>custodyLog(L,catalog,customers),[L,catalog,customers]);
+  const dayLog=log.filter(r=>dkey(new Date(r.ts))===day);const whoList=[...new Set(dayLog.map(r=>r.who).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
+  const shown=dayLog.filter(r=>!who||r.who===who);
+  const slip=r=>printHtml(handoverHtml(r,names&&r.e&&names[r.e.by]?(names[r.e.by].name||names[r.e.by].username):""),toast);
+  const handCols=[
+    {key:"ts",label:"الوقت",get:r=>r.ts,render:r=>html`<span class="num">${tme(r.ts)}</span>`},
+    {key:"kind",label:"النوع",get:r=>r.kind,render:r=>html`<${Badge} tone=${HAND_KIND[r.kind][1]}>${HAND_KIND[r.kind][0]}</${Badge}>`,cls:"keep"},
+    {key:"from",label:"من",render:r=>html`<span class="strong">${r.from}</span>`},
+    {key:"to",label:"إلى",render:r=>html`<span class="strong">${r.to}</span>`},
+    {key:"what",label:"البيان",cls:"wrap",render:r=>html`<span>${r.what}</span>${r.order?html`<span class="sub">أمر #${r.order}</span>`:""}${r.kind==="take"&&(r.ret||r.left||r.loss)?html`<span class="sub">${[r.left?"فضل معاه "+fg(r.left):"",r.ret?"كسر "+fg(r.ret):"",r.loss?"خسية "+fg(r.loss):""].filter(Boolean).join(" · ")}</span>`:""}`},
+    {key:"w",label:"الوزن (جم)",num:1,get:r=>r.w,render:r=>html`${fg(r.w)}${r.k?html`<span class="sub">عيار ${fk(r.k)}</span>`:""}`},
+    {key:"pcs",label:"القطع",num:1,get:r=>r.pcs,render:r=>r.pcs?fi(r.pcs):"—"},
+    {key:"p",label:"",sort:false,cls:"keep",render:r=>html`<button class="btn ghost sm" aria-label="طباعة إيصال" title="طباعة إيصال بتوقيعين" onClick=${ev=>{ev.stopPropagation();slip(r)}}><${I} n="receipt"/></button>`}];
+  const dleft=d=>{const [y,m,dd]=String(d).split("-").map(Number);const [ty,tm,td]=t.split("-").map(Number);return Math.round((new Date(y,m-1,dd)-new Date(ty,tm-1,td))/864e5)};
+  const orderCard=r=>{const {o,p}=r;const c=customers[o.customer];const dl=o.due?dleft(o.due):null;
+    const rows=p.lines.map(l=>{const w=Math.min(Math.max(0,l.qty-l.made),r.inw[l.item]||0);return {...l,inw:w,idle:Math.max(0,l.qty-l.made-w)}});
+    const T=rows.reduce((a,l)=>({qty:a.qty+l.qty,made:a.made+Math.min(l.made,l.qty),inw:a.inw+l.inw,idle:a.idle+l.idle,w:a.w+l.w}),{qty:0,made:0,inw:0,idle:0,w:0});
+    const pIn=T.qty?T.inw/T.qty*100:0;
+    const say=p.st!=="open"?"الأمر خلص — كل الكمية اتسلّمت من العمال."
+      :T.made===0&&r.run.length?"لسه مفيش حاجة اتسلّمت من العمال — "+fi(r.run.length)+" وزنة شغّالة دلوقتي."
+      :T.made===0?"الأمر لسه ما بدأش — مفيش وزنة اتسلّمت لعامل عليه."
+      :"اتسلّم "+fi(T.made)+" قطعة من "+fi(T.qty)+(r.run.length?" — و"+fi(r.run.length)+" وزنة لسه شغّالة.":" — ومفيش وزنة شغّالة دلوقتي.");
+    return html`<article key=${o.id} class=${"tk-o"+(p.late?" late":"")}>
+      <header><div><b>أمر تصنيع #<span class="num">${o.no}</span></b><span>${[c&&c.name,fi(rows.length)+" صنف",fi(T.qty)+" قطعة"].filter(Boolean).join(" · ")}</span></div>
+        <div class="tk-o__st">${p.st!=="open"?html`<${Badge} tone="ok">خلص</${Badge}>`:p.late?html`<${Badge} tone="bad">متأخر ${fi(-dl)} يوم — كان ${o.due}</${Badge}>`:o.due?html`<${Badge} tone=${dl<=2?"warn":"plain"}>التسليم ${o.due} — ${dl===0?"النهارده":"باقي "+fi(dl)+" يوم"}</${Badge}>`:null}
+          <div class="tk-pct"><b class="num">${Math.round(p.pct)}%</b><small>اتصنّع</small></div></div></header>
+      <div class="tk-say">${say}</div>
+      <div class="tk-bar two" role="img" aria-label=${"اتصنّع "+Math.round(p.pct)+"٪، مع العمال "+Math.round(pIn)+"٪"}><i style=${{width:p.pct+"%"}}></i><i class="w" style=${{width:Math.min(100-p.pct,pIn)+"%"}}></i></div>
+      <div class="tk-lg"><span><i class="m"></i>اتصنّع واتسلّم <b class="num">${fi(T.made)}</b></span><span><i class="w"></i>مع العمال دلوقتي <b class="num">${fi(T.inw)}</b></span><span><i class="d"></i>لسه ما بدأش <b class="num">${fi(T.idle)}</b></span></div>
+      <div class="tw"><table class="tk-t"><thead><tr><th>الصنف</th><th>المطلوب</th><th>اتصنّع</th><th>مع العمال</th><th>لسه ما بدأش</th><th>وزن المصنّع (جم)</th></tr></thead><tbody>
+        ${rows.map(l=>html`<tr key=${l.item}><td>${catalog[l.item]?.name||"—"}</td><td>${fi(l.qty)}</td><td class=${l.made>=l.qty?"tk-ok":""}>${l.made>=l.qty?"✓ ":""}${fi(l.made)}</td><td class=${l.inw?"tk-w":"tk-z"}>${l.inw?fi(l.inw):"—"}</td><td class=${l.idle?"tk-left":"tk-z"}>${l.idle?fi(l.idle):"—"}</td><td>${l.w?fg(l.w):"—"}</td></tr>`)}
+      </tbody><tfoot><tr><td>الإجمالي</td><td>${fi(T.qty)}</td><td>${fi(T.made)}</td><td>${T.inw?fi(T.inw):"—"}</td><td>${T.idle?fi(T.idle):"—"}</td><td>${T.w?fg(T.w):"—"}</td></tr></tfoot></table></div>
+      ${r.run.length>0&&html`<div class="tk-sub">مع مين دلوقتي</div>
+        <div class="tw"><table class="tk-t"><thead><tr><th>العامل</th><th>الصنف</th><th>العدد المطلوب منه</th><th>الوزن معاه (جم)</th><th>من إمتى</th></tr></thead><tbody>
+        ${r.run.map(e=>{const sd=dkey(new Date(e.start));return html`<tr key=${e.id} class="tk-click" onClick=${()=>open(e)}><td>${e.wname}</td><td>${catalog[e.item]?.name||JOBS[e.job]?.label||"—"}</td><td>${n(e.reqCount)?fi(n(e.reqCount)):"—"}</td><td>${fg(n(e.inW))}</td><td class=${sd!==t?"tk-left":""}>${(sd===t?"النهارده":sd===addDays(t,-1)?"امبارح":sd)+" الساعة "+hhmm(e.start)}</td></tr>`})}
+        </tbody><tfoot><tr><td>${fi(r.run.length)} وزنة</td><td></td><td>${fi(r.run.reduce((a,e)=>a+n(e.reqCount),0))}</td><td>${fg(r.withW)}</td><td></td></tr></tfoot></table></div>`}
+      <div class="tk-sum">
+        <div><span>خرج للعمال على الأمر</span><b class="num">${fg(r.given)}</b><small>كل الوزنات اللي اتسلّمت عليه</small></div>
+        <div class=${r.withW>0.004?"on":""}><span>لسه مع العمال</span><b class="num">${fg(r.withW)}</b><small>ما اتسلّمش لسه</small></div>
+        <div><span>رجع كسر</span><b class="num">${fg(r.ret)}</b><small>رجع من غير ما يتصنّع</small></div>
+        <div><span>الخسية</span><b class="num">${fg(r.loss)}</b><small>${T.w>0?"على "+fg(T.w)+" جم اتسلّمت أصناف":"بتتحسب عند الاستلام"}</small></div>
+      </div></article>`};
+  return html`<${React.Fragment}>
+    <${PH} title="متابعة الدورة" desc="الطلبيات، الذهب اللي عندك ومكانه، الكسر والخسية، والتسليم والاستلام — كله في صفحة واحدة"/>
+    <div class="kpis">
+      <${Kpi} icon="clip" label="طلبيات مفتوحة" value=${fi(openO.length)} unit="أمر" sub=${leftPcs?"باقي "+fi(leftPcs)+" قطعة":"مفيش قطع باقية"} alert=${openO.some(r=>r.p.late)} onClick=${()=>setTab("orders")}/>
+      <${Kpi} icon="box" label="إجمالي الذهب عندي (فاين)" value=${fg(totF)} unit="جم" sub=${"وزن قائم "+fg(totW)+" جم"} onClick=${()=>setTab("gold")}/>
+      <${Kpi} icon="clock" label="مع العمال الآن" value=${fg(wipW)} unit="جم" sub=${fi(running.length)+" وزنة مفتوحة"} onClick=${()=>setTab("gold")}/>
+      <${Kpi} icon="flame" label=${"خسية "+(rg==="1"?"اليوم":rg==="all"?"كل الفترة":"آخر "+rg+" يوم")} value=${fg(LS.tot)} unit="جم" sub=${"كسر (مرتجع) "+fg(LS.scrapT)+" جم"} onClick=${()=>setTab("loss")}/>
+    </div>
+    <div class="tk-tabs"><${Seg} opts=${TRACK_TABS} value=${tab} set=${setTab}/></div>
+    ${tab==="orders"&&html`
+      ${openO.length?html`<div class="tk-os">${openO.map(orderCard)}</div>`:html`<${Card} title="الطلبيات المفتوحة"><${Empty} icon="clip" t="لا توجد أوامر تصنيع مفتوحة" s="أضف أمر تصنيع من صفحة «أوامر التصنيع»، واربط به الوزنة عند التسليم للعامل."/></${Card}>`}
+      <div class="tk-row"><button class="btn" onClick=${()=>go("orders")}><${I} n="clip"/>صفحة أوامر التصنيع</button>${doneO.length>0&&html`<button class="btn ghost" onClick=${()=>setShowDone(x=>!x)}>${showDone?"إخفاء":"عرض"} الأوامر المنتهية (${fi(doneO.length)})</button>`}</div>
+      ${showDone&&html`<div class="tk-os">${doneO.slice(0,30).map(orderCard)}</div>`}
+      <div class="note"><${I} n="info"/><span><b>إزاي تقرا الكارت:</b> كل صنف مقسوم لثلاث خانات مجموعهم = المطلوب: «اتصنّع» اتسلّم فعلاً من العامل، «مع العمال» وزنة شغّالة عليه دلوقتي، «لسه ما بدأش» ما اتسلّمش لأي عامل. الأوزان بالجرام. اللي بيتحسب على الأمر هو الوزنات اللي اتربطت بيه عند التسليم للعامل بس.</span></div>`}
+    ${tab==="gold"&&html`
+      <${Card} title="الذهب عندي ومكانه" sub="كل الذهب الموجود في المصنع دلوقتي — من غير المباع">
+        <table class="tk-g"><thead><tr><th>المكان</th><th>القطع</th><th>الوزن (جم)</th><th>الفاين (جم)</th></tr></thead><tbody>
+          <tr class="tk-g__h"><td colSpan=${4}>خام وشرايط</td></tr>
+          ${[["shop","وارد محل — قبل الحل"],["vault","خام الخزنة"],["strips","الشرايط الجاهزة"]].map(([k,l])=>html`<tr key=${k}><td>${l}${L.P[k].w>0.004?html`<small>عيار ${fk(pk(L.P[k]))}</small>`:null}</td><td>—</td><td class=${"num"+(L.P[k].w<-0.004?" neg":"")}>${fg(L.P[k].w)}</td><td class="num">${fg(L.P[k].f)}</td></tr>`)}
+          <tr class="tk-g__h"><td colSpan=${4}>مع العمال — تحت التشغيل</td></tr>
+          ${running.length?running.map(e=>html`<tr key=${e.id} class="tk-click" onClick=${()=>open(e)}><td>${e.wname}<small>${JOBS[e.job].label}${e.item&&catalog[e.item]?" — "+catalog[e.item].name:""}${e.orderNo?" · أمر #"+e.orderNo:""} · من ${dkey(new Date(e.start))===t?hhmm(e.start):dkey(new Date(e.start)).slice(5)}</small></td><td>—</td><td class="num">${fg(n(e.inW))}</td><td class="num">${fg(n(e.inW)*(n(e.inK)||1000)/1000)}</td></tr>`)
+            :html`<tr><td colSpan=${4} class="tk-none">مفيش وزنة مع أي عامل دلوقتي</td></tr>`}
+          <tr class="tk-g__h"><td colSpan=${4}>أصناف — من الخزنة لحد المعلم</td></tr>
+          ${locRows.map(r=>html`<tr key=${r.l} class="tk-click" onClick=${()=>go(LOC_PAGE[r.l])}><td>${LOC[r.l]}${r.its.length?html`<small>${r.its.slice(0,4).map(([k,s])=>(catalog[k]?.name||k)+" × "+fi(s.c)).join(" · ")}${r.its.length>4?" …":""}</small>`:null}</td><td class=${"num"+(r.c<-0.0001?" neg":"")}>${fi(r.c)}</td><td class="num">${fg(r.w)}</td><td class="num">${fg(r.f)}</td></tr>`)}
+        </tbody><tfoot>
+          <tr><td>خام وشرايط</td><td>—</td><td class="num">${fg(rawW)}</td><td class="num">${fg(rawF)}</td></tr>
+          <tr><td>مع العمال</td><td>—</td><td class="num">${fg(wipW)}</td><td class="num">${fg(wipF)}</td></tr>
+          <tr><td>أصناف</td><td class="num">${fi(itC)}</td><td class="num">${fg(itW)}</td><td class="num">${fg(itF)}</td></tr>
+          <tr class="tk-g__t"><td>الإجمالي عندي</td><td class="num">${fi(itC)}</td><td class="num">${fg(totW)}</td><td class="num">${fg(totF)}</td></tr>
+        </tfoot></table>
+        ${p24>0&&html`<div class="card__b" style=${{borderTop:"1px solid var(--line)",fontSize:"13px"}}>قيمة الفاين بسعر النهارده (<span class="num">${fm(p24)}</span> ج.م لجرام 24): <b class="num">${fm(totF*p24)}</b> ج.م</div>`}
+      </${Card}>
+      <div class="note"><${I} n="info"/><span>الأرقام دي رصيد الدفتر. لو الميزان الفعلي مختلف، سجّل الفرق من «الجرد والتسويات» عشان يظهر هنا وفي الخسية.</span></div>`}
+    ${tab==="loss"&&html`
+      <div class="tk-row"><${Range} value=${rg} set=${setRg}/></div>
+      <div class="kpis">
+        <${Kpi} icon="flame" label="إجمالي الخسية" value=${fg(LS.tot)} unit="جم" sub=${"نسبة "+pc(LS.tot,LS.usedT)+" من اللي اتشغّل"}/>
+        <${Kpi} icon="strips" label="الكسر (مرتجع من التشغيل)" value=${fg(LS.scrapT)} unit="جم" sub=${"تصنيع "+fg(LS.scrap.mfg)+" · شرايط "+fg(LS.scrap.strip)+" · حل "+fg(LS.scrap.refine)}/>
+        <${Kpi} icon="shield" label="مرفوض الجودة" value=${fi(LS.rejC)} unit="قطعة" sub=${fg(LS.rejW)+" جم رجعت للتشغيل أو الدمغة"}/>
+        <${Kpi} icon="bar" label="اللي اتشغّل فعلاً" value=${fg(LS.usedT)} unit="جم" sub="المستلَم ناقص المرتجع"/>
+      </div>
+      <${Card} title="الخسية حسب المرحلة" sub="كل مرحلة ونسبتها من الوزن اللي اتشغّل فيها">
+        <table class="tk-g"><thead><tr><th>المرحلة</th><th>الخسية (جم)</th><th>النسبة</th><th style=${{width:"34%"}}></th></tr></thead><tbody>
+          ${stageRows.map(r=>html`<tr key=${r[0]}><td>${r[0]}${r[3]?html`<small>${r[3]}</small>`:null}</td><td class=${"num"+(r[1]<-0.004?" neg":"")}>${fg(r[1])}</td><td class="num">${pc(r[1],r[2])}</td><td><div class="tk-bar thin"><i class="bad" style=${{width:Math.max(0,r[1])/lossMax*100+"%"}}></i></div></td></tr>`)}
+        </tbody><tfoot><tr class="tk-g__t"><td>الإجمالي</td><td class="num">${fg(LS.tot)}</td><td class="num">${pc(LS.tot,LS.usedT)}</td><td></td></tr></tfoot></table>
+      </${Card}>
+      <${Card} title="الكسر والخسية لكل عامل" sub="استلم كام، سلّم كام، رجّع كسر كام، وخسيته كام">
+        <${DataTable} cols=${[{key:"name",label:"العامل",render:r=>html`<span class="strong">${r.name}</span><span class="sub">${r.jobs}</span>`},
+          {key:"inW",label:"استلم",num:1,render:r=>fg(r.inW)},{key:"out",label:"سلّم ناتج",num:1,render:r=>html`${fg(r.out)}${r.pcs?html`<span class="sub num">${fi(r.pcs)} قطعة</span>`:""}`},
+          {key:"scrap",label:"كسر (مرتجع)",num:1,render:r=>fg(r.scrap)},{key:"loss",label:"الخسية",num:1,render:r=>html`<span class=${r.loss>limit?"neg strong":""}>${fg(r.loss)}</span>`},
+          {key:"pct",label:"نسبة الخسية",num:1,render:r=>r.used>0?r.pct.toFixed(2)+"%":"—"}]} rows=${LS.workers} sort=${["loss","desc"]} pageSize=${30}
+          empty=${html`<${Empty} icon="flame" t="لا يوجد شغل مُسلَّم في الفترة" s=""/>`}/>
+      </${Card}>
+      <div class="note"><${I} n="info"/><span>«الكسر» هنا هو اللي رجع من العامل من غير ما يتحول لأصناف (باقي الوزنة والقصاصة) ورجع لرصيد الخام أو الشرايط. الخسية هي اللي مرجعش خالص.</span></div>`}
+    ${tab==="hand"&&html`
+      <${Card} title="سجل التسليم والاستلام" sub="كل مرة الذهب انتقل من إيد لإيد — اضغط على السطر للتفاصيل، وعلى أيقونة الإيصال لطباعة إيصال بتوقيعين"
+        actions=${html`<div class="ph__a"><input type="date" class="in nm" aria-label="اليوم" value=${day} max=${t} onChange=${e=>{setDay(e.target.value||t);setWho("")}}/>
+          <${Sel} id="tk-who" value=${who} set=${setWho}><option value="">كل العمال</option>${whoList.map(w=>html`<option key=${w} value=${w}>${w}</option>`)}</${Sel}></div>`}>
+        <${DataTable} cols=${handCols} rows=${shown} sort=${["ts","desc"]} pageSize=${40} onRow=${r=>open(r.e)} searchPh="اسم، صنف، سبيكة"
+          foot=${{w:fg(shown.filter(r=>r.kind==="give").reduce((a,r)=>a+r.w,0))+" تسليم"}} empty=${html`<${Empty} icon="arrow" t="مفيش تسليم أو استلام في اليوم ده" s=""/>`}/>
+      </${Card}>
+      <${Card} title="عهدة العمال الآن" sub=${running.length?"اللي لسه مع كل عامل ومحتاج يتسلّم":"مفيش وزنة مع أي عامل دلوقتي"}>
+        ${running.length>0&&html`<table class="tk-g"><thead><tr><th>العامل</th><th>من إمتى</th><th>الوزن (جم)</th><th></th></tr></thead><tbody>
+          ${running.map(e=>html`<tr key=${e.id}><td>${e.wname}<small>${JOBS[e.job].label}${e.item&&catalog[e.item]?" — "+catalog[e.item].name:""}${e.orderNo?" · أمر #"+e.orderNo:""}</small></td><td class="num">${dkey(new Date(e.start))===t?hhmm(e.start):dkey(new Date(e.start))}</td><td class="num">${fg(n(e.inW))}</td>
+            <td><button class="btn sm" onClick=${()=>go(e.job==="refine"?"refine":e.job==="strip"?"strips":"casting")}>صفحة الاستلام</button></td></tr>`)}</tbody></table>`}
+      </${Card}>`}
+  </${React.Fragment}>`;
+}
+
+/* ---------- entries that were saved on the device and then refused by the server: kept on this device until someone has looked at them ---------- */
+const FAIL_KEY="gold-era-erp:failed";
+const failLoad=()=>{try{const a=JSON.parse(lsGet(FAIL_KEY)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}};
+function failRows(detail){const out=[];const at=new Date().toISOString();const err=(detail&&detail.error)||detail||{};const late=!!(detail&&detail.late);
+  for(const o of (detail&&detail.ops&&detail.ops.length?detail.ops:[{path:"",data:null}])){const seg=String(o.path||"").split("/");let hit=false;
+    if(o.data&&seg.length===2)for(const m of MAPS){const mp=o.data[m];if(!mp||typeof mp!=="object"||Array.isArray(mp))continue;
+      for(const [id,e] of Object.entries(mp)){if(!e||typeof e!=="object")continue;hit=true;out.push({k:newId(),at,uid:S.uid,path:o.path,map:m,date:seg[1],id,e,code:err.code||"",late})}}
+    if(!hit)out.push({k:newId(),at,uid:S.uid,path:o.path||"",code:err.code||"",late})}
+  /* the app's own background saves (daily snapshot, change log) are not somebody's entry */
+  return out.filter(r=>!/^dailies\//.test(r.path)&&r.path!=="settings/changelog")}
+const PATH_NAME={settings:"تعديل في الإعدادات",customers:"بيانات عميل",orders:"أمر تصنيع",staff:"بيانات عامل",months:"مصروفات شهر",access:"صلاحيات مستخدم",bars:"وارد محل"};
+function failText(r,catalog,customers){
+  if(r.map&&r.e){if(r.e.ts&&r.e.id){let d="";try{d=describe({...r.e,_map:r.map,_date:r.date},catalog,customers)}catch(x){}return (MAP_TITLE[r.map]||r.map)+(d?" — "+d:"")+" · يوم "+r.date}
+    return "تعديل على "+(MAP_TITLE[r.map]||r.map)+(r.e.void?" (إلغاء قيد)":r.e.end?" (استلام / إقفال)":"")+" · يوم "+r.date}
+  const c=String(r.path||"").split("/")[0];return (PATH_NAME[c]||"عملية حفظ")+(/__files/.test(r.path||"")?" (مرفق)":"")}
+function FailedNote({rows,catalog,customers,onDone}){if(!rows.length)return null;
+  return html`<div class="note warn" role="alert"><${I} n="alert"/><div style=${{flex:1,minWidth:0}}><b>${fi(rows.length)} قيد اتحفظ على الجهاز ده واترفض عند الرفع — مش موجود في النظام.</b> راجعهم وسجّلهم تاني لو لسه مطلوبين، وبعدها اضغط «تمت المراجعة».
+    <ul style=${{margin:"8px 0 0",padding:0,listStyle:"none",display:"grid",gap:"6px"}}>${rows.slice(0,12).map(r=>html`<li key=${r.k} style=${{display:"flex",gap:"8px",alignItems:"center",flexWrap:"wrap"}}><span style=${{flex:1,minWidth:"180px"}}>${failText(r,catalog,customers)}<small style=${{display:"block",color:"var(--muted)"}}><span class="num">${String(r.at).slice(0,16).replace("T"," ")}</span> · ${r.code==="invalid_argument"?"السبب: مفيش صلاحية للحفظ ده":r.late?"اتكشف بعد إعادة فتح النظام":"السبب: الخادم رفض الحفظ"}</small></span><button class="btn sm" onClick=${()=>onDone(r.k)}>تمت المراجعة</button></li>`)}</ul>
+    ${rows.length>12&&html`<small style=${{display:"block",marginTop:"6px"}}>و <span class="num">${fi(rows.length-12)}</span> غيرهم — راجع اللي فوق الأول.</small>`}</div></div>`}
+
 /* ---------- app ---------- */
 function App(){
   const [gate,setGate]=useState("loading");const [access,setAccess]=useState(null);
@@ -6045,14 +6593,15 @@ function App(){
   const [catalog,setCatalog]=useState({});const [workers,setWorkers]=useState({});const [depts,setDepts]=useState(DEFAULT_DEPTS);const [prices,setPrices]=useState({});const [config,setConfig]=useState({});
   const [days,setDays]=useState({});const [dailies,setDailies]=useState({});const snapRef=useRef({});const [customers,setCustomers]=useState({});const [orders,setOrders]=useState({});const [months,setMonths]=useState({});const [phist,setPhist]=useState({});const [scan,setScan]=useState(false);
   const [me,setMe]=useState(null);const [names,setNames]=useState({});
-  const [page,setPage]=useState(()=>{const h=(location.hash||"").slice(1);return PAGE_TITLE[h]?h:"dash"});
+  const [page,setPage]=useState(()=>{const h=(location.hash||"").slice(1);return PAGE_TITLE[h]?h:"track"});
   const [intent,setIntent]=useState(null);const [entry,setEntry]=useState(null);const [cmd,setCmd]=useState(false);const [menu,setMenu]=useState(false);const [pwSheet,setPwSheet]=useState(false);
-  const [toastMsg,setToastMsg]=useState("");const tt=useRef();
+  const [toastMsg,setToastMsg]=useState("");const tt=useRef();const [failed,setFailed]=useState(failLoad);
+  const failDone=k=>setFailed(p=>{const nx=p.filter(r=>r.k!==k);lsSet(FAIL_KEY,JSON.stringify(nx));return nx});
   const toast=m=>{setToastMsg(m);clearTimeout(tt.current);tt.current=setTimeout(()=>setToastMsg(""),3200)};
   useEffect(()=>{let un=[];(async()=>{
     if(await platform.needsSetup()){setGate("setup");return}
     const u=await platform.auth();if(!u){setGate("login");return}
-    const [db,user]=await Promise.all([platform.use("db"),platform.use("user")]);S.db=db;S.user=user;
+    const [db,user]=await Promise.all([platform.use("db"),platform.use("user")]);S.db=guardDb(db);S.user=user;
     const m=await user.me();S.uid=m.id;setMe(m);
     let perm=OWNER_PERM;
     if(!m.isOwner){const a=await db.doc("access/"+m.id).get();if(!a.exists||a.data().active!==true||!Object.keys(a.data().pages||{}).length){setGate("noaccess");return}perm=a.data()}
@@ -6072,7 +6621,7 @@ function App(){
     if(R.has("customers"))un.push(db.collection("customers").onSnapshot(qs=>{const o={};qs.docs.forEach(x=>o[x.id]=x.data());setCustomers(o)},fail));
     const parts={};let pending=ALL_LEDGER.filter(c=>R.has(c)).length;if(!pending)setReady(true);
     const rebuild=()=>{const o={};for(const [c,docs] of Object.entries(parts))for(const [id,v] of Object.entries(docs)){const t=o[id]||(o[id]={date:id});t[c]=v[c];if(c==="evals"){t.attend=v.attend;t.pen=v.pen}if(c==="sales")t.returns=v.returns;if(c==="bars")t.lots=v.lots}setDays(o)};
-    ALL_LEDGER.filter(c=>R.has(c)).forEach(c=>{let first=true;un.push(db.collection(c).onSnapshot(qs=>{const o={};qs.docs.forEach(x=>{if(x.id[0]!=="_")o[x.id]=x.data()});parts[c]=o;rebuild();if(first){first=false;if(--pending<=0){setReady(true);setPartial(false)}}},fail))});
+    ALL_LEDGER.filter(c=>R.has(c)).forEach(c=>{let first=true;un.push(db.collection(c).onSnapshot(qs=>{const o={};qs.docs.forEach(x=>{if(x.id[0]!=="_")o[x.id]=x.data()});parts[c]=o;rebuild();if(first){first=false;if(--pending<=0){S.locked=false;setReady(true);setPartial(false)}}},fail))});
     /* balances are shown only when every collection has arrived; a slow load offers a clearly-marked way in instead of opening by itself */
     setTimeout(()=>setSlow(true),6000);
   })();return()=>un.forEach(f=>{try{f()}catch(e){}})},[]);
@@ -6089,7 +6638,7 @@ function App(){
   /* weekly backup, by itself: when the owner opens the app and the last backup on this device is over 7 days old */
   useEffect(()=>{if(gate!=="app"||!ready||partial||!me||!me.isOwner||lsGet(BK_AUTO)==="off")return;const last=lsGet(BK_LAST);if(last&&Date.now()-new Date(last).getTime()<7*864e5)return;
     const tm=setTimeout(async()=>{try{await backupAll(true);toast("نزلت النسخة الاحتياطية الأسبوعية تلقائياً")}catch(e){console.warn("auto backup",e)}},20000);return()=>clearTimeout(tm)},[gate,ready,me,partial]);
-  useEffect(()=>{const off=()=>setOnline(false),on=()=>setOnline(true),q=()=>toast("اتحفظ على الجهاز — هيترفع أول ما النت يرجع"),bad=e=>toast("قيد محفوظ على الجهاز اترفض عند الرفع: "+errText(e.detail));
+  useEffect(()=>{const off=()=>setOnline(false),on=()=>setOnline(true),q=()=>toast("اتحفظ على الجهاز — هيترفع أول ما النت يرجع"),bad=e=>{const add=failRows(e.detail);if(!add.length)return;setFailed(p=>{const nx=[...p,...add].slice(-50);lsSet(FAIL_KEY,JSON.stringify(nx));return nx});toast("قيد محفوظ على الجهاز اترفض عند الرفع — التفاصيل أعلى الصفحة")};
     addEventListener("offline",off);addEventListener("online",on);addEventListener("ge-queued",q);addEventListener("ge-write-failed",bad);
     return()=>{removeEventListener("offline",off);removeEventListener("online",on);removeEventListener("ge-queued",q);removeEventListener("ge-write-failed",bad)}},[]);
   const visible=access?PAGE_LIST.filter(p=>access.owner||access.pages?.[p.k]==="view"||access.pages?.[p.k]==="edit").map(p=>p.k):[];
@@ -6100,8 +6649,10 @@ function App(){
   if(gate==="setup")return html`<${Setup} firebase=${false}/>`;
   if(gate==="login")return html`<${Login}/>`;
   if(gate==="noaccess")return html`<${NoAccess} me=${me}/>`;
-  const perm=access||{pages:{}};
-  const can=p=>!!perm.owner||perm.pages?.[p]==="edit";
+  /* while the data is incomplete nothing is editable: no saving, no voiding, no settings */
+  const perm=partial?{...(access||{pages:{}}),void:false,settings:false}:(access||{pages:{}});
+  const can=p=>!partial&&(!!perm.owner||perm.pages?.[p]==="edit");
+  const myFailed=failed.filter(r=>!r.uid||r.uid===me?.id);
   const role=perm.owner?"manager":"user";
   const go=(p,it)=>{if(!visible.includes(p))return;setPage(p);setIntent(it?{...it,t:Date.now()}:null)};
   const counts={qc:locTotal(L.stock,"qc").c,hallmark:locTotal(L.stock,"hallmark").c,prep:locTotal(L.stock,"prep").c,finish:locTotal(L.stock,"finish").c,orders:openOrders(orders).length,refine:runningOf(L,"refine").length,strips:runningOf(L,"strip").length,casting:runningOf(L,"mfg").length};
@@ -6110,6 +6661,8 @@ function App(){
   let body;
   if(STAGES[cur])body=html`<${StagePage} key=${cur} cfg=${STAGES[cur]} ...${props} can=${can(cur)}/>`;
   else switch(cur){
+    case "track":body=html`<${TrackPage} ...${props}/>`;break;
+    case "dash":body=html`<${Dashboard} ...${props}/>`;break;
     case "bars":body=html`<${BarsPage} ...${props} can=${can("bars")}/>`;break;
     case "refine":body=html`<${JobPage} key="refine" job="refine" ...${props} can=${can("refine")}/>`;break;
     case "strips":body=html`<${JobPage} key="strip" job="strip" ...${props} can=${can("strips")}/>`;break;
@@ -6148,8 +6701,9 @@ function App(){
       <main class="content">
         ${platform.mode==="claude"&&cur==="dash"&&html`<div class="note"><${I} n="info"/><span>نسخة تجريبية متزامنة: البيانات تظهر لحظياً على كل أجهزتك وعند من تشاركه الرابط. للتشغيل الفعلي في المصنع انشر نسخة GitHub مع Firebase.</span></div>`}
         ${platform.mode==="local"&&cur==="dash"&&html`<div class="note"><${I} n="info"/><span>وضع محلي: البيانات والحسابات محفوظة في هذا المتصفح فقط. لتشغيل النظام لعدة موظفين على أجهزة مختلفة، اربطه بـ Firebase كما في ملف README.</span></div>`}
-        ${ready&&partial&&html`<div class="note warn"><${I} n="alert"/><span><b>البيانات لسه ما اكتملتش.</b> الأرصدة اللي قدامك ممكن تكون ناقصة — ما تسجّلش قيود قبل ما التحميل يخلص والرسالة دي تختفي.</span></div>`}
-        ${ready?html`<${Boundary} k=${cur}>${body}</${Boundary}>`:html`<${Empty} icon="clock" t="جاري تحميل البيانات…" s=${slow?"التحميل أبطأ من المعتاد — تأكد من الاتصال بالإنترنت.":""}/>${slow&&html`<div style=${{textAlign:"center"}}><button class="btn" onClick=${()=>{setPartial(true);setReady(true)}}>فتح بالبيانات المتاحة (للعرض فقط)</button></div>`}`}
+        ${ready&&partial&&html`<div class="note warn"><${I} n="alert"/><span><b>البيانات لسه ما اكتملتش — التسجيل مقفول.</b> الأرصدة اللي قدامك ممكن تكون ناقصة، فالحفظ والإلغاء والإعدادات واقفين لحد ما التحميل يخلص والرسالة دي تختفي.</span></div>`}
+        <${FailedNote} rows=${myFailed} catalog=${catalog} customers=${customers} onDone=${failDone}/>
+        ${ready?html`<${Boundary} k=${cur}>${body}</${Boundary}>`:html`<${Empty} icon="clock" t="جاري تحميل البيانات…" s=${slow?"التحميل أبطأ من المعتاد — تأكد من الاتصال بالإنترنت.":""}/>${slow&&html`<div style=${{textAlign:"center"}}><button class="btn" onClick=${()=>{S.locked=true;setPartial(true);setReady(true)}}>فتح بالبيانات المتاحة (للعرض فقط)</button></div>`}`}
       </main>
     </div>
     ${entry&&html`<${EntrySheet} e=${entry} L=${L} catalog=${catalog} customers=${customers} names=${names} role=${role} perm=${perm} toast=${toast} onClose=${()=>setEntry(null)}/>`}

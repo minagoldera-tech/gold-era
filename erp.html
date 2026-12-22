@@ -829,6 +829,11 @@ body.tv .bp-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 .tbar .xl{margin-inline-start:auto}
 .note.ok{border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
 .lim-over{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:600}
+.bk-tabs{overflow-x:auto;margin:-4px 0 14px;padding-bottom:2px}
+.bk-tabs .seg{flex-wrap:nowrap;white-space:nowrap}
+.job__link{margin-inline-end:auto}
+.msnap{display:grid;gap:10px}
+.lnk{background:none;border:0;padding:0;color:var(--gold-ink,#8a6a00);text-decoration:underline;cursor:pointer;font:inherit;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -4189,7 +4194,7 @@ async function ensureDay(map,k){
   return ref;
 }
 async function addEntry(map,body,k=today()){
-  if(!S.db)throw {code:"no_db"};if(dayShut(k))throw {code:"day_closed"};
+  if(!S.db)throw {code:"no_db"};if(dayShut(k))throw {code:"day_closed"};if(dupCheck(map,body))body={...body,dupOk:true};
   const ref=await ensureDay(MAP_COLL[map]||map,k);const id=newId();
   const e={...body,id,ts:new Date().toISOString(),by:S.uid||null};
   await ref.update({[map]:{[id]:e}});return e;
@@ -4216,6 +4221,7 @@ async function nextNo(coll,floor){
 const errText=e=>{const c=e&&e.code;
   if(c==="read_only")return "التسجيل مقفول: البيانات لسه ما اكتملتش. استنى التحميل يخلص ثم احفظ.";
   if(c==="no_db")return "قاعدة البيانات غير متاحة. تحقق من إعداد config.js.";
+  if(c==="dup")return "فيه قيد بنفس البيانات اتسجل من أقل من 10 دقايق. لو ده مش مكرر، اضغط حفظ مرة تانية للتأكيد.";
   if(c==="day_closed")return "اليوم ده مقفول (لحد "+(S.closedTo||"")+"). التسجيل أو الإلغاء عليه للمالك فقط — يفتحه من «دفاتر المحاسب».";
   if(c==="invalid_argument")return "لم يُحفظ: ليست لديك صلاحية لهذا الإجراء. اطلب من المالك مراجعة دورك.";
   if(c==="quota_exceeded")return "امتلأت مساحة قاعدة البيانات. صدّر التقارير القديمة ثم احذف أياماً قديمة.";
@@ -4690,9 +4696,10 @@ async function closeTimer(s,extra){const end=new Date().toISOString();await stop
 const runningOf=(L,job)=>L.live.filter(e=>e._map==="sessions"&&e.job===job&&!e.end).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
 function SrcLabel({s}){return html`<${Badge} tone=${s==="strips"?"info":s==="shop"?"warn":"gold"}>${POOL[s]||"—"}</${Badge}>`}
 
-function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
-  useTick(1000);const J=JOBS[job];const limit=n(config.khisyaLimit)||0.5;
-  const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");
+function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role,intent}){
+  useTick(1000);const J=JOBS[job];const limit=lossLimit(config,job);
+  const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");const [fix,setFix]=useState(null);const [link,setLink]=useState(null);
+  useEffect(()=>{if(intent&&intent.close&&can){const r=runningOf(L,job).find(x=>x.id===intent.close);if(r)setClose(r)}},[intent]);
   const t=today();const ses=L.live.filter(e=>e._map==="sessions"&&e.job===job);const running=runningOf(L,job);
   const done=L.all.filter(e=>e._map==="sessions"&&e.job===job&&e.end&&inRangeD(endDay(e),rg)).sort((a,b)=>String(b.end).localeCompare(String(a.end)));
   const tIn=ses.filter(e=>e._date===t).reduce((a,e)=>a+n(e.inW),0);
@@ -4706,7 +4713,8 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
     {key:"inW",label:"استلم",num:1,get:r=>n(r.inW),render:r=>fg(n(r.inW))},
     {key:"out",label:job==="mfg"?"الأصناف":"الناتج",num:job!=="mfg",cls:job==="mfg"?"wrap":"",get:r=>jobOut(r),render:r=>job==="mfg"?html`<span>${jobItems(r,catalog)||"—"}</span><span class="sub num">${fg(jobOut(r))} جم</span>`:html`${fg(jobOut(r))}${stripItems(r,catalog)?html`<span class="sub">${stripItems(r,catalog)}</span>`:""}`},
     {key:"retW",label:"مرتجع",num:1,get:r=>n(r.retW),render:r=>r.partial?html`${fg(n(r.retW))}<span class="sub">دفعة — فضل مع العامل</span>`:n(r.retW)?fg(n(r.retW)):"—"},
-    {key:"loss",label:"الخسية",num:1,get:r=>lossW(r),render:r=>r.partial?html`<span class="sub">في الاستلام النهائي</span>`:html`<span class=${lossW(r)>limit?"neg strong":""}>${fg(lossW(r))}</span>${r.lossReason?html`<span class="sub">${r.lossReason}</span>`:""}${job==="mfg"&&n(r.cutW)?html`<span class="sub">سبك ${n(r.castW)?fg(n(r.inW)+n(r.added)-n(r.castW)):"—"} · تقطيع ${fg((n(r.castW)||n(r.inW)+n(r.added))-n(r.cutW))}</span>`:""}`},stCol()];
+    {key:"loss",label:"الخسية",num:1,get:r=>lossW(r),render:r=>r.partial?html`<span class="sub">في الاستلام النهائي</span>`:html`<span class=${lossW(r)>lossLimit(config,job,r.item)?"neg strong":""}>${fg(lossW(r))}</span>${r.lossReason?html`<span class="sub">${r.lossReason}</span>`:""}${job==="mfg"&&n(r.cutW)?html`<span class="sub">سبك ${n(r.castW)?fg(n(r.inW)+n(r.added)-n(r.castW)):"—"} · تقطيع ${fg((n(r.castW)||n(r.inW)+n(r.added))-n(r.cutW))}</span>`:""}`},
+    ...(can&&job==="mfg"?[{key:"fx",label:"",sort:false,get:()=>"",render:r=>r.void||r.partial?null:html`<button class="btn ghost sm" aria-label=${"تصحيح وزنة "+r.wname} onClick=${ev=>{ev.stopPropagation();setFix(r)}}>تصحيح</button>`}]:[]),stCol()];
   const kp=job==="refine"?html`
       <${Kpi} icon="bar" label="رصيد وارد محل" value=${fg(L.P.shop.w)} unit="جم" sub=${"فاين "+fg(L.P.shop.f)}/>
       <${Kpi} icon="clock" label="مع عمال الحل الآن" value=${fg(L.W.refine.w)} unit="جم" sub=${fi(running.length)+" عامل"}/>
@@ -4724,6 +4732,8 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
       <${Kpi} icon="flame" label="خسية التصنيع اليوم" value=${fg(tLoss)} unit="جم" sub=${mfgSplit(L,t)} alert=${tLoss>limit}/>`;
   return html`<${React.Fragment}>
     <${PH} title=${J.title} desc=${J.desc}>${can&&html`<button class="btn p" onClick=${()=>setStart(true)}><${I} n="plus"/>${J.verb}</button>`}</${PH}>
+    ${fix&&html`<${FixJobSheet} e=${fix} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setFix(null)}/>`}
+    ${link&&html`<${LinkOrderSheet} e=${link} L=${L} catalog=${catalog} orders=${orders} toast=${toast} onClose=${()=>setLink(null)}/>`}
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">${kp}</div>
     ${job==="strip"&&html`<${StripStock} L=${L} catalog=${catalog}/>`}
@@ -4734,6 +4744,7 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role}){
           <div class="job__w"><span class="num">${fg(n(r.inW))}</span> <small>جم · عيار ${fk(r.inK)}</small></div>
           ${n(r.part)>1&&html`<div><span class="jchip gold">دفعة <span class="num">${fi(n(r.part))}</span> · اتسلّم <span class="num">${fg(n(r.doneW))}</span> من <span class="num">${fg(n(r.origW))}</span> جم</span></div>`}
           <div class="job__f"><span class=${"jchip"+(late?" warn":"")}><${I} n="clock"/><span class="num timer">${fhs(ms)}</span>${late?html` · من <span class="num">${sd.slice(5)}</span>`:html` · من <span class="num">${hhmm(r.start)}</span>`}</span>
+            ${can&&job==="mfg"&&!r.order&&openOrders(orders||{}).length>0&&html`<button class="btn sm job__link" onClick=${ev=>{ev.stopPropagation();setLink(r)}}>ربط بأمر</button>`}
             ${can&&html`<button class="btn sm p" onClick=${ev=>{ev.stopPropagation();setClose(r)}}><${I} n="check"/>استلام</button>`}</div></div>`})}</div>`
         :html`<${Empty} icon="clock" t="لا يوجد شغل جاري" s=${can?"اضغط «"+J.verb+"» لتسليم وزنة لعامل.":""}/>`}
     </${Card}>
@@ -4798,7 +4809,7 @@ function FlowBar({base,parts}){const tot=Math.max(base,0.0001);
     <div class="jflow__k">${parts.map(p=>html`<span key=${p[2]}><i class=${p[2]}></i>${p[0]} <b class="num">${p[1]===null?"—":fg3(p[1])}</b></span>`)}</div></div>`}
 function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
   useTick(1000);const job=e.job;const J=JOBS[job];const mfg=job==="mfg";const iw=n(e.inW),ik=n(e.inK)||FINE;
-  const limit=n(config&&config.khisyaLimit)||0.5;const tol=config&&config.pieceTol!=null&&config.pieceTol!==""?n(config.pieceTol):2;
+  const limit=lossLimit(config,e.job,e.item);const tol=config&&config.pieceTol!=null&&config.pieceTol!==""?n(config.pieceTol):2;
   /* a job that continues an earlier part: cast and cut weights are those of the whole original weight */
   const origW=n(e.origW)||iw,doneW=n(e.doneW),part=n(e.part)||1;
   const [f,setF]=useState({outW:"",retW:"",castW:"",cutW:"",added:"",retS:"",note:e.note||""});const [wh,setWh]=useState("");
@@ -5639,13 +5650,16 @@ function SaleSheet({L,catalog,customers,prices,toast,onClose,init}){
 function CustomersPage({L,customers,can,toast,role,intent}){
   const [sheet,setSheet]=useState(null);const [stmt,setStmt]=useState(null);
   useEffect(()=>{if(intent&&intent.customer&&customers[intent.customer])setStmt({k:intent.customer,...customers[intent.customer]})},[intent]);
-  const rows=Object.entries(customers).map(([k,c])=>({id:k,k,...c,bal:L.custBal[k]||0,last:(L.live.filter(e=>(e._map==="sales"||e._map==="payments"||e._map==="returns")&&e.customer===k).map(e=>e._date).sort().pop())||""}));
+  const rows=Object.entries(customers).map(([k,c])=>({id:k,k,...c,bal:L.custBal[k]||0,age:debtAges(L,k,L.custBal[k]||0),last:(L.live.filter(e=>(e._map==="sales"||e._map==="payments"||e._map==="returns")&&e.customer===k).map(e=>e._date).sort().pop())||""}));
   const total=rows.reduce((a,c)=>a+(c.bal>0?c.bal:0),0);const todayColl=L.live.filter(e=>e._map==="payments"&&e._date===today()).reduce((a,e)=>a+n(e.amount),0);
   const cols=[{key:"name",label:"العميل",render:r=>html`<span class="strong">${r.name}</span><span class="sub num">${r.phone||""}</span>`},
     {key:"kind",label:"النوع",render:r=>html`<${Badge} tone="plain">${r.kind||"—"}</${Badge}>`},
     {key:"last",label:"آخر حركة",render:r=>html`<span class="num">${r.last||"—"}</span>`},
     {key:"limit",label:"حد المديونية",num:1,get:r=>n(r.limit),render:r=>n(r.limit)>0?html`<span class=${r.bal>n(r.limit)+0.01?"neg strong":""}>${fm(n(r.limit))}</span>`:html`<span class="sub">بدون</span>`},
     {key:"bal",label:"الرصيد المستحق",num:1,render:r=>html`<span class=${"strong "+(r.bal<-0.01?"neg":"")}>${fm(r.bal)}</span>`},
+    {key:"late",label:"متأخر +30 يوم",num:1,get:r=>r2(r.age.late),render:r=>r.age.late>0.01?html`<span class="neg strong">${fm(r.age.late)}</span>`:"—"},
+    {key:"old",label:"أقدم دين",num:1,get:r=>r.age.old,render:r=>r.bal>0.01?html`<span class=${r.age.old>60?"neg strong":""}>${r.age.old>90?"+90":fi(r.age.old)} يوم</span>`:"—"},
+    {key:"wa",label:"",sort:false,get:()=>"",render:r=>r.bal>0.01&&waPhone(r.phone)?html`<button class="btn ghost sm" aria-label=${"تذكير واتساب "+r.name} onClick=${ev=>{ev.stopPropagation();try{window.open("https://wa.me/"+waPhone(r.phone)+"?text="+encodeURIComponent(dunText(r,r.bal)),"_blank","noopener")}catch(x){}}}>تذكير</button>`:null},
     ...(can?[{key:"ed",label:"",sort:false,get:()=>"",render:r=>html`<button class="btn ghost sm" aria-label=${"تعديل "+r.name} onClick=${ev=>{ev.stopPropagation();setSheet({edit:r})}}>تعديل</button>`}]:[])];
   return html`<${React.Fragment}>
     <${PH} title="العملاء والحسابات" desc="أرصدة العملاء بالجنيه: الفواتير ناقص المدفوع والتحصيلات">${can&&html`<button class="btn" onClick=${()=>setSheet("cust")}><${I} n="plus"/>عميل جديد</button><button class="btn p" onClick=${()=>setSheet("pay")}><${I} n="wallet"/>تسجيل تحصيل</button>`}</${PH}>
@@ -5655,6 +5669,7 @@ function CustomersPage({L,customers,can,toast,role,intent}){
       <${Kpi} icon="wallet" label="إجمالي المستحقات" value=${fm(total)} unit="ج.م"/>
       <${Kpi} icon="check" label="تحصيلات اليوم" value=${fm(todayColl)} unit="ج.م"/>
     </div>
+    <div id="c-ages"><${Calc} items=${[["ديون أقل من 30 يوم",fm(rows.reduce((a,r)=>a+r.age.b[0],0))+" ج.م"],["30 – 60 يوم",fm(rows.reduce((a,r)=>a+r.age.b[1],0))+" ج.م"],["60 – 90 يوم",fm(rows.reduce((a,r)=>a+r.age.b[2],0))+" ج.م",rows.some(r=>r.age.b[2]>0.01)?"neg":""],["أكتر من 90 يوم",fm(rows.reduce((a,r)=>a+r.age.b[3],0))+" ج.م",rows.some(r=>r.age.b[3]>0.01)?"neg":""]]}/></div>
     <${Card} title="الأرصدة" sub="اضغط على العميل لكشف الحساب"><${DataTable} cols=${cols} rows=${rows} sort=${["bal","desc"]} onRow=${setStmt} searchPh="اسم العميل أو الهاتف" foot=${rows.length?{bal:fm(rows.reduce((a,r)=>a+r.bal,0))}:null} empty=${html`<${Empty} icon="users" t="لا يوجد عملاء بعد" s=${can?"اضغط «عميل جديد».":""}/>`}/></${Card}>
     ${sheet==="cust"&&html`<${CustSheet} toast=${toast} onClose=${()=>setSheet(null)}/>`}
     ${sheet&&sheet.edit&&html`<${CustSheet} edit=${sheet.edit} toast=${toast} onClose=${()=>setSheet(null)}/>`}
@@ -5746,7 +5761,7 @@ function SettingsPage({catalog,workers,prices,names,toast,perm,isOwner,config,ph
     ${tab==="log"&&html`<${ChangeLog} clog=${clog} names=${names}/>`}
     ${tab==="catalog"&&html`<${CatalogEdit} catalog=${catalog} can=${mgr} toast=${toast}/>`}
     ${tab==="prices"&&html`<${PricesEdit} prices=${prices} phist=${phist} can=${mgr} toast=${toast}/>`}
-    ${tab==="ops"&&html`<${OpsEdit} config=${config} can=${mgr} toast=${toast}/>`}
+    ${tab==="ops"&&html`<${OpsEdit} config=${config} can=${mgr} toast=${toast} catalog=${catalog}/>`}
     ${tab==="backup"&&html`<${BackupEdit} isOwner=${isOwner} mgr=${mgr} toast=${toast}/>`}
     ${tab==="backup"&&isOwner&&html`<${WipeData} toast=${toast}/>`}
     ${tab==="users"&&isOwner&&html`<${UsersAdmin} names=${names} toast=${toast}/>`}
@@ -5810,14 +5825,15 @@ function PricesEdit({prices,phist,can,toast}){
     <${DataTable} cols=${[{key:"id",label:"اليوم",render:r=>html`<span class="num strong">${r.id}</span>`},{key:"g24",label:"عيار 24",num:1,get:r=>n(r.g24),render:r=>n(r.g24)?fm(n(r.g24)):"—"},{key:"g21",label:"عيار 21",num:1,get:r=>n(r.g21),render:r=>n(r.g21)?fm(n(r.g21)):"—"},{key:"g18",label:"عيار 18",num:1,get:r=>n(r.g18),render:r=>n(r.g18)?fm(n(r.g18)):"—"}]} rows=${hist} sort=${["id","desc"]} pageSize=${10} onRow=${can?r=>pick(r.id):null} empty=${html`<${Empty} icon="chart" t="لسه مفيش سجل" s="أول ما تحفظ الأسعار هيتسجل سعر اليوم."/>`}/>
   </${Card}></${React.Fragment}>`;
 }
-function OpsEdit({config,can,toast}){
+function OpsEdit({config,can,toast,catalog}){const [ll,setLl]=useState(false);
   const Sd=schedOf(config);const [f,setF]=useState({lim:String(config.khisyaLimit||0.5),tol:String(config.pieceTol!=null&&config.pieceTol!==""?config.pieceTol:2),start:Sd.start,end:Sd.end,grace:String(Sd.grace),off:Sd.off,absPen:String(Sd.absPen),latePen:String(Sd.latePen),lateFree:String(Sd.lateFree)});const [err,setErr]=useState("");
   const up=(k,v)=>setF(o=>({...o,[k]:v}));
   const save=async()=>{setErr("");if(n(f.lim)<=0)return setErr("حد الخسية لازم يكون أكبر من صفر.");if(n(f.tol)<=0)return setErr("فرق وزن القطعة المسموح لازم يكون أكبر من صفر.");if(!f.start||!f.end||minsOf(f.end)<=minsOf(f.start))return setErr("راجع مواعيد العمل.");
     if(await saveDoc("settings/config",{...config,khisyaLimit:n(f.lim),pieceTol:n(f.tol),workStart:f.start,workEnd:f.end,grace:n(f.grace),offDays:f.off,absPen:n(f.absPen),latePen:n(f.latePen),lateFree:n(f.lateFree)},setErr,"حدود التشغيل ومواعيد العمل — حد الخسية "+fg(n(f.lim))))toast("حُفظت الإعدادات")};
   return html`<${Card} title="حدود التشغيل ومواعيد العمل" sub="الخسية، مواعيد الحضور والانصراف، أيام الراحة، وقواعد الجزاءات التلقائية" body=${true}>
     <div class="fg">
-      <${F} label="الحد المسموح للخسية اليومية (جم)"><${Num} id="ops-lim" value=${f.lim} set=${v=>up("lim",v)} ro=${!can}/></${F}>
+      <${F} label="الحد المسموح للخسية اليومية (جم)" hint=${can?html`<button type="button" id="ops-ll" class="lnk" onClick=${()=>setLl(true)}>حدود خاصة لكل شغلانة وكل صنف${config.lossLims&&(config.lossLims.refine||config.lossLims.strip||config.lossLims.mfg||Object.keys(config.lossLims.items||{}).length)?" (متحددة)":""}</button>`:null}><${Num} id="ops-lim" value=${f.lim} set=${v=>up("lim",v)} ro=${!can}/></${F}>
+      ${ll&&html`<${LossLimits} config=${config} catalog=${catalog||{}} toast=${toast} onClose=${()=>setLl(false)}/>`}
       <${F} label="فرق وزن القطعة المسموح (%)" hint="عند الاستلام: لو متوسط وزن القطعة بعيد عن وزن الصنف بأكثر من كده، يظهر تحذير ويتطلب سبب"><${Num} id="ops-tol" ph="2" value=${f.tol} set=${v=>up("tol",v)} ro=${!can}/></${F}>
       <${F} label="سماح التأخير (دقيقة)"><${Num} id="ops-grace" ph="15" value=${f.grace} set=${v=>up("grace",v)} ro=${!can}/></${F}>
       <${F} label="بداية العمل"><input id="ops-start" type="time" class="in nm" disabled=${!can} value=${f.start} onChange=${e=>up("start",e.target.value)}/></${F}>
@@ -5843,7 +5859,9 @@ function parseScan(text,L){const t=String(text||"").trim();if(!t)return null;
   return {type:"unknown",text:t.slice(0,80),why:"الكود ده مش ملصق ولا سبيكة مسجلة."}}
 function ScanSheet({L,catalog,go,can,onClose}){
   const vid=useRef();const [on,setOn]=useState(true);const [st,setSt]=useState({res:null,codes:[]});const [camErr,setCamErr]=useState("");const [txt,setTxt]=useState("");
-  const take=text=>{const r=parseScan(text,L);if(!r)return;
+  const take=text=>{const mj=/^GEJ:([A-Za-z0-9_-]+)$/.exec(String(text||"").trim());
+    if(mj){const s=L.all.find(x=>x._map==="sessions"&&x.id===mj[1]&&!x.void);if(s){onClose();go(s.job==="refine"?"refine":s.job==="strip"?"strips":"casting",s.end?{}:{close:s.id});return}}
+    const r=parseScan(text,L);if(!r)return;
     setSt(p=>{if(r.type!=="label")return {res:r,codes:[]};const same=p.res&&p.res.type==="label"&&p.res.b.id===r.b.id;const base=same?p.codes:[];return {res:r,codes:base.includes(r.code)?base:[...base,r.code],dup:base.includes(r.code)}});setOn(false)};
   const takeRef=useRef(take);takeRef.current=take;
   useEffect(()=>{if(!on)return;let stop=false,stream=null,tm=0,det=null;const cv=document.createElement("canvas");setCamErr("");
@@ -6213,8 +6231,17 @@ function MonthlyReport({L,catalog,prices,months,perm,toast,phist}){
   const st=last12[11].s,prev=last12[10].s;
   const [lbl,setLbl]=useState("");const [amt,setAmt]=useState("");const [err,setErr]=useState("");
   const exps=(months[ym]||{}).expenses||[];
-  const saveExp=async list=>{setErr("");try{await S.db.doc("months/"+ym).set({expenses:list,updatedAt:new Date().toISOString(),by:S.uid});logChange("مصروفات "+ym,fi(list.length)+" بند — "+fm(list.reduce((a,x)=>a+n(x.amount),0))+" ج.م");return true}catch(e){setErr(errText(e));return false}};
-  const g24=n(prices.g24);
+  const saveExp=async list=>{setErr("");try{await S.db.doc("months/"+ym).set({...(months[ym]&&months[ym].snap?{snap:months[ym].snap}:{}),expenses:list,updatedAt:new Date().toISOString(),by:S.uid});logChange("مصروفات "+ym,fi(list.length)+" بند — "+fm(list.reduce((a,x)=>a+n(x.amount),0))+" ج.م");return true}catch(e){setErr(errText(e));return false}};
+  const g24=n(prices.g24);const snap=(months[ym]||{}).snap;const mEnd=ym+"-"+pad(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate());
+  const SNAP=[["pcs","القطع",fi],["pw","وزن الإنتاج (جم)",fg],["kh","الخسية (جم)",fg],["sales","المبيعات",fm],["labor","المصنعية",fm],["coll","التحصيل",fm],["fees","رسوم الدمغة",fm],["khCost","تكلفة الخسية",fm],["exp","مصروفات",fm],["profit","الربح التقديري",fm]];
+  /* closing a month freezes its figures and the gold balances at its last day, and closes its days */
+  const closeMonth=async()=>{setErr("");if(mEnd>=today())return setErr("الشهر لسه ما خلصش. اقفله بعد آخر يوم فيه.");
+    try{const B=buildLedger(S.days||{},catalog,mEnd);const bal={vaultW:r3(B.P.vault.w),vaultF:r3(B.P.vault.f),shopW:r3(B.P.shop.w),stripsW:r3(B.P.strips.w),wipW:r3(n(B.W.refine&&B.W.refine.w)+n(B.W.strip&&B.W.strip.w)+n(B.W.mfg&&B.W.mfg.w)),debts:r2(Object.values(B.custBal||{}).reduce((a,v)=>a+(v>0?v:0),0))};
+      LOC_ORDER.filter(l=>l!=="sold").forEach(l=>{bal["c_"+l]=Object.values(B.stock[l]||{}).reduce((a,x)=>a+n(x.c),0)});
+      const st0={};SNAP.forEach(([k])=>{st0[k]=r2(st[k])});
+      await S.db.doc("months/"+ym).set({...(months[ym]||{}),snap:{ts:new Date().toISOString(),by:S.uid||null,st:st0,bal}});
+      const cfg=await S.db.doc("settings/config").get();const ct=(cfg.exists&&cfg.data().closedTo)||"";if(mEnd>ct)await S.db.doc("settings/config").update({closedTo:mEnd});
+      logChange("قفل الشهر",monthName(ym)+" — الربح التقديري "+fm(st.profit)+" ج.م");toast("اتقفل "+monthName(ym))}catch(e){setErr(errText(e))}};
   const exportCsv=async()=>{const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';const rows=[["الشهر","القطع","وزن الإنتاج","الخسية (جم)","تكلفة الخسية","رسوم الدمغة","المبيعات","إيراد المصنعية","مصروفات أخرى","الربح التقديري"]];
     last12.forEach(({m,s})=>rows.push([m,s.pcs,r2(s.pw),r2(s.kh),r2(s.khCost),r2(s.fees),r2(s.sales),r2(s.labor),r2(s.exp),r2(s.profit)]));
     try{const d=await platform.use("downloads");await d.save({filename:"gold-era-monthly-"+ym+".csv",data:"﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")})}catch(e){if(e&&e.code!=="declined")toast("تعذر التصدير.")}};
@@ -6223,6 +6250,11 @@ function MonthlyReport({L,catalog,prices,months,perm,toast,phist}){
   return html`<${React.Fragment}>
     <div class="ph__a" style=${{justifyContent:"space-between"}}><div class="ph__a"><button class="btn sm" onClick=${()=>setYm(addMonths(ym,-1))}>الشهر السابق</button><input id="m-ym" type="month" class="in" style=${{width:"auto",height:"30px"}} value=${ym} onChange=${e=>e.target.value&&setYm(e.target.value)} aria-label="الشهر"/><button class="btn sm" disabled=${ym>=ymOf(today())} onClick=${()=>setYm(addMonths(ym,1))}>الشهر التالي</button></div><button class="btn sm" onClick=${exportCsv}><${I} n="dl"/>تصدير آخر 12 شهراً</button></div>
     ${!g24&&html`<div class="note warn"><${I} n="alert"/><span>حدد سعر جرام عيار 24 في الإعدادات لحساب تكلفة الخسية والربح.</span></div>`}
+    ${snap?html`<${Card} title=${"الشهر مقفول — "+monthName(ym)} sub=${"اتقفل يوم "+String(snap.ts).slice(0,10)+" · الأرقام وقت القفل ثابتة، والعمود التاني هو الحساب دلوقتي"}>
+        <div class="tw" id="m-snap"><table class="t"><thead><tr><th>البند</th><th class="n">وقت القفل</th><th class="n">دلوقتي</th><th class="n">الفرق</th></tr></thead><tbody>${SNAP.map(([k,l,f])=>{const a=n(snap.st[k]),b=r2(st[k]),df=r2(b-a);return html`<tr key=${k}><td>${l}</td><td class="n strong">${f(a)}</td><td class="n">${f(b)}</td><td class=${"n "+(Math.abs(df)>0.005?"neg strong":"")}>${Math.abs(df)>0.005?(df>0?"+":"")+f(df):"—"}</td></tr>`})}</tbody></table></div>
+        <${Calc} items=${[["خام الخزنة آخر الشهر",fg(snap.bal.vaultW)+" جم"],["بالتحييف",fg(snap.bal.vaultF)+" جم"],["وارد محل",fg(snap.bal.shopW)+" جم"],["شرايط",fg(snap.bal.stripsW)+" جم"],["مع العمال",fg(snap.bal.wipW)+" جم"],["ديون العملاء",fm(snap.bal.debts)+" ج.م"],...LOC_ORDER.filter(l=>l!=="sold").map(l=>[LOC[l],fi(n(snap.bal["c_"+l]))+" قطعة"])]}/>
+        ${SNAP.some(([k])=>Math.abs(r2(st[k])-n(snap.st[k]))>0.005)&&html`<div class="note warn"><${I} n="alert"/><span>فيه أرقام اتغيرت بعد القفل — يعني حد سجّل أو لغى قيد على الشهر ده بعد ما اتقفل. راجع «سجل التعديلات».</span></div>`}</${Card}>`
+      :mgr&&mEnd<today()&&html`<div class="note" id="m-close"><${I} n="info"/><span>${monthName(ym)} لسه مش مقفول. القفل بيثبّت أرقامه وأرصدة آخر يوم فيه، وبيقفل أيامه على التسجيل. <button type="button" id="m-close-btn" class="btn sm p" style=${{marginInlineStart:"8px"}} onClick=${closeMonth}>قفل الشهر</button>${err&&html` <span class="msg">${err}</span>`}</span></div>`}
     <div class="kpis six">
       <${Kpi} icon="box" label="الإنتاج" value=${fi(st.pcs)} unit="قطعة" delta=${deltaOf(st.pcs,prev.pcs)} good="up" sub=${fg(st.pw)+" جم · "+st.days+" يوم عمل"}/>
       <${Kpi} icon="flame" label="الخسية" value=${fg(st.kh)} unit="جم" delta=${deltaOf(st.kh,prev.kh)} good="down" sub=${st.rec?(st.kh/st.rec*1000).toFixed(2)+" ‰ من المتسلمة":""}/>
@@ -6733,7 +6765,7 @@ function handoverHtml(r,by){const esc=s=>String(s??"").replace(/[&<>"]/g,ch=>({"
   @page{size:A5;margin:12mm}body{font-family:Tahoma,Arial,sans-serif;color:#111;font-size:13px;margin:0}h1{font-size:18px;margin:0 0 2px}.h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}
   .h small{color:#555}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:8px 10px;text-align:right}th{width:34%;background:#f3f1ea;font-weight:600}.big td{font-size:18px;font-weight:700}
   .sg{display:flex;gap:24px;margin-top:38px}.sg div{flex:1;border-top:1px solid #111;padding-top:6px;text-align:center}.sg small{display:block;color:#555;margin-top:2px}.f{margin-top:18px;color:#666;font-size:11px}</style></head><body>
-  <div class="h"><div><h1>GOLD ERA</h1><small>إيصال ${esc(HAND_KIND[r.kind][0])}</small></div><div><b>${esc(dkey(d))}</b> · ${esc(pad(d.getHours())+":"+pad(d.getMinutes()))}</div></div>
+  <div class="h"><div><h1>GOLD ERA</h1><small>إيصال ${esc(HAND_KIND[r.kind][0])}</small></div>${r.e&&r.e._map==="sessions"&&!r.e.end?`<div style="text-align:center;font-size:10px;color:#555">${qrSvg("GEJ:"+r.e.id,2)}<div>امسحه عند الاستلام</div></div>`:""}<div><b>${esc(dkey(d))}</b> · ${esc(pad(d.getHours())+":"+pad(d.getMinutes()))}</div></div>
   <table>${row("المسلِّم",esc(r.from))}${row("المستلم",esc(r.to))}${row("البيان",esc(r.what))}${r.order?row("أمر التصنيع","#"+esc(r.order)):""}
   <tr class="big"><th>الوزن</th><td>${fg(r.w)} جم${r.k?" — عيار "+esc(fk(r.k)):""}</td></tr>${r.pcs?row("عدد القطع",fi(r.pcs)):""}${r.ret?row("مرتجع (كسر)",fg(r.ret)+" جم"):""}${r.left?row("فضل مع العامل",fg(r.left)+" جم"):""}${r.loss!=null&&r.loss!==undefined?row("الخسية",fg(r.loss)+" جم"):""}${r.e&&r.e.note?row("ملاحظة",esc(r.e.note)):""}</table>
   <div class="sg"><div>توقيع المسلِّم<small>${esc(r.from)}</small></div><div>توقيع المستلم<small>${esc(r.to)}</small></div></div>
@@ -7064,9 +7096,56 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
   </${React.Fragment}>`;
 }
 
+/* ---------- loss limits per job and per item · duplicate guard · correcting a received job · linking a job to an order · debt ages ---------- */
+/* the allowed loss in grams: the item's own limit, else the job's, else the general one */
+const lossLimit=(config,job,item)=>{const c=config||{},X=c.lossLims||{};const pi=item&&X.items?n(X.items[item]):0;if(pi>0)return pi;const pj=job?n(X[job]):0;if(pj>0)return pj;return n(c.khisyaLimit)||0.5};
+function LossLimits({config,catalog,toast,onClose}){const cur=(config&&config.lossLims)||{};const gen=n(config&&config.khisyaLimit)||0.5;const JL=[["refine","الحل"],["strip","الشرايط"],["mfg","التصنيع"]];
+  const [f,setF]=useState(()=>({refine:cur.refine?String(cur.refine):"",strip:cur.strip?String(cur.strip):"",mfg:cur.mfg?String(cur.mfg):"",items:Object.fromEntries(Object.entries(cur.items||{}).filter(([k,v])=>n(v)>0&&catalog[k]).map(([k,v])=>[k,String(v)]))}));const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const save=async()=>{setErr("");const out={items:{}};for(const [k,l] of JL){if(f[k]!==""&&n(f[k])<=0)return setErr("حد "+l+" لازم يكون أكبر من صفر، أو سيبه فاضي.");if(n(f[k])>0)out[k]=r3(n(f[k]))}
+    for(const [k,v] of Object.entries(f.items)){if(v===""||v==null)continue;if(n(v)<=0)return setErr("حد «"+catalog[k].name+"» لازم يكون أكبر من صفر، أو سيبه فاضي.");out.items[k]=r3(n(v))}
+    setBusy(true);try{await S.db.doc("settings/config").set({...config,lossLims:out});logChange("حدود الخسية الخاصة",JL.filter(([k])=>out[k]).map(([k,l])=>l+": "+fg3(out[k])).concat(Object.keys(out.items).map(k=>catalog[k].name+": "+fg3(out.items[k]))).join("، ")||"اتلغت كلها");toast("اتحفظت حدود الخسية");onClose()}catch(e){setErr(errText(e))}setBusy(false)};
+  return html`<${Sheet} title="حدود الخسية الخاصة" sub=${"الحد العام "+fg(gen)+" جم — أي خانة فاضية بتاخد الحد اللي فوقها"} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="ll-save" class="btn p" disabled=${busy} onClick=${save}>حفظ</button>`}>
+    <div class="note"><${I} n="info"/><span>الترتيب: حد الصنف، ولو فاضي حد الشغلانة، ولو فاضي الحد العام. لو الخسية عدّت الحد، الاستلام بيطلب سبب مكتوب.</span></div>
+    <div class="sect">لكل شغلانة (جم للوزنة)</div><div class="fg">${JL.map(([k,l])=>html`<${F} key=${k} label=${l}><${Num} id=${"ll-"+k} ph=${fg(gen)} value=${f[k]} set=${v=>{setErr("");setF(o=>({...o,[k]:v}))}}/></${F}>`)}</div>
+    <div class="sect">لكل صنف في التصنيع (جم للوزنة)</div><div class="fg">${Object.entries(catalog).map(([k,it])=>html`<${F} key=${k} label=${it.name}><${Num} id=${"ll-i-"+k} ph=${fg(n(f.mfg)>0?n(f.mfg):gen)} value=${f.items[k]||""} set=${v=>{setErr("");setF(o=>({...o,items:{...o.items,[k]:v}}))}}/></${F}>`)}</div>
+  </${Sheet}>`}
+/* the same entry twice within ten minutes is stopped once; pressing save again confirms it */
+const DUP_SIG={sessions:b=>GOLD_JOBS.includes(b.job)&&n(b.inW)>0&&!b.contOf?["s",b.job,b.worker,r3(n(b.inW)),b.item||""].join("|"):null,sales:b=>["v",b.customer,r2(n(b.total))].join("|"),payments:b=>["p",b.customer,r2(n(b.amount))].join("|"),returns:b=>["r",b.customer,r2(n(b.total))].join("|"),bars:b=>["b",b.serial||"",r3(n(b.weight)),n(b.karat)].join("|")};
+function dupCheck(map,body){const fn=DUP_SIG[map];if(!fn||S.dupOff||window.__GE_NO_DUP)return false;const sig=fn(body);if(!sig)return false;const now=Date.now();
+  if(S.dupOk&&S.dupOk.sig===sig&&now-S.dupOk.t<120000){S.dupOk=null;return true}
+  const hit=((S.L&&S.L.all)||[]).some(e=>{if(e.void||e._virtual||e._map!==map||!e.ts)return false;const a=now-new Date(e.ts).getTime();return a>=0&&a<600000&&fn(e)===sig});
+  if(hit){S.dupOk={sig,t:now};throw {code:"dup"}}return false}
+/* a received job that was entered wrong goes back to the worker's hands and is received again; what it said before is kept on it */
+const FIX_KEYS=["end","cutW","cutWFull","castW","castLoss","cutLoss","finLoss","remCalc","retW","loss","lines","pcs","weight","workH","lossReason","added","closedBy"];
+function fixBlock(e,L){if(!e||e._map!=="sessions"||e.job!=="mfg"||!e.end||e.void)return "التصحيح للوزنات المستلمة في التصنيع فقط.";if(e.partial)return "دي دفعة من وزنة لسه مكملة. صحّح الاستلام النهائي.";
+  if(dayShut(endDay(e)))return "يوم الاستلام ("+endDay(e)+") مقفول. المالك يفتحه الأول من «دفاتر المحاسب».";
+  for(const l of (e.lines||[])){const s=(L.stock.vault&&L.stock.vault[l.item])||{c:0};if(s.c<n(l.count)-0.0001)return "قطع الوزنة دي اتحركت من الخزنة ("+fi(s.c)+" بس موجودين من "+fi(n(l.count))+"). رجّعها للخزنة الأول وبعدين صحّح."}return ""}
+function FixJobSheet({e,L,catalog,toast,onClose}){const [why,setWhy]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const block=fixBlock(e,L);
+  const save=async()=>{setErr("");if(block)return setErr(block);if(why.trim().length<3)return setErr("اكتب سبب التصحيح.");setBusy(true);
+    try{const before={};FIX_KEYS.forEach(k=>{if(e[k]!=null)before[k]=e[k]});before.loss=lossW(e);const clr={};FIX_KEYS.forEach(k=>{clr[k]=null});
+      await commit([patchOp(e,{...clr,fixes:[...(e.fixes||[]),{ts:new Date().toISOString(),by:S.uid||null,reason:why.trim(),before}]})]);toast("الوزنة رجعت «مع العامل» — استلمها تاني بالأرقام الصح");onClose(true)}catch(x){setErr(errText(x))}setBusy(false)};
+  return html`<${Sheet} title="تصحيح وزنة مستلمة" sub=${(e.wname||"")+" · "+endDay(e)} onClose=${()=>onClose(false)} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${()=>onClose(false)}>إلغاء</button><button id="fx-save" class="btn p" disabled=${busy||!!block} onClick=${save}>رجّعها للاستلام</button>`}>
+    ${block?html`<div class="note warn"><${I} n="alert"/><span>${block}</span></div>`:html`<div class="note"><${I} n="info"/><span>الوزنة هترجع تظهر في «شغل جاري» كأنها لسه مع العامل، وتستلمها تاني بالأرقام الصح. الأرقام القديمة والسبب بيتسجلوا في «سجل التعديلات».</span></div>`}
+    <${Calc} items=${[["استلم",fg3(n(e.inW))+" جم"],["وزنة التقطيع",fg3(n(e.cutW))+" جم"],["القطع",fi(n(e.pcs))],["وزن الشغل",fg3(n(e.weight))+" جم"],["الكسر",fg3(n(e.retW))+" جم"],["الخسية",fg3(lossW(e))+" جم"]]}/>
+    <${F} full label="سبب التصحيح"><input id="fx-why" class="in" placeholder="مثال: العدد اتكتب 282 والصح 228" value=${why} onInput=${ev=>{setErr("");setWhy(ev.target.value)}}/></${F}>
+  </${Sheet}>`}
+function LinkOrderSheet({e,L,catalog,orders,toast,onClose}){const [o,setO]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const save=async()=>{setErr("");const ord=orders&&orders[o];if(!ord)return setErr("اختر أمر التصنيع.");if(e.item&&!(ord.lines||[]).some(l=>l.item===e.item))return setErr("الأمر ده مفيهوش «"+((catalog[e.item]||{}).name||"الصنف")+"».");
+    setBusy(true);try{await commit([patchOp(e,{order:o,orderNo:ord.no,noOrder:null,relink:{ts:new Date().toISOString(),by:S.uid||null}})]);toast("الوزنة اتربطت بأمر #"+ord.no);onClose()}catch(x){setErr(errText(x))}setBusy(false)};
+  return html`<${Sheet} title="ربط الوزنة بأمر تصنيع" sub=${(e.wname||"")+" · "+fg(n(e.inW))+" جم"} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="lk-save" class="btn p" disabled=${busy} onClick=${save}>ربط</button>`}>
+    <${F} full label="أمر التصنيع" hint="القطع اللي هتطلع من الوزنة دي هتتحسب على الأمر ده"><${OrderSel} id="lk-order" orders=${orders} value=${o} set=${v=>{setErr("");setO(v)}}/></${F}>
+  </${Sheet}>`}
+/* how old a customer's balance is: the balance is taken to be his most recent unpaid invoices (payments settle the oldest first) */
+function debtAges(L,k,bal){const b=[0,0,0,0];let old=0;if(!(bal>0.01))return {b,old,late:0};let rem=bal;const t=today();
+  const put=(a,d)=>{const days=Math.max(0,Math.round((new Date(t)-new Date(d))/864e5));b[days<=30?0:days<=60?1:days<=90?2:3]+=a;if(days>old)old=days};
+  const ch=L.live.filter(e=>e._map==="sales"&&e.customer===k&&n(e.total)-n(e.paid)>0.005).sort((x,y)=>String(y._date).localeCompare(String(x._date)));
+  for(const e of ch){if(rem<=0.005)break;const a=Math.min(rem,n(e.total)-n(e.paid));put(a,e._date);rem-=a}
+  if(rem>0.005){b[3]+=rem;if(old<91)old=91}return {b,old,late:b[1]+b[2]+b[3]}}
+const dunText=(c,bal)=>"السادة / "+c.name+"\nتحية طيبة، رصيدكم المستحق لدى GOLD ERA حتى "+today()+" هو "+fm(bal)+" ج.م.\nبرجاء التكرم بالسداد، وشكراً لتعاملكم.";
+
 /* ---------- the accountant's books: day closing · workers' gold custody · item card · scrap account · audit trail ----------
    Everything here is read from the ledger. The only things it writes are settings: the closed-through date and the scrap memo. */
-const BOOK_TABS=[["day","قفل اليوم"],["worker","عهدة العمال"],["item","كارت الصنف"],["scrap","رصيد الكسر"],["audit","سجل التعديلات"]];
+const BOOK_TABS=[["day","قفل اليوم"],["plan","خطة الدهب"],["worker","عهدة العمال"],["item","كارت الصنف"],["profit","ربح الصنف"],["hm","كشف الدمغة"],["scrap","رصيد الكسر"],["audit","سجل التعديلات"]];
 /* a closed day takes no new entries and no cancellations, except from the owner; receiving back a job that was handed over on it stays allowed */
 const dayShut=k=>!!S.closedTo&&String(k)<=S.closedTo&&!S.isOwner;
 function workerGold(L,catalog,wid,from,to){const rows=[];let hold=0;
@@ -7092,7 +7171,7 @@ function scrapBook(L,config){const ins=[];for(const e of L.all){if(e.void||e._ma
     ins.push({id:e.id,d:dkey(new Date(e.end)),ts:e.end,what:"كسر رجع من "+(e.wname||"عامل")+" — "+JOBS[e.job].label+(e.orderNo?" · أمر #"+e.orderNo:""),inW:n(e.retW),outW:0})}
   const outs=Object.values((config&&config.scrapOut)||{}).filter(x=>x&&x.id).map(x=>({id:x.id,d:x.d,ts:x.ts,what:"خرج من الكسر"+(x.note?" — "+x.note:""),inW:0,outW:n(x.w),by:x.by}));
   const tin=ins.reduce((a,r)=>a+r.inW,0),tout=outs.reduce((a,r)=>a+r.outW,0);return {rows:[...ins,...outs],tin,tout,bal:tin-tout}}
-function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,go,perm,intent}){
+function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,go,perm,intent,prices,phist}){
   const [tab,setTab]=useState("day");const [wid,setWid]=useState("");const [rg,setRg]=useState("month");const [item,setItem]=useState(null);
   const [sw,setSw]=useState("");const [sn,setSn]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [cd,setCd]=useState("today");
   useEffect(()=>{if(!intent)return;if(intent.worker){setTab("worker");setWid(intent.worker)}else if(intent.item){setTab("item");setItem(intent.item)}else if(intent.tab)setTab(intent.tab)},[intent]);
@@ -7117,11 +7196,35 @@ function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,g
   /* ---- audit ---- */
   const audit=useMemo(()=>{const R=[];const ds=e=>{try{return describe(e,catalog,customers)}catch(x){return e._map}};
     for(const e of L.all){if(e._virtual)continue;
+      (e.fixes||[]).forEach((x,i)=>{const b=x.before||{};const sm=o=>"وزنة التقطيع "+fg3(n(o.cutW))+" · "+fi(n(o.pcs))+" قطعة · وزن "+fg3(n(o.weight))+" · كسر "+fg3(n(o.retW))+" · خسية "+fg3(n(o.loss));
+        R.push({id:e.id+"-f"+i,ts:x.ts,kind:"تصحيح وزنة",tone:"warn",what:ds(e),detail:"السبب: "+(x.reason||"—")+" · قبل: "+sm(b)+" · بعد: "+(e.end?sm({...e,loss:lossW(e)}):"لسه ما اتستلمتش تاني"),by:x.by})});
+      if(e.relink)R.push({id:e.id+"-l",ts:e.relink.ts,kind:"ربط وزنة بأمر",tone:"info",what:ds(e),detail:"اتربطت بأمر #"+(e.orderNo||""),by:e.relink.by});
+      if(e.dupOk&&!e.void)R.push({id:e.id+"-d",ts:e.ts,kind:"قيد مشابه اتأكد",tone:"info",what:ds(e),detail:"اتحفظ بعد تحذير التكرار",by:e.by});
       if(e.void)R.push({id:e.id+"-v",ts:e.voidAt||e.ts,kind:"إلغاء قيد",tone:"bad",what:ds(e),detail:(e.voidReason?"السبب: "+e.voidReason+" · ":"")+"قيد يوم "+e._date,by:e.voidBy||e.by});
       if(e.ts&&e._date&&dkey(new Date(e.ts))>e._date)R.push({id:e.id+"-b",ts:e.ts,kind:"قيد بتاريخ قديم",tone:"warn",what:ds(e),detail:"اتسجل يوم "+dkey(new Date(e.ts))+" على يوم "+e._date,by:e.by});
       if(e._map==="counts"&&!e.void)R.push({id:e.id+"-c",ts:e.ts,kind:e.owner?"تسوية المالك":"جرد وتسوية",tone:"info",what:ds(e),detail:e.note||"",by:e.by});
       if(e.overLimit&&!e.void)R.push({id:e.id+"-o",ts:e.ts,kind:"تجاوز حد مديونية",tone:"warn",what:ds(e),detail:"اتوافق على تجاوز حد العميل",by:e.by})}
     Object.values(clog||{}).filter(x=>x&&x.id).forEach(x=>R.push({id:"s"+x.id,ts:x.ts,kind:"إعدادات",tone:"plain",what:x.what,detail:x.detail||"",by:x.by}));return R},[L,clog,catalog,customers]);
+  /* ---- gold plan: what the open orders still need against the raw gold on hand ---- */
+  const plan=useMemo(()=>{const rows=items.filter(x=>x.need>0).map(x=>{const net=Math.max(0,x.need-x.wip);const w=net*x.w;return {id:x.id,name:x.name,karat:x.karat,need:x.need,wip:x.wip,net,w,f:w*x.karat/FINE}});
+    const byK={};rows.forEach(r=>{const k=byK[r.karat]||(byK[r.karat]={id:String(r.karat),karat:r.karat,pcs:0,w:0,f:0});k.pcs+=r.net;k.w+=r.w;k.f+=r.f});
+    const needF=rows.reduce((a,r)=>a+r.f,0),haveF=n(L.P.vault.f)+n(L.P.strips.f),soonF=n(L.P.shop.f)+n(L.W.refine&&L.W.refine.f);
+    return {rows,byK:Object.values(byK),needF,haveF,soonF,short:needF-haveF}},[items,L]);
+  /* ---- profit per item: labour billed − hallmark fees − the cost of the loss made while producing it ---- */
+  const prof=useMemo(()=>{const R={};const g=id=>R[id]||(R[id]={id,sold:0,sw:0,labor:0,fees:0,lw:0,lc:0});const inR=d=>d>=from&&d<=to;
+    for(const e of L.live){if(e._map==="sales"||e._map==="returns"){if(!inR(e._date))continue;const sg=e._map==="sales"?1:-1;(e.lines||[]).forEach(l=>{if(!l.item)return;const r=g(l.item);r.sold+=sg*n(l.count);r.sw+=sg*n(l.weight);r.labor+=sg*n(l.laborT)})}
+      else if(e._map==="moves"){if(n(e.fee)&&e.item&&inR(e._date))g(e.item).fees+=n(e.fee)}
+      else if(e._map==="sessions"&&e.job==="mfg"&&e.end&&!e.partial&&!e._virtual){const d=endDay(e);if(!inR(d))continue;const lw=lossW(e);if(Math.abs(lw)<0.0005)continue;const c=lw*n(e.inK||FINE)/FINE*priceAt(phist,prices||{},d,"g24");
+        const ls=(e.lines||[]).filter(l=>l.item);const tot=ls.reduce((a,l)=>a+n(l.scale),0);if(ls.length&&tot>0)ls.forEach(l=>{const r=g(l.item),sh=n(l.scale)/tot;r.lw+=lw*sh;r.lc+=c*sh});else if(e.item){const r=g(e.item);r.lw+=lw;r.lc+=c}}}
+    return Object.values(R).filter(r=>catalog[r.id]).map(r=>({...r,name:catalog[r.id].name,profit:r.labor-r.fees-r.lc,per:r.sold>0?(r.labor-r.fees-r.lc)/r.sold:0}))},[L,catalog,from,to,prices,phist]);
+  /* ---- hallmark: every batch sent, what came back of it (oldest first), weight difference, fee, days out ---- */
+  const hm=useMemo(()=>{const snd=[],ret={};for(const e of L.live){if(e._map!=="moves")continue;if(e.to==="hallmark")snd.push({id:e.id,e,d:e._date,ts:e.ts,item:e.item,name:(catalog[e.item]||{}).name||"صنف",order:e.orderNo||"",c:n(e.count),w:n(e.weight),fee:n(e.fee),back:0,backW:0,last:""});
+      else if(e.from==="hallmark")(ret[e.item]||(ret[e.item]=[])).push({c:n(e.count),w:n(e.weight),d:e._date,ts:e.ts})}
+    snd.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));Object.values(ret).forEach(q=>q.sort((a,b)=>String(a.ts).localeCompare(String(b.ts))));
+    for(const s of snd){const q=ret[s.item]||[];while(s.back<s.c-0.0001&&q.length){const r=q[0];const take=Math.min(r.c,s.c-s.back);const pw=r.c>0?r.w/r.c:0;s.back+=take;s.backW+=pw*take;r.c-=take;r.w-=pw*take;s.last=r.d;if(r.c<=0.0001)q.shift()}
+      s.out=Math.max(0,s.c-s.back);const end=s.out>0.0001?t:(s.last||s.d);s.days=Math.max(0,Math.round((new Date(end)-new Date(s.d))/864e5));s.dw=s.back>0?s.backW-(s.c>0?s.w/s.c*s.back:0):0}
+    const tt=snd.reduce((a,s)=>({c:a.c+s.c,w:a.w+s.w,back:a.back+s.back,out:a.out+s.out,fee:a.fee+s.fee,dw:a.dw+s.dw}),{c:0,w:0,back:0,out:0,fee:0,dw:0});
+    return {rows:snd,t:tt,oldest:snd.filter(s=>s.out>0.0001).reduce((a,s)=>Math.max(a,s.days),0)}},[L,catalog,t]);
   /* ---- day ---- */
   const d=cd==="today"?t:addDays(t,-1);const shut=config&&config.closedTo||"";
   const day=useMemo(()=>{const cnt={};let nE=0;for(const e of L.all){if(e._virtual||e.void||e._date!==d)continue;cnt[e._map]=(cnt[e._map]||0)+1;nE++}
@@ -7135,12 +7238,15 @@ function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,g
     [day.temp.length?"warn":"ok","فواتير برقم مؤقت",day.temp.length?fi(day.temp.length)+" فاتورة — ثبّت أرقامها من المبيعات":"مفيش"],
     [day.old.length?"warn":"ok","وزنات مع العمال من أيام قبل كده",day.old.length?fi(day.old.length)+" وزنة — "+fg(day.old.reduce((a,e)=>a+n(e.inW),0))+" جم":"مفيش"],
     ["info","وزنات لسه مع العمال دلوقتي",day.open.length?fi(day.open.length)+" وزنة — "+fg(day.open.reduce((a,e)=>a+n(e.inW),0))+" جم (هتتستلم عادي بعد القفل)":"مفيش"]];
-  const setShut=async(v,msg)=>{setErr("");setBusy(true);try{await S.db.doc("settings/config").update({closedTo:v});logChange(v?"قفل اليوم":"فتح الأيام المقفولة",v?"مقفول لحد "+v:"اتلغى القفل");toast(msg)}catch(e){setErr(errText(e))}setBusy(false)};
-  const closeDay=()=>{if(day.failed)return setErr("فيه قيود اترفضت وما اتحفظتش. عيد تسجيلها الأول من التنبيه اللي فوق الصفحة.");if(shut&&d<=shut)return setErr("يوم "+d+" مقفول فعلاً.");setShut(d,"اتقفل يوم "+d)};
+  const setShut=async(v,msg)=>{setErr("");setBusy(true);let ok=false;try{await S.db.doc("settings/config").update({closedTo:v});logChange(v?"قفل اليوم":"فتح الأيام المقفولة",v?"مقفول لحد "+v:"اتلغى القفل");toast(msg);ok=true}catch(e){setErr(errText(e))}setBusy(false);return ok};
+  /* closing a day also drops a full backup file, named for the day */
+  const closeDay=async()=>{if(day.failed)return setErr("فيه قيود اترفضت وما اتحفظتش. عيد تسجيلها الأول من التنبيه اللي فوق الصفحة.");if(shut&&d<=shut)return setErr("يوم "+d+" مقفول فعلاً.");
+    if(await setShut(d,"اتقفل يوم "+d)){try{await backupAll(true);toast("اتقفل يوم "+d+" ونزلت النسخة الاحتياطية")}catch(e){setErr("اليوم اتقفل، لكن النسخة الاحتياطية ما نزلتش: "+errText(e))}}};
   const MAPN={bars:"وارد سبائك",strips:"شرايط",casting:"سبك",moves:"حركات مراحل",sales:"فواتير",payments:"تحصيلات",returns:"مرتجعات",counts:"جرد",labels:"ملصقات",sessions:"وزنات وأوقات",evals:"تقييمات",attend:"حضور",pen:"جزاءات",lots:"كشوف وارد"};
   const who=id=>(id&&names&&names[id]&&(names[id].name||names[id].username))||"";
   return html`<${React.Fragment}>
-    <${PH} title="دفاتر المحاسب" desc="قفل اليوم، عهدة كل عامل، كارت كل صنف، رصيد الكسر، وسجل التعديلات"><${Seg} opts=${BOOK_TABS} value=${tab} set=${v=>{setErr("");setTab(v)}}/></${PH}>
+    <${PH} title="دفاتر المحاسب" desc="قفل اليوم، خطة الدهب، عهدة كل عامل، كارت وربح كل صنف، كشف الدمغة، رصيد الكسر، وسجل التعديلات"/>
+    <div class="bk-tabs"><${Seg} opts=${BOOK_TABS} value=${tab} set=${v=>{setErr("");setTab(v)}}/></div>
     ${tab==="day"&&html`<div class="bk">
       <div class=${"note "+(shut?"ok":"")}><${I} n=${shut?"check":"info"}/><span>${shut?html`الأيام لحد <b class="num">${shut}</b> مقفولة: مفيش قيد جديد ولا إلغاء عليها غير من المالك.`:"مفيش أيام مقفولة لسه. بعد القفل محدش يسجّل أو يلغي على اليوم غير المالك، واستلام الوزنات اللي مع العمال يفضل شغّال."}</span></div>
       <${Card} title=${"مراجعة يوم "+d} sub="راجع البنود دي قبل ما تقفل" actions=${html`<${Seg} opts=${[["today","النهارده"],["yest","امبارح"]]} value=${cd} set=${setCd}/>`}>
@@ -7149,6 +7255,17 @@ function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,g
         <div class="ph__a" style=${{padding:"12px 16px"}}><span class="msg" role="alert">${err}</span><button id="bk-close" class="btn p" disabled=${busy||(shut&&d<=shut)} onClick=${closeDay}><${I} n="check"/>${shut&&d<=shut?"اليوم مقفول":"قفل يوم "+d}</button>
           ${shut&&perm&&perm.owner&&html`<button id="bk-open" class="btn" disabled=${busy} onClick=${()=>setShut(addDays(shut,-1)<"2000-01-02"?"":addDays(shut,-1),"اتفتح يوم "+shut)}>فتح يوم ${shut}</button>`}</div>
       </${Card}></div>`}
+    ${tab==="plan"&&html`<div class="bk">
+      <div class=${"note "+(plan.short>0.005?"warn":"ok")} id="bk-plan"><${I} n=${plan.short>0.005?"alert":"check"}/><span>${!plan.rows.length?"مفيش طلبيات مفتوحة باقي فيها قطع.":plan.short>0.005?html`ناقصك <b class="num">${fg(plan.short)}</b> جم فاين عشان تخلّص الطلبيات المفتوحة — يعني <b class="num">${fg(plan.short/(875/FINE))}</b> جم عيار 21 أو <b class="num">${fg(plan.short/(999.9/FINE))}</b> جم عيار 24.`:html`الخام الموجود يكفّي الطلبيات المفتوحة، ويفضل <b class="num">${fg(-plan.short)}</b> جم فاين.`}${plan.soonF>0.005?html` فيه كمان <b class="num">${fg(plan.soonF)}</b> جم فاين في وارد المحل والحل لسه ما دخلش الخزنة.`:""}</span></div>
+      <${Calc} items=${[["المطلوب تسليمه للعمال",fg(plan.rows.reduce((a,r)=>a+r.w,0))+" جم"],["بالتحييف",fg(plan.needF)+" جم","hl"],["خام الخزنة + الشرايط (فاين)",fg(plan.haveF)+" جم"],[plan.short>0.005?"العجز":"الفائض",fg(Math.abs(plan.short))+" جم فاين",plan.short>0.005?"neg":""]]}/>
+      <${Card} title="المطلوب لكل عيار"><${DataTable} cols=${[{key:"karat",label:"العيار",render:r=>html`<span class="strong num">${fk(r.karat)}</span>`},{key:"pcs",label:"قطع لسه ما اتسلّمتش لعامل",num:1,render:r=>fi(r.pcs)},{key:"w",label:"الوزن المطلوب",num:1,render:r=>fg(r.w)},{key:"f",label:"بالتحييف",num:1,render:r=>fg(r.f)}]} rows=${plan.byK} sort=${["karat","desc"]} empty=${html`<${Empty} t="مفيش مطلوب" s=""/>`}/></${Card}>
+      <${Card} title="المطلوب لكل صنف" sub="الباقي من الطلبيات ناقص اللي مع العمال دلوقتي"><${DataTable} cols=${[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span><span class="sub num">عيار ${fk(r.karat)}</span>`},{key:"need",label:"باقي في الطلبيات",num:1,render:r=>fi(r.need)},{key:"wip",label:"مع العمال",num:1,render:r=>fi(r.wip)},{key:"net",label:"لسه محتاج يتسلّم",num:1,render:r=>html`<span class="strong">${fi(r.net)}</span>`},{key:"w",label:"وزنه",num:1,render:r=>fg(r.w)},{key:"f",label:"بالتحييف",num:1,render:r=>fg(r.f)}]} rows=${plan.rows} sort=${["w","desc"]} pageSize=${25} empty=${html`<${Empty} t="مفيش مطلوب" s=""/>`}/></${Card}></div>`}
+    ${tab==="profit"&&html`<div class="bk"><div class="ph__a"><${Seg} opts=${[["month","هذا الشهر"],["q","آخر 90 يوم"],["all","كل الفترة"]]} value=${rg} set=${setRg}/></div>
+      <div class="note"><${I} n="info"/><span>ربح الصنف = مصنعية الفواتير − رسوم الدمغة − تكلفة الخسية (بسعر عيار 24 يوم الخسية). المبيعات بتاريخ الفاتورة والخسية بتاريخ استلام الوزنة، فالأدق تشوفه على فترة طويلة. الأجور والمصروفات مش داخلة هنا — دي في التقرير الشهري.</span></div>
+      <${Card} title="ربح كل صنف"><${DataTable} cols=${[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>`},{key:"sold",label:"مباع",num:1,render:r=>fi(r.sold)},{key:"labor",label:"المصنعية",num:1,render:r=>fm(r.labor)},{key:"fees",label:"رسوم الدمغة",num:1,render:r=>fm(r.fees)},{key:"lw",label:"الخسية (جم)",num:1,get:r=>r2(r.lw),render:r=>fg(r.lw)},{key:"lc",label:"تكلفة الخسية",num:1,get:r=>r2(r.lc),render:r=>fm(r.lc)},{key:"profit",label:"الربح",num:1,get:r=>r2(r.profit),render:r=>html`<span class=${"strong "+(r.profit<0?"neg":"")}>${fm(r.profit)}</span>`},{key:"per",label:"ربح القطعة",num:1,get:r=>r2(r.per),render:r=>r.sold>0?html`<span class=${r.per<0?"neg":""}>${fm(r.per)}</span>`:"—"}]} rows=${prof} sort=${["profit","desc"]} pageSize=${25} foot=${prof.length?{labor:fm(prof.reduce((a,r)=>a+r.labor,0)),fees:fm(prof.reduce((a,r)=>a+r.fees,0)),lc:fm(prof.reduce((a,r)=>a+r.lc,0)),profit:fm(prof.reduce((a,r)=>a+r.profit,0))}:null} empty=${html`<${Empty} icon="chart" t="مفيش مبيعات ولا خسية في الفترة" s=""/>`}/></${Card}></div>`}
+    ${tab==="hm"&&html`<div class="bk">
+      <${Calc} items=${[["راح الدمغة",fi(hm.t.c)+" قطعة"],["رجع",fi(hm.t.back)+" قطعة"],["لسه برّه",fi(hm.t.out)+" قطعة",hm.t.out>0?"hl":""],["أقدم دفعة برّه",hm.oldest?fi(hm.oldest)+" يوم":"—",hm.oldest>3?"neg":""],["فرق الوزن في اللي رجع",fg3(hm.t.dw)+" جم",hm.t.dw<-0.005?"neg":""],["إجمالي الرسوم",fm(hm.t.fee)+" ج.م"]]}/>
+      <${Card} title="دفعات الدمغة" sub="المرتجع بيتحسب على أقدم دفعة من نفس الصنف أولاً"><${DataTable} cols=${[{key:"d",label:"راحت",get:r=>r.ts,render:r=>html`<span class="num">${r.d}</span>`},{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>${r.order?html`<span class="sub num">أمر #${r.order}</span>`:""}`},{key:"c",label:"العدد",num:1,render:r=>fi(r.c)},{key:"w",label:"الوزن",num:1,render:r=>fg(r.w)},{key:"back",label:"رجع",num:1,render:r=>fi(r.back)},{key:"out",label:"لسه برّه",num:1,render:r=>r.out>0?html`<span class="strong">${fi(r.out)}</span>`:"—"},{key:"dw",label:"فرق الوزن",num:1,get:r=>r3(r.dw),render:r=>r.back>0?html`<span class=${r.dw<-0.005?"neg":""}>${fg3(r.dw)}</span>`:"—"},{key:"fee",label:"الرسوم",num:1,render:r=>r.fee?fm(r.fee):"—"},{key:"days",label:"أيام",num:1,render:r=>html`<span class=${r.out>0&&r.days>3?"neg strong":""}>${fi(r.days)}</span>`},{key:"st",label:"الحالة",get:r=>r.out>0?"برّه":"رجعت",render:r=>html`<${Badge} tone=${r.out>0?"warn":"ok"}>${r.out>0?(r.back>0?"رجع جزء":"برّه"):"رجعت"}</${Badge}>`}]} rows=${hm.rows} sort=${["d","desc"]} pageSize=${25} empty=${html`<${Empty} icon="stamp" t="مفيش دفعات راحت الدمغة" s=""/>`}/></${Card}></div>`}
     ${tab==="worker"&&html`<div class="bk">
       <div class="ph__a"><${Seg} opts=${[["month","هذا الشهر"],["q","آخر 90 يوم"],["all","كل الفترة"]]} value=${rg} set=${setRg}/>${wSel&&html`<button class="btn sm" onClick=${()=>setWid("")}>كل العمال</button><button id="bk-wprint" class="btn sm p" onClick=${()=>printHtml(workerStmtHtml(wSel.w,wSel.g,from,to),toast)}><${I} n="receipt"/>طباعة الكشف</button>`}</div>
       ${!wSel?html`<${Card} title="عهدة العمال" sub="اضغط على العامل لكشف حسابه بالتفصيل"><${DataTable} cols=${[{key:"name",label:"العامل",render:r=>html`<span class="strong">${r.name}</span><span class="sub">${wDept(r.w)||""}</span>`},{key:"hold",label:"في عهدته الآن",num:1,render:r=>html`<span class=${r.hold>0.004?"strong":""}>${fg(r.hold)}</span>`},{key:"inW",label:"استلم",num:1,render:r=>fg(r.inW)},{key:"out",label:"سلّم شغل",num:1,render:r=>fg(r.out)},{key:"ret",label:"كسر",num:1,render:r=>fg(r.ret)},{key:"loss",label:"خسية",num:1,render:r=>fg(r.loss)},{key:"pm",label:"‰",num:1,get:r=>r2(r.pm),render:r=>r.inW?r.pm.toFixed(2):"—"},{key:"pcs",label:"قطع",num:1,render:r=>fi(r.pcs)}]} rows=${wAll} sort=${["hold","desc"]} onRow=${r=>setWid(r.id)} pageSize=${30} empty=${html`<${Empty} icon="users" t="مفيش وزنات اتسلّمت لعمال لسه" s=""/>`}/></${Card}>`
@@ -7279,6 +7396,7 @@ function App(){
   const role=perm.owner?"manager":"user";
   const go=(p,it)=>{if(!visible.includes(p))return;setPage(p);setIntent(it?{...it,t:Date.now()}:null)};
   const counts={qc:locTotal(L.stock,"qc").c,hallmark:locTotal(L.stock,"hallmark").c,prep:locTotal(L.stock,"prep").c,finish:locTotal(L.stock,"finish").c,orders:openOrders(orders).length,refine:runningOf(L,"refine").length,strips:runningOf(L,"strip").length,casting:runningOf(L,"mfg").length};
+  S.L=L;S.days=days;
   const props={L,days,catalog,workers,prices,customers,names,toast,role,perm,go,open:setEntry,intent,config,orders,months,dailies,phist,clog};
   const cur=visible.includes(page)?page:visible[0];
   let body;

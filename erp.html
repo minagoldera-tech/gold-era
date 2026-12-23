@@ -959,6 +959,19 @@ body{background:radial-gradient(1200px 500px at 85% -120px,color-mix(in srgb,var
 .vsend__b{display:grid;gap:3px;justify-items:start;text-align:start;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
 .vsend__b:hover:not(:disabled){border-color:var(--gold);background:var(--gold-soft)}.vsend__b:disabled{opacity:.45;cursor:not-allowed}
 .vsend__b svg{width:22px;height:22px;color:var(--gold-ink)}.vsend__b small{font-size:11.5px;color:var(--muted)}
+.jobs.hide{display:none}
+.rsum{display:grid;gap:12px;padding:14px 16px}
+.rsum__all{display:grid;grid-template-columns:repeat(3,auto 1fr);gap:6px 12px;align-items:baseline;padding:12px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.rsum__all b{font-size:18px;color:var(--ink)}.rsum__all small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.rsum__g{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.rsum__c{border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:12px}
+.rsum__h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.rsum__h b{font-size:17px;display:block}.rsum__h div span{font-size:12.5px;color:var(--muted)}
+.rsum__k{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rsum__k>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);display:grid;gap:1px}
+.rsum__k>div.hl{background:var(--gold-soft);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}
+.rsum__k span{font-size:12px;color:var(--muted)}.rsum__k b{font-size:24px;line-height:1.2}.rsum__k small{font-size:11.5px;color:var(--muted)}
+.rsum__a{display:flex;justify-content:flex-end}
+@media (max-width:600px){.rsum__all{grid-template-columns:auto 1fr}.rsum__g{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -4183,7 +4196,7 @@ const NAV=[
   ["الإدارة",[["reports","التقارير"],["settings","الإعدادات"]]]
 ];
 const JOBS={
-  refine:{label:"الحل",title:"الحل",desc:"دهب وارد محل بيدخل المصفاة ويخرج عيار 999.9 للخزنة — الخسية = الفاين قبل المصفاة − الوزن بعد المصفاة",dept:"الحل",src:["shop"],icon:"drop",verb:"تسليم للحل",outL:"الوزن بعد المصفاة"},
+  refine:{label:"الحل",title:"الحل",desc:"دهب وارد محل بيدخل المصفاة ويخرج للخزنة بالعيار اللي تكتبه عند الاستلام — الخسية = الفاين قبل المصفاة − الوزن بعد المصفاة",dept:"الحل",src:["shop"],icon:"drop",verb:"تسليم للحل",outL:"الوزن بعد المصفاة"},
   strip:{label:"الشرايط",title:"الشرايط",desc:"الدهب المستلم من الخزنة ويتعمل شرايط — عند الاستلام بتسجّل الشرايط صنف بصنف ووزن كل صنف",dept:"الشرايط",src:["vault"],icon:"strips",verb:"تسليم وزنة للشرايط",outL:"وزن الشرايط المستلمة"},
   mfg:{label:"التصنيع",title:"التصنيع",desc:"تسليم العامل وزنة من الخام أو الشرايط بالصنف والعدد المطلوب — الوقت يتحسب تلقائياً من الاستلام لحد ما يسلّم الأصناف",dept:"التصنيع",src:["vault","strips"],icon:"flame",verb:"تسليم وزنة للتصنيع"},
   prep:{label:"التجهيز",dept:"تجهيز"},qc:{label:"مراجعة الجودة",dept:"جودة"},pack:{label:"التشطيب والتغليف",dept:"تغليف"}
@@ -5057,9 +5070,37 @@ async function closeTimer(s,extra){const end=new Date().toISOString();await stop
 const runningOf=(L,job)=>L.live.filter(e=>e._map==="sessions"&&e.job===job&&!e.end).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
 function SrcLabel({s}){return html`<${Badge} tone=${s==="strips"?"info":s==="shop"?"warn":"gold"}>${POOL[s]||"—"}</${Badge}>`}
 
+/* ---------- refining: what is out with each worker as totals on 21k (875) and 24k (999.9), not bar by bar; and receiving a whole batch as one output ---------- */
+const K21=875,K24=999.9;
+const refTot=js=>js.reduce((a,e)=>{const w=n(e.inW),f=w*n(e.inK||FINE);return {c:a.c+1,w:a.w+w,k21:a.k21+f/K21,k24:a.k24+f/K24,t0:!a.t0||String(e.start)<a.t0?e.start:a.t0}},{c:0,w:0,k21:0,k24:0,t0:""});
+function RefineSum({running,can,show,setShow,onAll}){useTick(1000);const by={};running.forEach(e=>{(by[e.worker]||(by[e.worker]={id:e.worker,name:e.wname||"عامل",js:[]})).js.push(e)});const groups=Object.values(by);const T=refTot(running);
+  return html`<div class="rsum" id="rsum">
+    ${groups.length>1&&html`<div class="rsum__all"><span>الإجمالي في الحل</span><b class="num">${fg(T.w)} <small>جم قائم</small></b><span>على عيار 875 (21)</span><b class="num">${fg(T.k21)} <small>جم</small></b><span>على عيار 999.9 (24)</span><b class="num">${fg(T.k24)} <small>جم</small></b></div>`}
+    <div class="rsum__g">${groups.map(g=>{const t=refTot(g.js);const ms=Date.now()-new Date(t.t0);return html`<div key=${g.id} class="rsum__c">
+      <div class="rsum__h"><div><b>${g.name}</b><span>الحل · ${fi(t.c)} سبيكة · ${fg(t.w)} جم قائم</span></div><span class="job__t"><${I} n="clock" s=${14}/><span class="num">${fhs(ms)}</span></span></div>
+      <div class="rsum__k"><div><span>على عيار 875 (21)</span><b class="num">${fg(t.k21)}</b><small>جم</small></div><div class="hl"><span>على عيار 999.9 (24)</span><b class="num">${fg(t.k24)}</b><small>جم</small></div></div>
+      ${can&&html`<div class="rsum__a"><button class="btn sm p" id=${"rs-all-"+g.id} onClick=${()=>onAll(g.js)}><${I} n="check"/>استلام الكل</button></div>`}</div>`})}</div>
+    <button type="button" class="lnk" id="rs-show" onClick=${()=>setShow(!show)}>${show?"إخفاء السبائك":"عرض كل سبيكة لوحدها ("+fi(running.length)+")"}</button></div>`}
+function RefineAllSheet({jobs,config,toast,onClose}){const [w,setW]=useState("");const [k,setK]=useState("");const [why,setWhy]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const T=refTot(jobs);const fin=jobs.map(e=>n(e.inW)*n(e.inK||FINE)/FINE);const fineIn=fin.reduce((a,b)=>a+b,0);const W=n(w),K=n(k);const fineOut=W*K/FINE;const loss=fineIn-fineOut;const limit=lossLimit(config,"refine")*jobs.length;const over=W>0&&K>0&&loss>limit;
+  const save=async()=>{setErr("");if(!(W>0))return setErr("اكتب الوزن بعد المصفاة.");if(karatErr(k,"الخارج من المصفاة"))return setErr(karatErr(k,"الخارج من المصفاة"));
+    if(fineOut>fineIn+0.01)return setErr("الخارج ("+fg3(fineOut)+" جم فاين) أكبر من اللي دخل ("+fg3(fineIn)+"). راجع الوزن أو العيار.");if(over&&why.trim().length<3)return setErr("الخسية "+fg3(loss)+" جم أكبر من الحد ("+fg(limit)+"). اكتب السبب.");
+    setBusy(true);try{const now=new Date().toISOString();const batch=newId();let left=r2(W);const ops={};
+      jobs.forEach((e,i)=>{const ow=i===jobs.length-1?r2(left):r2(W*fin[i]/fineIn);left=r2(left-ow);const ls=r3(fin[i]-ow*K/FINE);
+        const op=patchOp(e,{end:now,hours:r2((new Date(now)-new Date(e.start))/36e5),retW:0,loss:ls,note:e.note||"",outW:ow,pcs:0,weight:ow,outK:K,...(Math.abs(K-OUT_K)<0.0001?{lossMode:"w"}:{}),batchOut:batch,closedBy:S.uid||null,...(over?{lossReason:why.trim()}:{})});
+        if(ops[op.path])Object.assign(ops[op.path].data.sessions,op.data.sessions);else ops[op.path]={path:op.path,data:{...op.data,sessions:{...op.data.sessions}}}});
+      await commit(Object.values(ops));toast("اتستلم من "+(jobs[0].wname||"العامل")+" "+fi(jobs.length)+" سبيكة — "+fg(W)+" جم عيار "+fk(K)+" · خسية "+fg3(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
+  return html`<${Sheet} title="استلام الكل من الحل" sub=${(jobs[0].wname||"")+" · "+fi(jobs.length)+" سبيكة"} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="ra-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>استلام</button>`}>
+    <${Calc} items=${[["اللي مع العامل",fg(T.w)+" جم قائم"],["على عيار 875 (21)",fg(T.k21)+" جم"],["على عيار 999.9 (24)",fg(T.k24)+" جم","hl"]]}/>
+    <div class="fg"><${F} label="الوزن بعد المصفاة (جم)" hint="وزن الناتج كله مرة واحدة"><${Num} id="ra-w" value=${w} set=${v=>{setErr("");setW(v)}}/></${F}><${F} label="عيار الخارج من المصفاة"><${Num} id="ra-k" ph="اكتب العيار" value=${k} set=${v=>{setErr("");setK(v)}}/></${F}></div>
+    ${W>0&&K>0&&html`<${Calc} items=${[["تحييف الخارج",fg3(fineOut)+" جم"],["على عيار 875 (21)",fg(fineOut*FINE/K21)+" جم"],["الخسية (فاين)",fg3(loss)+" جم",loss>limit?"neg":""],["الحد المسموح",fg(limit)+" جم"]]}/>`}
+    ${over&&html`<${F} full label="سبب الخسية"><input id="ra-why" class="in" value=${why} onInput=${e=>{setErr("");setWhy(e.target.value)}}/></${F}>`}
+    <div class="note"><${I} n="info"/><span>الناتج والخسية بيتوزعوا على السبائك بنسبة الدهب الصافي في كل واحدة، فكل سبيكة بتتقفل بنصيبها. الناتج كله بيدخل الخزنة بالعيار اللي كتبته.</span></div>
+  </${Sheet}>`}
+
 function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role,intent}){
   useTick(1000);const J=JOBS[job];const limit=lossLimit(config,job);
-  const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");const [fix,setFix]=useState(null);const [link,setLink]=useState(null);
+  const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");const [fix,setFix]=useState(null);const [link,setLink]=useState(null);const [showBars,setShowBars]=useState(false);const [recvAll,setRecvAll]=useState(null);
   useEffect(()=>{if(intent&&intent.close&&can){const r=runningOf(L,job).find(x=>x.id===intent.close);if(r)setClose(r)}if(intent&&intent.start&&can){setStart(intent.src?{src:intent.src}:true)}},[intent]);
   const t=today();const ses=L.live.filter(e=>e._map==="sessions"&&e.job===job);const running=runningOf(L,job);
   const done=L.all.filter(e=>e._map==="sessions"&&e.job===job&&e.end&&inRangeD(endDay(e),rg)).sort((a,b)=>String(b.end).localeCompare(String(a.end)));
@@ -5099,7 +5140,9 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role,intent
     <div class="kpis">${kp}</div>
     ${job==="strip"&&html`<${StripStock} L=${L} catalog=${catalog}/>`}
     <${Card} title="شغل جاري الآن" sub=${running.length?"الوقت بدأ تلقائياً لحظة الاستلام، ويقف لما تستلم من العامل":"مفيش وزنة مع أي عامل دلوقتي"}>
-      ${running.length?html`<div class="jobs">${running.map(r=>{const ms=Date.now()-new Date(r.start);const sd=dkey(new Date(r.start));const late=sd!==t;const it=r.item&&catalog[r.item];
+      ${job==="refine"&&running.length?html`<${RefineSum} running=${running} can=${can} show=${showBars} setShow=${setShowBars} onAll=${js=>setRecvAll(js)}/>`:null}
+      ${recvAll&&html`<${RefineAllSheet} jobs=${recvAll} config=${config} toast=${toast} onClose=${()=>setRecvAll(null)}/>`}
+      ${running.length?html`<div class=${"jobs"+(job==="refine"&&!showBars?" hide":"")}>${running.map(r=>{const ms=Date.now()-new Date(r.start);const sd=dkey(new Date(r.start));const late=sd!==t;const it=r.item&&catalog[r.item];
         return html`<div key=${r.id} class=${"job"+(late?" late":"")} role="button" tabIndex="0" aria-label=${"تفاصيل وزنة "+r.wname} onClick=${()=>open(r)} onKeyDown=${ev=>{if(ev.key==="Enter"&&ev.target===ev.currentTarget)open(r)}}>
           <div class="job__h"><div><div class="job__n">${r.wname}</div><div class="job__s">${[it?it.name+(n(r.reqCount)?" × "+fi(n(r.reqCount)):""):"",r.orderNo?"أمر #"+r.orderNo:""].filter(Boolean).join(" · ")||J.label}</div></div><${SrcLabel} s=${r.src}/></div>
           <div class="job__w"><span class="num">${fg(n(r.inW))}</span> <small>جم · عيار ${fk(r.inK)}</small></div>

@@ -955,6 +955,10 @@ body{background:radial-gradient(1200px 500px at 85% -120px,color-mix(in srgb,var
 .lb-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface)}
 .lb-bar i{display:block;min-width:4px}.lb-bar .in{background:var(--gold)}.lb-bar .ok{background:var(--ok)}.lb-bar .rej{background:var(--bad)}.lb-bar .wait{background:var(--line-strong)}
 @media print{body{background:#fff}.kpi::before,.ph h1::after{display:none}}
+.vsend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:6px}
+.vsend__b{display:grid;gap:3px;justify-items:start;text-align:start;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
+.vsend__b:hover:not(:disabled){border-color:var(--gold);background:var(--gold-soft)}.vsend__b:disabled{opacity:.45;cursor:not-allowed}
+.vsend__b svg{width:22px;height:22px;color:var(--gold-ink)}.vsend__b small{font-size:11.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -4207,8 +4211,15 @@ const ACTIONS={
   qc_rehall:{label:"رفض — إعادة دمغة",from:["qc"],to:"hallmark",boxes:true,bags:true,reason:true,badge:"ret",closeJob:"qc",closeFrom:"qc"},
   back_hallmark:{label:"مرتجع للدمغة",from:["finish"],to:"hallmark",boxes:true,bags:true,badge:"ret"},
   pack:{label:"تغليف",from:["finish"],to:"packed",boxes:true,worker:true,workerOpt:true,badge:"prep",closeJob:"pack",closeFrom:"finish",closeBy:"worker"},
-  to_master:{label:"تسليم المعلم",from:["packed","finish"],to:"master",worker:true,badge:"done"}
+  to_master:{label:"تسليم المعلم",from:["packed","finish"],to:"master",worker:true,badge:"done"},
+  v_qc:{label:"من الخزنة لمراجعة الجودة",from:["vault"],to:"qc",badge:"dlv"},
+  v_finish:{label:"من الخزنة للتشطيب",from:["vault"],to:"finish",badge:"done"},
+  v_packed:{label:"من الخزنة للتغليف",from:["vault"],to:"packed",boxes:true,badge:"prep"},
+  v_master:{label:"من الخزنة للمعلم",from:["vault"],to:"master",worker:true,badge:"done"}
 };
+/* everywhere the vault can send to: pieces by a stage move, raw gold by a handover on that section's page */
+const VAULT_SEND=[["to_prep","التجهيز","قطع · بتتسلّم لعامل والوقت يبدأ","prep"],["to_hallmark","الدمغة","قطع · بالعلب والرسوم","stamp"],["v_qc","مراجعة الجودة","قطع","shield"],["v_finish","التشطيب","قطع","finish"],["v_packed","التغليف","قطع · بالعلب","box"],["v_master","المعلم","قطع · تسليم نهائي","check"]];
+const VAULT_RAW=[["casting","التصنيع","خام · وزنة لعامل","flame"],["strips","الشرايط","خام · وزنة لعامل","strips"]];
 const STAGES={
   prep:{loc:"prep",job:"prep",title:"التجهيز",sub:"تجهيز ( هزاز + ماتور + بلص ) — من الخزنة، والوقت يبدأ تلقائياً عند التسليم للعامل",actions:["to_prep","prep_back"]},
   hallmark:{loc:"hallmark",title:"الدمغة",sub:"تسليم دمغة، استلام دمغة، مرتجع للدمغة — والمتواجد حالياً في الدمغة",actions:["to_hallmark","from_hallmark","back_hallmark"]},
@@ -5049,7 +5060,7 @@ function SrcLabel({s}){return html`<${Badge} tone=${s==="strips"?"info":s==="sho
 function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role,intent}){
   useTick(1000);const J=JOBS[job];const limit=lossLimit(config,job);
   const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");const [fix,setFix]=useState(null);const [link,setLink]=useState(null);
-  useEffect(()=>{if(intent&&intent.close&&can){const r=runningOf(L,job).find(x=>x.id===intent.close);if(r)setClose(r)}},[intent]);
+  useEffect(()=>{if(intent&&intent.close&&can){const r=runningOf(L,job).find(x=>x.id===intent.close);if(r)setClose(r)}if(intent&&intent.start&&can){setStart(intent.src?{src:intent.src}:true)}},[intent]);
   const t=today();const ses=L.live.filter(e=>e._map==="sessions"&&e.job===job);const running=runningOf(L,job);
   const done=L.all.filter(e=>e._map==="sessions"&&e.job===job&&e.end&&inRangeD(endDay(e),rg)).sort((a,b)=>String(b.end).localeCompare(String(a.end)));
   const tIn=ses.filter(e=>e._date===t).reduce((a,e)=>a+n(e.inW),0);
@@ -5114,6 +5125,10 @@ function JobStartSheet({job,L,catalog,workers,orders,toast,onClose,preset}){
   const [f,setF]=useState({worker:ps.worker&&workers[ps.worker]?ps.worker:"",src:J.src.includes(ps.src)?ps.src:J.src[0],serial:"",weight:"",karat:"",item:ps.item||"",reqCount:ps.reqCount||"",order:ps.order&&orders&&orders[ps.order]?ps.order:"",noOrd:false,note:""});const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
   const up=(k,v)=>setF(o=>({...o,[k]:v}));const pool=L.P[f.src]||{w:0,f:0};const needOrd=mfg&&openOrders(orders||{}).length>0;
   const bars=job==="refine"?Object.values(L.bars).filter(b=>b.dest==="shop"&&n(b.weight)-b.issued>0.001):[];
+  const barsW=bars.reduce((a,b)=>a+n(b.weight)-b.issued,0);
+  const giveAll=async()=>{setErr("");const w=workers[f.worker];if(!w)return setErr("اختر العامل الأول.");if(!bars.length)return;const bad=bars.find(b=>karatErr(b.karat,"السبيكة "+b.serial));if(bad)return setErr(karatErr(bad.karat,"السبيكة "+bad.serial));
+    setBusy(true);try{const J_=JOBS[job];const t0=Date.now();await commit(bars.map((b,i)=>entryOp("sessions",{worker:w.id,wname:w.name,dept:J_.dept,task:J_.label,job,src:f.src,inW:r2(n(b.weight)-b.issued),inK:n(b.karat),serial:b.serial,item:"",reqCount:0,order:"",orderNo:0,note:f.note.trim(),batch:String(t0),start:new Date(t0+i).toISOString(),end:null}).op));
+      toast("اتسلّم لـ "+w.name+" "+fi(bars.length)+" سبيكة — "+fg(barsW)+" جم");onClose()}catch(e){setErr(errText(e))}setBusy(false)};
   const sbk=mfg&&f.src==="strips"&&f.item?(L.stripBy||{})[f.item]:null;
   const kAvg=sbk&&sbk.w>0.004?r2(pk(sbk)):r2(pk(pool));const kSrc=sbk&&sbk.w>0.004?sbk:pool;
   const k=job==="refine"?n(f.karat):n(f.kk);const it=catalog[f.item];
@@ -5129,7 +5144,8 @@ function JobStartSheet({job,L,catalog,workers,orders,toast,onClose,preset}){
     <div class="fg">
       <${F} full label="العامل" hint=${"عمال قسم "+J.dept+" أولاً"}><${WorkerSel} id="js-w" workers=${workers} dept=${J.dept} value=${f.worker} set=${v=>up("worker",v)}/></${F}>
       ${J.src.length>1&&html`<${F} full label="من"><${Seg} opts=${J.src.map(s=>[s,POOL[s]+" · "+fg(L.P[s].w)])} value=${f.src} set=${v=>up("src",v)}/></${F}>`}
-      ${job==="refine"&&html`<${F} full label="السبيكة" hint="اختياري — يملأ الوزن والعيار"><${Sel} id="js-bar" value=${f.serial} set=${v=>{up("serial",v);const b=L.bars[v];if(b){up("weight",String(r2(n(b.weight)-b.issued)));up("karat",String(b.karat))}}}><option value="">بدون</option>${bars.map(b=>html`<option key=${b.serial} value=${b.serial}>${b.serial} — ${fg(n(b.weight)-b.issued)} جم · ${karatLabel(b.karat)}</option>`)}</${Sel}></${F}>`}
+      ${job==="refine"&&html`<${F} full label="السبيكة" hint="اختياري — يملأ الوزن والعيار"><${Sel} id="js-bar" value=${f.serial} set=${v=>{up("serial",v);const b=L.bars[v];if(b){up("weight",String(r2(n(b.weight)-b.issued)));up("karat",String(b.karat))}}}><option value="">بدون</option>${bars.map(b=>html`<option key=${b.serial} value=${b.serial}>${b.serial} — ${fg(n(b.weight)-b.issued)} جم · ${karatLabel(b.karat)}</option>`)}</${Sel}></${F}>
+        ${bars.length>1&&html`<div class="note" id="js-allbox" style=${{gridColumn:"1/-1"}}><${I} n="info"/><span>في وارد محل <b class="num">${fi(bars.length)}</b> سبيكة — <b class="num">${fg(barsW)}</b> جم. <button type="button" id="js-all" class="btn sm p" style=${{marginInlineStart:"8px"}} disabled=${busy} onClick=${giveAll}>تسليم الكل للعامل</button><br/><small>كل سبيكة بتتسجل وزنة لوحدها بعيارها، وتستلمها لوحدها بعد الحل.</small></span></div>`}`}
       <${F} label=${job==="refine"?"الوزن قبل المصفاة (جم)":"الوزنة (جم)"}><${Num} id="js-wt" value=${f.weight} set=${v=>up("weight",v)}/></${F}>
       ${job==="refine"?html`<${F} label="العيار"><${Num} id="js-k" ph="اكتب العيار" value=${f.karat} set=${v=>up("karat",v)}/></${F}>`
         :html`<${F} label="العيار" hint=${sbk&&sbk.w>0.004?"عيار شرايط الصنف ده":job==="strip"?"عيار الخام — عيار الشرايط بتكتبه إنت عند الاستلام":"اكتبه إنت — متوسط المصدر "+fk(kAvg)}><${Num} id="js-k" ph=${"مثال: "+fk(kAvg)} value=${f.kk||""} set=${v=>up("kk",v)}/></${F}>`}
@@ -5499,7 +5515,7 @@ function MoveSheet({action,L,catalog,workers,orders,toast,onClose,init}){
     <div class="ph__a"><button type="button" class="btn sm" onClick=${()=>setLines(x=>[...x,{...blank}])}><${I} n="plus"/>صنف آخر</button><span style=${{fontSize:"12px",color:"var(--muted)"}}>الوزن محسوب من متوسط الرصيد — اكتب وزن الميزان لو مختلف.</span></div>
     ${short.length>0&&html`<label class="chk" style=${{color:"var(--bad)"}}><input type="checkbox" checked=${f.force} onChange=${e=>up("force",e.target.checked)}/> تسجيل بدون رصيد كافٍ في ${LOC[f.from]} (${short.map(nm).join("، ")}) — هيظهر رصيد سالب وتنبيه لحد ما المصدر يتسجل أو يتعمل جرد</label>`}
     <div class="fg">
-      ${A.worker&&html`<${F} label=${action==="to_master"?"المعلم":"اسم المستلم"}><${Sel} id="mv-wk" value=${f.worker} set=${v=>up("worker",v)}><option value="">—</option>${workerList(workers,true).map(w=>html`<option key=${w.name} value=${w.name}>${w.name}${deptsOf(w).length?" — "+wDept(w):""}</option>`)}</${Sel}></${F}>`}
+      ${A.worker&&html`<${F} label=${action==="to_master"||action==="v_master"?"المعلم":"اسم المستلم"}><${Sel} id="mv-wk" value=${f.worker} set=${v=>up("worker",v)}><option value="">—</option>${workerList(workers,true).map(w=>html`<option key=${w.name} value=${w.name}>${w.name}${deptsOf(w).length?" — "+wDept(w):""}</option>`)}</${Sel}></${F}>`}
       ${A.closeJob&&A.closeBy!=="worker"&&f.from===A.closeFrom&&jobWs.length>0&&html`<${F} label="استلام من العامل" hint="يوقف وقته تلقائياً"><${Sel} id="mv-jw" value=${f.jobWorker} set=${v=>up("jobWorker",v)}><option value="">—</option>${jobWs.map(([id,x])=>html`<option key=${id} value=${id}>${x}</option>`)}</${Sel}></${F}>`}
       ${A.work&&html`<${F} label="نوع الشغل"><${Sel} id="mv-work" value=${f.work} set=${v=>up("work",v)}>${WORKS.map(w=>html`<option key=${w}>${w}</option>`)}</${Sel}></${F}>`}
       ${A.startJob&&html`<div class="full" style=${{gridColumn:"1/-1",fontSize:"12px",color:"var(--muted)"}}>الوقت يبدأ تلقائياً للمستلم لحظة الحفظ.</div>`}
@@ -5514,7 +5530,8 @@ function MoveSheet({action,L,catalog,workers,orders,toast,onClose,init}){
 /* ---------- الخزنة: every weight, raw and items, and where each item stands ---------- */
 const itemsFine=(X,catalog,locs)=>(locs||LOC_ORDER.filter(l=>l!=="sold")).reduce((a,l)=>a+Object.entries(X.stock[l]||{}).reduce((b,[k,s])=>b+s.w*n(catalog[k]?.karat||999.9)/FINE,0),0);
 const totalFine=(X,catalog)=>X.P.shop.f+X.P.vault.f+X.P.strips.f+X.W.refine.f+X.W.strip.f+X.W.mfg.f+itemsFine(X,catalog);
-function StockPage({L,catalog,can,toast,go,perm,orders}){
+function StockPage({L,catalog,can,toast,go,perm,orders,workers}){
+  const [send,setSend]=useState(null);const vc=Object.values(L.stock.vault||{}).reduce((a,x)=>a+n(x.c),0);
   const [sheet,setSheet]=useState(false);const [adj,setAdj]=useState(false);const isOwn=!!(perm&&perm.owner);
   const locs=LOC_ORDER.filter(l=>l!=="sold");
   const rows=Object.entries(catalog).sort((a,b)=>n(a[1].order)-n(b[1].order)).filter(([k])=>LOC_ORDER.some(l=>L.stock[l][k]&&(Math.abs(L.stock[l][k].c)>0||Math.abs(L.stock[l][k].w)>0.004))).map(([k,it])=>{
@@ -5537,7 +5554,15 @@ function StockPage({L,catalog,can,toast,go,perm,orders}){
     ...locs.map(l=>{const t=locTotal(L.stock,l);const f=itemsFine(L,catalog,[l]);return {id:"i-"+l,name:"أصناف — "+LOC[l],sub:fi(t.c)+" قطعة",p:{w:t.w,f},pg:LOC_PAGE[l]}})];
   const tot=pools.reduce((a,r)=>({w:a.w+r.p.w,f:a.f+r.p.f}),{w:0,f:0});
   return html`<${React.Fragment}>
-    <${PH} title="الخزنة" desc="كل الأوزان في مكان واحد: الخام، اللي مع العمال، والأصناف وكل صنف واقف على أي مرحلة">${isOwn&&html`<button class="btn" onClick=${()=>setAdj(true)}><${I} n="gear"/>تعديل / تصفير الأرصدة</button>`}${can&&html`<button class="btn" onClick=${()=>setSheet(true)}><${I} n="plus"/>استلام خام مباشر للخزنة</button>`}</${PH}>
+    <${PH} title="الخزنة" desc="كل الأوزان في مكان واحد: الخام، اللي مع العمال، والأصناف وكل صنف واقف على أي مرحلة">${isOwn&&html`<button class="btn" onClick=${()=>setAdj(true)}><${I} n="gear"/>تعديل / تصفير الأرصدة</button>`}${can&&html`<button class="btn" onClick=${()=>setSheet(true)}><${I} n="plus"/>استلام خام مباشر للخزنة</button><button id="st-send" class="btn p" onClick=${()=>setSend("menu")}><${I} n="arrow"/>تحويل من الخزنة</button>`}</${PH}>
+    ${send==="menu"&&html`<${Sheet} title="تحويل من الخزنة" sub=${"في الخزنة "+fi(vc)+" قطعة و "+fg(n(L.P.vault.w))+" جم خام"} onClose=${()=>setSend(null)}>
+      <div class="sect" style=${{marginTop:0}}>قطع جاهزة → أي مرحلة</div>
+      <div class="vsend">${VAULT_SEND.map(([a,l,d,ic])=>html`<button key=${a} type="button" id=${"vs-"+a} class="vsend__b" disabled=${vc<=0} onClick=${()=>setSend(a)}><${I} n=${ic}/><b>${l}</b><small>${d}</small></button>`)}</div>
+      ${vc<=0&&html`<div class="note"><${I} n="info"/><span>مفيش قطع في الخزنة دلوقتي.</span></div>`}
+      <div class="sect">خام → قسم تشغيل</div>
+      <div class="vsend">${VAULT_RAW.map(([p,l,d,ic])=>html`<button key=${p} type="button" id=${"vs-"+p} class="vsend__b" disabled=${n(L.P.vault.w)<=0.004} onClick=${()=>{setSend(null);go(p,{start:true,src:"vault"})}}><${I} n=${ic}/><b>${l}</b><small>${d}</small></button>`)}</div>
+    </${Sheet}>`}
+    ${send&&send!=="menu"&&html`<${MoveSheet} key=${send} action=${send} init=${{from:"vault"}} L=${L} catalog=${catalog} workers=${workers||{}} orders=${orders} toast=${toast} onClose=${()=>setSend(null)}/>`}
     <div class="kpis six">
       <${Kpi} icon="bar" label="خام الخزنة" value=${fg(L.P.vault.w)} unit="جم" sub=${"فاين "+fg(L.P.vault.f)} onClick=${()=>go("refine")}/>
       <${Kpi} icon="bar" label="وارد محل" value=${fg(L.P.shop.w)} unit="جم" sub=${"فاين "+fg(L.P.shop.f)} onClick=${()=>go("bars")}/>
@@ -6989,7 +7014,7 @@ const READ_NEEDS={charts:[...ALL_LEDGER],books:[...ALL_LEDGER,"staff","orders","
   count:GOLD_READ,labels:["labels","orders"],sales:["sales","moves","casting","counts","customers","payments"],
   customers:["customers","sales","payments"],reports:[...GOLD_READ,"customers","months","dailies"],settings:[]};
 /* collections a page writes to when its access is "edit" */
-const WRITE_OF={orders:["orders"],stock:["bars"],bars:["bars"],lab:["bars"],refine:["sessions"],strips:["sessions"],casting:["sessions"],prep:["moves","sessions"],hallmark:["moves","sessions"],qc:["moves","sessions"],finish:["moves","sessions"],count:["counts"],labels:["labels"],sales:["sales"],customers:["customers","payments"],workers:["staff"],attendance:["sessions"],presence:["evals"],daily:["evals","dailies"]};
+const WRITE_OF={orders:["orders"],stock:["bars","moves","sessions"],bars:["bars"],lab:["bars"],refine:["sessions"],strips:["sessions"],casting:["sessions"],prep:["moves","sessions"],hallmark:["moves","sessions"],qc:["moves","sessions"],finish:["moves","sessions"],count:["counts"],labels:["labels"],sales:["sales"],customers:["customers","payments"],workers:["staff"],attendance:["sessions"],presence:["evals"],daily:["evals","dailies"]};
 const PRESETS={
   manager:{label:"مدير",pages:Object.fromEntries(PAGE_LIST.map(p=>[p.k,"edit"])),void:true,settings:true},
   production:{label:"تصنيع وخزنة",pages:{review:"view",stock:"edit",orders:"edit",bars:"edit",refine:"edit",strips:"edit",casting:"edit",labels:"edit",attendance:"edit"}},

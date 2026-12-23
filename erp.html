@@ -889,6 +889,72 @@ body.tv .bp-grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
 @media print{.bnav{display:none!important}}
 .rail__inst{margin:0 14px 8px}
 .lot-flag{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:var(--warn);border:1px solid currentColor;border-radius:6px;padding:0 6px}.lot-desc{display:block;margin-top:2px}\n.lb-act{display:inline-flex;gap:4px;flex-wrap:wrap}
+/* ---------- look, second pass: softer surfaces, clearer hierarchy, gold used as an accent rather than a fill ---------- */
+:root{--r:10px;--r-sm:8px;--shadow:0 1px 2px rgba(23,20,14,.04),0 6px 18px -10px rgba(23,20,14,.18);--ring:0 0 0 3px color-mix(in srgb,var(--gold) 32%,transparent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--shadow:0 0 0 1px rgba(255,255,255,.02)}}
+:root[data-theme="dark"]{--shadow:0 0 0 1px rgba(255,255,255,.02)}
+body{background:radial-gradient(1200px 500px at 85% -120px,color-mix(in srgb,var(--gold) 9%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+/* page header */
+.ph h1{font-size:25px;font-weight:700;position:relative;padding-bottom:7px}
+.ph h1::after{content:"";position:absolute;inset-inline-start:0;bottom:0;width:38px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--gold),color-mix(in srgb,var(--gold) 35%,transparent))}
+/* cards and tiles */
+.card{border-radius:14px;overflow:clip}
+.card__h{padding:15px 18px}.card__h h2{font-size:15.5px}
+.kpi{border-radius:14px;padding:16px 18px 14px;position:relative;overflow:hidden;transition:transform .15s ease,box-shadow .15s ease}
+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--gold);opacity:.75}
+.kpi:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(23,20,14,.05),0 14px 28px -14px rgba(23,20,14,.28)}
+.kpi__l svg{width:26px;height:26px;padding:5px;border-radius:8px;background:var(--gold-soft);color:var(--gold-ink)}
+.kpi__v{font-size:26px;letter-spacing:-.01em}
+/* buttons */
+.btn{height:38px;border-radius:10px;transition:transform .08s ease,box-shadow .15s ease,background .15s ease}
+.btn:active{transform:translateY(1px)}
+.btn.p{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 88%,#fff),var(--gold));border-color:color-mix(in srgb,var(--gold) 80%,#000);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 14px -8px color-mix(in srgb,var(--gold) 90%,#000)}
+.btn.sm{height:30px;border-radius:8px}
+.btn:focus-visible,.in:focus-visible,select:focus-visible,.seg button:focus-visible{outline:none;box-shadow:var(--ring)}
+.in{height:40px;border-radius:9px;transition:border-color .15s ease,box-shadow .15s ease}
+.in:focus{border-color:var(--gold);box-shadow:var(--ring);outline:none}
+.seg{border-radius:11px;padding:3px}.seg button{border-radius:8px;padding:6px 13px}
+.seg button[aria-pressed="true"]{box-shadow:0 1px 2px rgba(0,0,0,.1),0 0 0 1px var(--line)}
+/* tables */
+.t th{font-size:12px;letter-spacing:.01em;padding:11px 14px;background:color-mix(in srgb,var(--surface-2) 70%,var(--surface))}
+.t td{padding:12px 14px}
+.t tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--surface-2) 45%,transparent)}
+.t tbody tr:hover td{background:color-mix(in srgb,var(--gold-soft) 55%,var(--surface))}
+.t tbody tr.click:hover td{background:color-mix(in srgb,var(--gold-soft) 80%,var(--surface))}
+.tbar{padding:12px 14px}
+/* side menu */
+.rail{background:linear-gradient(180deg,#14120d 0,var(--rail) 220px)}
+.rail__g{letter-spacing:.02em;opacity:.85}
+.rail__i{border-radius:10px;padding:8px 11px;transition:background .12s ease,color .12s ease}
+.rail__i[aria-current="page"]{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 22%,transparent),color-mix(in srgb,var(--gold) 6%,transparent));color:#fff}
+.rail__i[aria-current="page"]::before{top:8px;bottom:8px;width:3px;box-shadow:0 0 12px var(--gold)}
+/* top bar, sheets, notes, tabs */
+.top{backdrop-filter:saturate(1.3) blur(14px)}
+.sheet{border-start-start-radius:18px;border-end-start-radius:18px}
+.sheet__h{padding:20px 22px 15px}.sheet__h h3{font-size:18px}
+.note{border-radius:11px;border-inline-start:3px solid var(--line-strong)}
+.note.ok{border-inline-start-color:var(--ok)}.note.warn{border-inline-start-color:var(--warn)}
+.calc{border-radius:11px}
+.tabs button{padding:11px 14px;border-bottom-width:3px;border-radius:8px 8px 0 0}
+.tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--gold-soft) 60%,transparent)}
+.toast{border-radius:12px;box-shadow:var(--shadow-lg)}
+.empty svg{width:40px;height:40px;padding:8px;border-radius:12px;background:var(--surface-2)}
+/* ---------- intake path strip ---------- */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
+.flow__s{position:relative;display:grid;gap:2px;text-align:start;padding:12px 14px 11px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink);font:inherit;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
+.flow__s:hover{transform:translateY(-1px);border-color:var(--line-strong)}
+.flow__s i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.flow__s b{font-size:13.5px;margin-top:4px}.flow__s span{font-size:21px;font-weight:700;line-height:1.2}.flow__s span small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.flow__s em{font-style:normal;font-size:12.5px;color:var(--ink-2)}.flow__s>small{font-size:11.5px;color:var(--muted)}
+.flow__s.at{border-color:var(--gold);box-shadow:var(--ring)}.flow__s.at i{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.flow__s.due i{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.flow__s.rej{border-style:dashed}.flow__s.rej i{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.lb-lots{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;padding:14px 16px}
+.lb-lot{display:grid;gap:5px;text-align:start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);font:inherit;cursor:pointer}
+.lb-lot:hover{border-color:var(--gold)}.lb-lot span.num{font-size:12.5px;color:var(--ink-2)}.lb-lot small{font-size:12px;color:var(--muted)}
+.lb-bar{display:flex;height:8px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface)}
+.lb-bar i{display:block;min-width:4px}.lb-bar .in{background:var(--gold)}.lb-bar .ok{background:var(--ok)}.lb-bar .rej{background:var(--bad)}.lb-bar .wait{background:var(--line-strong)}
+@media print{body{background:#fff}.kpi::before,.ph h1::after{display:none}}
 </style>
 </head>
 <body>
@@ -4727,46 +4793,67 @@ function labSheetHtml(rows,who){const esc=s=>String(s??"").replace(/[&<>"]/g,ch=
   .h{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:6px 7px;text-align:right}th{background:#f3f1ea}td.n,th.n{text-align:left;direction:ltr}td.b{height:22px;min-width:70px}
   tfoot td{font-weight:700;background:#faf8f1}.sg{display:flex;gap:24px;margin-top:38px}.sg div{flex:1;border-top:1px solid #111;padding-top:6px;text-align:center}</style></head><body>
   <div class="h"><div><h1>GOLD ERA — ورقة المعمل</h1><div>التنفيذ الفعلي: عيار المعمل لكل سبيكة والقرار</div></div><div>${esc(today())}${who?" · "+esc(who):""}</div></div>
-  <table><thead><tr><th>م</th><th>رقم السبيكة</th><th>الكشف</th><th class="n">الوزن</th><th class="n">عيار الكشف</th><th class="n">عيار المعمل</th><th class="n">الفرق</th><th>القرار</th></tr></thead><tbody>
-  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.serial)}</td><td>${esc((r.lot.source||"")+" "+r.lot._date)}</td><td class="n">${fg(n(r.weight))}</td><td class="n">${fk(r.karat)}</td><td class="n b">${r.hasLab?fk(r.lab.k):""}</td><td class="n">${r.hasLab?(r.dk>0?"+":"")+r2(r.dk):""}</td><td class="b">${r.st==="wait"||r.st==="todo"?"":esc(LAB_ST[r.st][0])}</td></tr>`).join("")}</tbody>
-  <tfoot><tr><td colspan="3">الإجمالي — ${fi(rows.length)} سبيكة</td><td class="n">${fg(rows.reduce((a,r)=>a+n(r.weight),0))}</td><td colspan="4"></td></tr></tfoot></table>
+  <table><thead><tr><th>م</th><th>رقم السبيكة</th><th>الكشف</th><th class="n">الوزن</th><th class="n">عيار الكشف</th><th class="n">وزن المعمل</th><th class="n">عيار المعمل</th><th class="n">الفرق</th><th>القرار</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.serial)}</td><td>${esc((r.lot.source||"")+" "+r.lot._date)}</td><td class="n">${fg(n(r.weight))}</td><td class="n">${fk(r.karat)}</td><td class="n b">${n(r.lab.w)>0?fg(n(r.lab.w)):""}</td><td class="n b">${r.hasLab?fk(r.lab.k):""}</td><td class="n">${r.hasLab?(r.dk>0?"+":"")+r2(r.dk):""}</td><td class="b">${r.st==="wait"||r.st==="todo"?"":esc(LAB_ST[r.st][0])+(r.st==="rej"&&r.lab.why?" — "+esc(r.lab.why):"")}</td></tr>`).join("")}</tbody>
+  <tfoot><tr><td colspan="3">الإجمالي — ${fi(rows.length)} سبيكة</td><td class="n">${fg(rows.reduce((a,r)=>a+n(r.weight),0))}</td><td colspan="5"></td></tr></tfoot></table>
   <div class="sg"><div>مسؤول المعمل</div><div>المحاسب</div><div>المدير</div></div></body></html>`}
-function LabPage({L,can,toast,names,go}){
-  const [flt,setFlt]=useState("open");const [ed,setEd]=useState({});const [busy,setBusy]=useState(false);const [err,setErr]=useState("");const [lotF,setLotF]=useState("");
+/* the whole intake path in one strip: sheet from the shop → lab → approved → shop stock → refining → vault */
+function intakeStages(L){const rows=L.live.filter(e=>e._map==="lots").flatMap(lot=>lotLines(lot,L).map(r=>({...r,lot,st:labState(r)})));const z=()=>({c:0,w:0});const S_={all:z(),lab:z(),ok:z(),rej:z(),shop:z(),refine:z(),vault:z()};
+  const add=(k,r,w)=>{S_[k].c++;S_[k].w+=w};rows.forEach(r=>{add("all",r,n(r.weight));if(r.st==="in")add(r.where||"shop",r,n(r.bar.weight));else if(r.st==="rej")add("rej",r,n(r.weight));else if(r.st==="ok")add("ok",r,r.useW);else add("lab",r,n(r.weight))});return S_}
+function IntakeFlow({L,go,at}){const S_=useMemo(()=>intakeStages(L),[L]);
+  const steps=[["all","١","كشوف المحل","كل اللي اتسجل",()=>go("bars")],["lab","٢","المعمل","مستني عيار أو قرار",()=>go("lab",{flt:"open"})],["ok","٣","موافق عليه","مستني يدخل الرصيد",()=>go("lab",{flt:"ok"})],["shop","٤","وارد محل","مستني يتسلّم للحل",()=>go("bars")],["refine","٥","في الحل","مع عامل الحل",()=>go("refine")],["vault","٦","الخزنة","خام جاهز",()=>go("stock")]];
+  return html`<div class="flow" id="flow">${steps.map(([k,no,t,d,act])=>html`<button key=${k} type="button" class=${"flow__s"+(at===k?" at":"")+(k!=="all"&&S_[k].c>0&&(k==="lab"||k==="ok")?" due":"")} onClick=${act}><i>${no}</i><b>${t}</b><span class="num">${fi(S_[k].c)} <small>سبيكة</small></span><em class="num">${fg(S_[k].w)} جم</em><small>${d}</small></button>`)}
+    ${S_.rej.c>0&&html`<button type="button" class="flow__s rej" onClick=${()=>go("lab",{flt:"rej"})}><i>✕</i><b>مرفوض</b><span class="num">${fi(S_.rej.c)} <small>سبيكة</small></span><em class="num">${fg(S_.rej.w)} جم</em><small>يرجع للمحل</small></button>`}</div>`}
+function LabPage({L,can,toast,names,go,intent}){
+  const [flt,setFlt]=useState("open");const [ed,setEd]=useState({});const [edW,setEdW]=useState({});const [rejRow,setRejRow]=useState(null);const [why,setWhy]=useState("");
+  useEffect(()=>{if(!intent)return;if(intent.flt)setFlt(intent.flt);if(intent.lot)setLotF(intent.lot)},[intent]);const [busy,setBusy]=useState(false);const [err,setErr]=useState("");const [lotF,setLotF]=useState("");
   const lots=useMemo(()=>L.live.filter(e=>e._map==="lots").sort((a,b)=>String(b.ts).localeCompare(String(a.ts))),[L]);
   /* what is typed but not saved yet shows in the row straight away */
-  const all=useMemo(()=>lots.flatMap(lot=>{const lab={...(lot.lab||{})};Object.entries(ed).forEach(([k,v])=>{const [id,s]=k.split("|");if(id===lot.id&&v!=="")lab[s]={...(lab[s]||{}),k:n(v)}});
-    return lotLines({...lot,lab},L).map(r=>({...r,id:lot.id+"|"+r.serial,lot,saved:(lot.lab||{})[r.serial]||{},typed:ed[lot.id+"|"+r.serial]}))}).map(r=>({...r,st:labState(r)})),[lots,L,ed]);
+  const all=useMemo(()=>lots.flatMap(lot=>{const lab={...(lot.lab||{})};Object.entries(ed).forEach(([k,v])=>{const [id,s]=k.split("|");if(id===lot.id&&v!=="")lab[s]={...(lab[s]||{}),k:n(v)}});Object.entries(edW).forEach(([k,v])=>{const [id,s]=k.split("|");if(id===lot.id&&v!=="")lab[s]={...(lab[s]||{}),w:n(v)}});
+    return lotLines({...lot,lab},L).map(r=>({...r,id:lot.id+"|"+r.serial,lot,saved:(lot.lab||{})[r.serial]||{},typed:ed[lot.id+"|"+r.serial],typedW:edW[lot.id+"|"+r.serial]}))}).map(r=>({...r,st:labState(r)})),[lots,L,ed,edW]);
   const rows=all.filter(r=>(!lotF||r.lot.id===lotF)&&(flt==="all"||(flt==="open"?r.st==="wait"||r.st==="todo":flt==="ok"?r.st==="ok":flt==="rej"?r.st==="rej":r.st==="in")));
   const cnt=s=>all.filter(r=>(!lotF||r.lot.id===lotF)&&s.includes(r.st)).length;
   /* write a decision (or just the typed karat) for a set of rows; one write per sheet */
-  const apply=async(list,dec,msg)=>{if(!list.length)return;setErr("");const bad=list.find(r=>karatErr(r.typed!==undefined&&r.typed!==""?r.typed:r.saved.k,"المعمل للسبيكة "+r.serial));
+  const apply=async(list,dec,msg,reason)=>{if(!list.length)return;setErr("");const bad=list.find(r=>karatErr(r.typed!==undefined&&r.typed!==""?r.typed:r.saved.k,"المعمل للسبيكة "+r.serial));
     if(bad)return setErr(karatErr(bad.typed!==undefined&&bad.typed!==""?bad.typed:bad.saved.k,"المعمل للسبيكة "+bad.serial));
     setBusy(true);try{const by={};list.forEach(r=>{(by[r.lot.id]||(by[r.lot.id]={lot:r.lot,rs:[]})).rs.push(r)});const stamp={at:new Date().toISOString(),by:S.uid||null};
-      await commit(Object.values(by).map(({lot,rs})=>{const next={};Object.entries(lot.lab||{}).forEach(([s,x])=>{next[s]={k:n(x.k),w:n(x.w),ok:x.ok===true,rej:x.rej===true,...(x.at?{at:x.at,by:x.by||null}:{})}});
-        rs.forEach(r=>{const k=n(r.typed!==undefined&&r.typed!==""?r.typed:r.saved.k);const cur=next[r.serial]||{k:0,w:0,ok:false,rej:false};const chg=Math.abs(k-n(cur.k))>0.0001;
-          next[r.serial]=dec==="ok"?{k,w:n(cur.w),ok:true,rej:false,...stamp}:dec==="rej"?{k,w:n(cur.w),ok:false,rej:true,...stamp}:dec==="undo"?{k,w:n(cur.w),ok:false,rej:false}:{...cur,k,...(chg?{ok:false,rej:false}:{})}});
+      await commit(Object.values(by).map(({lot,rs})=>{const next={};Object.entries(lot.lab||{}).forEach(([s,x])=>{next[s]={k:n(x.k),w:n(x.w),ok:x.ok===true,rej:x.rej===true,why:x.rej===true?(x.why||""):"",...(x.at?{at:x.at,by:x.by||null}:{})}});
+        rs.forEach(r=>{const k=n(r.typed!==undefined&&r.typed!==""?r.typed:r.saved.k);const cur0=next[r.serial]||{k:0,w:0,ok:false,rej:false};const w=r.typedW!==undefined?n(r.typedW):n(cur0.w);const chg=Math.abs(k-n(cur0.k))>0.0001||Math.abs(w-n(cur0.w))>0.0001;const cur={...cur0,w};
+          next[r.serial]=dec==="ok"?{k,w:n(cur.w),ok:true,rej:false,why:"",...stamp}:dec==="rej"?{k,w:n(cur.w),ok:false,rej:true,why:reason||"",...stamp}:dec==="undo"?{k,w:n(cur.w),ok:false,rej:false,why:""}:{...cur,k,...(chg?{ok:false,rej:false,why:""}:{})}});
         return patchOp(lot,{lab:next})}));
-      setEd(o=>{const x={...o};list.forEach(r=>{delete x[r.id]});return x});toast(msg)}catch(e){setErr(errText(e))}setBusy(false)};
+      setEd(o=>{const x={...o};list.forEach(r=>{delete x[r.id]});return x});setEdW(o=>{const x={...o};list.forEach(r=>{delete x[r.id]});return x});toast(msg)}catch(e){setErr(errText(e))}setBusy(false)};
   const hasK=r=>(r.typed!==undefined&&r.typed!==""&&n(r.typed)>0)||n(r.saved.k)>0;
-  const pend=rows.filter(r=>(r.st==="wait"||r.st==="todo")&&hasK(r));const noK=rows.filter(r=>r.st==="wait"&&!hasK(r)).length;const dirty=rows.filter(r=>r.typed!==undefined&&r.typed!==""&&Math.abs(n(r.typed)-n(r.saved.k))>0.0001);
-  const okd=all.filter(r=>(!lotF||r.lot.id===lotF)&&r.st==="ok"&&r.typed===undefined);
+  const pend=rows.filter(r=>(r.st==="wait"||r.st==="todo")&&hasK(r));const noK=rows.filter(r=>r.st==="wait"&&!hasK(r)).length;const dirty=rows.filter(r=>(r.typed!==undefined&&r.typed!==""&&Math.abs(n(r.typed)-n(r.saved.k))>0.0001)||(r.typedW!==undefined&&Math.abs(n(r.typedW)-n(r.saved.w))>0.0001&&hasK(r)));
+  const okd=all.filter(r=>(!lotF||r.lot.id===lotF)&&r.st==="ok"&&r.typed===undefined&&r.typedW===undefined);
   const recv=async dest=>{if(!okd.length)return;setBusy(true);setErr("");try{await commit(okd.map(r=>entryOp("bars",{serial:r.serial,dest,weight:r2(r.useW),karat:r.useK,source:r.lot.source||"",note:"من كشف وارد",lot:r.lot.id}).op));toast(fi(okd.length)+" سبيكة → "+(dest==="shop"?"وارد محل":"الخزنة"))}catch(e){setErr(errText(e))}setBusy(false)};
   const who=id=>(id&&names&&names[id]&&(names[id].name||names[id].username))||"";
+  /* how each shop's sheets compare with the lab: karat difference, and what that is worth in fine gold */
+  const shops=useMemo(()=>{const M={};all.forEach(r=>{const k=r.lot.source||"بدون اسم";const m=M[k]||(M[k]={id:k,name:k,bars:0,tested:0,sdk:0,fine:0,rej:0,w:0});m.bars++;m.w+=n(r.weight);if(r.st==="rej")m.rej++;
+      if(r.hasLab){m.tested++;m.sdk+=r.dk;m.fine+=r.useW*r.useK/FINE-n(r.weight)*n(r.karat)/FINE}});return Object.values(M).map(m=>({...m,avg:m.tested?m.sdk/m.tested:0}))},[all]);
+  const open=useMemo(()=>lots.map(lot=>{const rs=all.filter(r=>r.lot.id===lot.id);const c=s=>rs.filter(r=>s.includes(r.st)).length;return {id:lot.id,lot,name:lot.source||"بدون اسم",d:lot._date,n:rs.length,wait:c(["wait","todo"]),ok:c(["ok"]),rej:c(["rej"]),inn:c(["in"]),w:rs.reduce((a,r)=>a+n(r.weight),0)}}).filter(x=>x.wait+x.ok>0),[lots,all]);
+  const selLot=lotF&&lots.find(l=>l.id===lotF);
   const cols=[{key:"serial",label:"رقم السبيكة",render:r=>html`<span class="num strong">${r.serial}</span>${r.desc?html`<span class="sub">${r.desc}</span>`:null}`},
     {key:"lot",label:"الكشف",get:r=>(r.lot.source||"")+" "+r.lot._date,render:r=>html`${r.lot.source||"بدون اسم"}<span class="sub num">${r.lot._date}</span>`},
     {key:"weight",label:"الوزن",num:1,get:r=>n(r.weight),render:r=>fg(n(r.weight))},
     {key:"karat",label:"عيار الكشف",num:1,get:r=>n(r.karat),render:r=>fk(r.karat)},
     {key:"labk",label:"عيار المعمل",num:1,sort:false,get:r=>r.hasLab?n(r.lab.k):"",render:r=>r.st==="in"||!can?(r.hasLab?html`<span class="strong">${fk(r.lab.k)}</span>`:"—"):html`<${Num} id=${"lb-k-"+r.serial} ph="اكتب العيار" value=${r.typed!==undefined?r.typed:(n(r.saved.k)>0?String(r.saved.k):"")} set=${v=>{setErr("");setEd(o=>({...o,[r.id]:v}))}}/>`},
-    {key:"dk",label:"الفرق",num:1,get:r=>r.hasLab?r2(r.dk):"",render:r=>r.hasLab?html`<span dir="ltr" class=${"num "+(Math.abs(r.dk)>KTOL?"neg strong":"")}>${(r.dk>0?"+":"")+r2(r.dk)}</span>`:"—"},
-    {key:"st",label:"القرار",get:r=>LAB_ST[r.st][0],render:r=>html`<${Badge} tone=${LAB_ST[r.st][1]}>${r.st==="todo"&&r.match?"مطابق — مستني قرار":LAB_ST[r.st][0]}</${Badge}>${r.saved.at&&(r.st==="ok"||r.st==="rej")?html`<span class="sub">${who(r.saved.by)}</span>`:null}`},
+    {key:"labw",label:"وزن المعمل",num:1,sort:false,get:r=>n(r.lab.w)||"",render:r=>r.st==="in"||!can?(n(r.lab.w)>0?fg(n(r.lab.w)):"—"):html`<${Num} id=${"lb-w-"+r.serial} ph=${fg(n(r.weight))} value=${r.typedW!==undefined?r.typedW:(n(r.saved.w)>0?String(r.saved.w):"")} set=${v=>{setErr("");setEdW(o=>({...o,[r.id]:v}))}}/>`},
+    {key:"dk",label:"فرق العيار",num:1,get:r=>r.hasLab?r2(r.dk):"",render:r=>r.hasLab?html`<span dir="ltr" class=${"num "+(Math.abs(r.dk)>KTOL?"neg strong":"")}>${(r.dk>0?"+":"")+r2(r.dk)}</span>`:"—"},
+    {key:"st",label:"القرار",get:r=>LAB_ST[r.st][0],render:r=>html`<${Badge} tone=${LAB_ST[r.st][1]}>${r.st==="todo"&&r.match?"مطابق — مستني قرار":LAB_ST[r.st][0]}</${Badge}>${r.st==="rej"&&r.saved.why?html`<span class="sub">${r.saved.why}</span>`:null}${n(r.lab.w)>0&&Math.abs(r.dw)>WTOL?html`<span class="sub num" dir="ltr">وزن ${(r.dw>0?"+":"")+fg(r.dw)}</span>`:null}${r.saved.at&&(r.st==="ok"||r.st==="rej")?html`<span class="sub">${who(r.saved.by)}</span>`:null}`},
     ...(can?[{key:"act",label:"",sort:false,get:()=>"",render:r=>r.st==="in"?html`<span class="sub num">${fg(n(r.bar.weight))} · ${fk(r.bar.karat)}</span>`:html`<span class="lb-act">
       ${r.st!=="ok"&&html`<button class="btn sm p" id=${"lb-ok-"+r.serial} disabled=${busy||!hasK(r)} onClick=${()=>apply([r],"ok","اتوافق على "+r.serial)}>موافق</button>`}
-      ${r.st!=="rej"&&html`<button class="btn sm" id=${"lb-no-"+r.serial} disabled=${busy||!hasK(r)} onClick=${()=>apply([r],"rej","اترفضت "+r.serial)}>مرفوض</button>`}
+      ${r.st!=="rej"&&html`<button class="btn sm" id=${"lb-no-"+r.serial} disabled=${busy||!hasK(r)} onClick=${()=>{setWhy("");setErr("");setRejRow(r)}}>مرفوض</button>`}
       ${(r.st==="ok"||r.st==="rej")&&html`<button class="btn ghost sm" id=${"lb-un-"+r.serial} disabled=${busy} onClick=${()=>apply([r],"undo","رجع القرار على "+r.serial)}>تراجع</button>`}</span>`}]:[])];
   return html`<${React.Fragment}>
     <${PH} title="ورقة المعمل" desc="بعد استلام الكشف من المحل: اكتب عيار المعمل لكل سبيكة، ووافق أو ارفض. الموافق عليه بيدخل الرصيد بعيار المعمل.">
       <button id="lb-print" class="btn" onClick=${()=>printHtml(labSheetHtml(rows,""),toast)}><${I} n="receipt"/>طباعة الورقة</button></${PH}>
+    <${IntakeFlow} L=${L} go=${go} at=${flt==="ok"?"ok":"lab"}/>
+    ${open.length>0&&!lotF&&html`<${Card} title="كشوف لسه مفتوحة" sub="اضغط على الكشف تشتغل عليه لوحده"><div class="lb-lots">${open.map(x=>html`<button key=${x.id} type="button" class="lb-lot" onClick=${()=>{setLotF(x.id);setFlt("all")}}><b>${x.name}</b><span class="num">${x.d} · ${fi(x.n)} سبيكة · ${fg(x.w)} جم</span>
+        <span class="lb-bar" role="img" aria-label=${"مستني "+x.wait+"، موافق "+x.ok+"، مرفوض "+x.rej+"، دخل الرصيد "+x.inn}>${x.inn>0&&html`<i class="in" style=${{flex:x.inn}}></i>`}${x.ok>0&&html`<i class="ok" style=${{flex:x.ok}}></i>`}${x.rej>0&&html`<i class="rej" style=${{flex:x.rej}}></i>`}${x.wait>0&&html`<i class="wait" style=${{flex:x.wait}}></i>`}</span>
+        <small>${x.wait?fi(x.wait)+" مستني المعمل":""}${x.wait&&x.ok?" · ":""}${x.ok?fi(x.ok)+" موافق مستني يدخل":""}</small></button>`)}</div></${Card}>`}
+    ${selLot&&html`<${Card} title=${"كشف "+(selLot.source||"بدون اسم")} sub=${selLot._date+(selLot.note?" · "+selLot.note:"")} actions=${html`<button class="btn sm" id="lb-lot-x" onClick=${()=>{setLotF("");setFlt("open")}}>كل الكشوف</button>`} body=${true}>
+      <div class="g2e"><div><div class="sect" style=${{margin:"0 0 6px"}}>كشف المحل</div><${FileView} coll="bars" k=${selLot.id+"-shop"} can=${can} label="رفع كشف المحل" toast=${toast}/></div>
+        <div><div class="sect" style=${{margin:"0 0 6px"}}>تقرير المعمل</div><${FileView} coll="bars" k=${selLot.id+"-lab"} can=${can} label="رفع تقرير المعمل" toast=${toast}/></div></div></${Card}>`}
     <div class="kpis"><${Kpi} icon="clock" label="مستني المعمل أو القرار" value=${fi(cnt(["wait","todo"]))} unit="سبيكة"/><${Kpi} icon="check" label="موافق عليه ولسه ما دخلش الرصيد" value=${fi(cnt(["ok"]))} unit="سبيكة"/><${Kpi} icon="alert" label="مرفوض" value=${fi(cnt(["rej"]))} unit="سبيكة"/><${Kpi} icon="bar" label="دخل الرصيد" value=${fi(cnt(["in"]))} unit="سبيكة"/></div>
     <${Card} title="السبائك" actions=${html`<div class="ph__a">${err&&html`<span class="msg" role="alert">${err}</span>`}
         ${can&&dirty.length>0&&html`<button id="lb-save" class="btn" disabled=${busy} onClick=${()=>apply(dirty,"keep","اتحفظ عيار المعمل لـ "+fi(dirty.length)+" سبيكة")}>حفظ العيارات (${fi(dirty.length)})</button>`}
@@ -4777,6 +4864,12 @@ function LabPage({L,can,toast,names,go}){
     </${Card}>
     ${can&&okd.length>0&&html`<div class="note ok" id="lb-recv"><${I} n="check"/><span><b class="num">${fi(okd.length)}</b> سبيكة موافق عليها ولسه ما دخلتش الرصيد (${fg(okd.reduce((a,r)=>a+r.useW,0))} جم). دخّلها بعيار المعمل:
       <button class="btn sm" id="lb-to-shop" style=${{marginInlineStart:"8px"}} disabled=${busy} onClick=${()=>recv("shop")}>الكل → وارد محل</button> <button class="btn sm" id="lb-to-vault" disabled=${busy} onClick=${()=>recv("vault")}>الكل → الخزنة</button> <button class="btn ghost sm" onClick=${()=>go("bars")}>أو سبيكة سبيكة من الكشف</button></span></div>`}
+    ${shops.some(m=>m.tested>0)&&html`<${Card} title="فروق المحلات" sub="عيار المعمل مقابل عيار كشف كل محل، وقيمة الفرق بالفاين (سالب = المحل كاتب عيار أعلى من الحقيقي)">
+      <${DataTable} cols=${[{key:"name",label:"المحل",render:r=>html`<span class="strong">${r.name}</span>`},{key:"bars",label:"السبائك",num:1,render:r=>fi(r.bars)},{key:"tested",label:"اتحللت",num:1,render:r=>fi(r.tested)},{key:"avg",label:"متوسط فرق العيار",num:1,get:r=>r2(r.avg),render:r=>r.tested?html`<span dir="ltr" class=${"num "+(r.avg<-KTOL?"neg strong":"")}>${(r.avg>0?"+":"")+r.avg.toFixed(2)}</span>`:"—"},{key:"fine",label:"فرق الفاين (جم)",num:1,get:r=>r3(r.fine),render:r=>r.tested?html`<span dir="ltr" class=${"num "+(r.fine<-0.005?"neg strong":"")}>${(r.fine>0?"+":"")+fg3(r.fine)}</span>`:"—"},{key:"rej",label:"مرفوض",num:1,render:r=>r.rej?html`<span class="neg strong">${fi(r.rej)}</span>`:"—"}]} rows=${shops} sort=${["fine","asc"]} pageSize=${20}/></${Card}>`}
+    ${rejRow&&html`<${Sheet} title="رفض سبيكة" sub=${rejRow.serial+" · "+fg(n(rejRow.weight))+" جم"} onClose=${()=>setRejRow(null)} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${()=>setRejRow(null)}>إلغاء</button><button id="lb-rej-save" class="btn p" disabled=${busy} onClick=${async()=>{if(why.trim().length<3)return setErr("اكتب سبب الرفض.");const r=rejRow;setRejRow(null);await apply([r],"rej","اترفضت "+r.serial,why.trim())}}>رفض السبيكة</button>`}>
+      <${Calc} items=${[["عيار الكشف",fk(rejRow.karat)],["عيار المعمل",fk(rejRow.typed!==undefined&&rejRow.typed!==""?rejRow.typed:rejRow.saved.k)],["الفرق",(rejRow.dk>0?"+":"")+r2(rejRow.dk),rejRow.dk<-KTOL?"neg":""]]}/>
+      <${F} full label="سبب الرفض" hint="بيتسجل مع السبيكة ويتطبع في ورقة المعمل"><input id="lb-why" class="in" placeholder="مثال: العيار أقل من الكشف بـ 32" value=${why} onInput=${e=>{setErr("");setWhy(e.target.value)}}/></${F}>
+    </${Sheet}>`}
   </${React.Fragment}>`}
 
 function BarsPage({L,can,toast,names,role,open,intent,go,workers,perm}){
@@ -4803,7 +4896,8 @@ function BarsPage({L,can,toast,names,role,open,intent,go,workers,perm}){
     {key:"nr",label:"اتحوّل",num:1,render:r=>html`${fi(r.nr)} / ${fi(r.nb)}`},
     {key:"stt",label:"الحالة",sort:false,cls:"keep",render:r=>r.void?html`<${Badge} tone="bad">ملغى</${Badge}>`:r.nr>=r.nb?html`<${Badge} tone="ok">اكتمل</${Badge}>`:r.nm>=r.nb?html`<${Badge} tone="gold">جاهز للتحويل</${Badge}>`:html`<${Badge} tone="warn">منتظر المعمل</${Badge}>`}];
   return html`<${React.Fragment}>
-    <${PH} title="وارد محل" desc="ارفع كشف السبائك وكشف المعمل، والسبيكة المطابقة تتحول بضغطة للحل أو لوارد محل أو للخزنة">${can&&html`<button class="btn" onClick=${()=>setSheet(true)}><${I} n="plus"/>استلام سبيكة واحدة</button><button class="btn p" onClick=${()=>setLotSheet(true)}><${I} n="clip"/>كشف وارد جديد</button>`}</${PH}>
+    <${PH} title="وارد محل" desc="سجّل كشف المحل هنا، والعيار والقرار في «ورقة المعمل»، وبعدها السبيكة تتحول للحل أو لوارد محل أو للخزنة">${can&&html`<button class="btn" onClick=${()=>setSheet(true)}><${I} n="plus"/>استلام سبيكة واحدة</button><button class="btn p" onClick=${()=>setLotSheet(true)}><${I} n="clip"/>كشف وارد جديد</button>`}</${PH}>
+    <${IntakeFlow} L=${L} go=${go} at="all"/>
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">
       <${Kpi} icon="bar" label="رصيد وارد محل" value=${fg(L.P.shop.w)} unit="جم" sub=${"فاين "+fg(L.P.shop.f)}/>
@@ -4875,7 +4969,7 @@ function LotView({lot,L,workers,can,canRefine,toast,open,onClose}){
   useEffect(()=>{if(!dirty)setLab(JSON.parse(JSON.stringify(lot.lab||{})))},[lot]);
   const rows=lotLines({...lot,lab},L);const ok=!lot.void&&can;
   const upLab=(s,k,v)=>{setDirty(true);setLab(o=>({...o,[s]:{...(o[s]||{}),[k]:v,ok:false,rej:false}}))};
-  const patchLab=async(next,msg)=>{setBusy(true);setErr("");try{const clean={};for(const [s,x] of Object.entries(next))clean[s]={k:n(x.k),w:n(x.w),ok:x.ok===true,rej:x.rej===true&&x.ok!==true,...(x.at?{at:x.at,by:x.by||null}:{})};await commit([patchOp(lot,{lab:clean})]);setDirty(false);toast(msg)}catch(e){setErr(errText(e))}setBusy(false)};
+  const patchLab=async(next,msg)=>{setBusy(true);setErr("");try{const clean={};for(const [s,x] of Object.entries(next))clean[s]={k:n(x.k),w:n(x.w),ok:x.ok===true,rej:x.rej===true&&x.ok!==true,why:x.rej===true&&x.ok!==true?(x.why||""):"",...(x.at?{at:x.at,by:x.by||null}:{})};await commit([patchOp(lot,{lab:clean})]);setDirty(false);toast(msg)}catch(e){setErr(errText(e))}setBusy(false)};
   const barBody=(r,dest)=>({serial:r.serial,dest,weight:r2(r.useW),karat:r.useK,source:lot.source||"",note:"من كشف وارد",lot:lot.id});
   const recv=async(list,dest)=>{if(!list.length)return;setBusy(true);setErr("");try{await commit(list.map(r=>entryOp("bars",barBody(r,dest)).op));toast(fi(list.length)+" سبيكة → "+(dest==="shop"?"وارد محل":"الخزنة"))}catch(e){setErr(errText(e))}setBusy(false)};
   const ready=rows.filter(r=>!r.bar&&r.okd);

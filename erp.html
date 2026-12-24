@@ -5081,6 +5081,8 @@ const jobOut=e=>e.job==="mfg"?(e.lines||[]).reduce((a,l)=>a+n(l.scale),0):n(e.ou
 const jobItems=(e,catalog)=>(e.lines||[]).filter(l=>l.item).map(l=>(catalog[l.item]?.name||"صنف")+" × "+fi(n(l.count))).join("، ");
 const stripItems=(e,catalog)=>(e.slines||[]).filter(l=>n(l.w)>0&&(l.item||n(l.k)||(e.slines||[]).length>1)).map(l=>(l.item?(catalog[l.item]?.name||"صنف"):"بدون صنف")+" "+fg(n(l.w))+(n(l.k)?" عيار "+fk(l.k):"")).join("، ");
 async function startJob(job,w,body){const J=JOBS[job];return addEntry("sessions",{worker:w.id,wname:w.name,dept:J.dept,task:J.label,job,...body,start:new Date().toISOString(),end:null},today())}
+const dayHoursOf=(wid,skip)=>{const t=today();return ((S.L&&S.L.live)||[]).filter(e=>e._map==="sessions"&&e.worker===wid&&e.end&&!(skip||[]).includes(e.id)&&dkey(new Date(e.end))===t).reduce((a,e)=>a+sesHours(e),0)};
+async function creditHelper(e,now,h){if(!e.helper)return;await addEntry("sessions",{worker:e.helper,wname:e.hname||"",dept:e.dept||"",task:"مساعد — "+(e.task||(JOBS[e.job]?JOBS[e.job].label:"")),job:"",helpOf:e.id,start:e.start,end:now,hours:r2(hrs(new Date(now)-new Date(e.start))),workH:r2(h),pcs:0,weight:0,note:"مساعد "+(e.wname||"")})}
 async function closeTimer(s,extra){const end=new Date().toISOString();await stopSession(s,{end,hours:r2(hrs(new Date(end)-new Date(s.start))),...extra})}
 const runningOf=(L,job)=>L.live.filter(e=>e._map==="sessions"&&e.job===job&&!e.end).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
 function SrcLabel({s}){return html`<${Badge} tone=${s==="strips"?"info":s==="shop"?"warn":"gold"}>${POOL[s]||"—"}</${Badge}>`}
@@ -5102,10 +5104,14 @@ function RefineAllSheet({jobs,config,toast,onClose}){const [w,setW]=useState("")
     if(PW>0&&karatErr(pk,"القشر"))return setErr(karatErr(pk,"القشر"));
     if(fineOut+peelF>fineIn+0.01)return setErr("الخارج"+(PW>0?" مع القشر":"")+" ("+fg3(fineOut+peelF)+" جم فاين) أكبر من اللي دخل ("+fg3(fineIn)+"). راجع الوزن أو العيار.");if(over&&why.trim().length<3)return setErr("الخسية "+fg3(loss)+" جم أكبر من الحد ("+fg(limit)+"). اكتب السبب.");
     setBusy(true);try{const now=new Date().toISOString();const batch=newId();let left=r2(W),pleft=r3(PW);const ops={};
+      /* the bars of one batch ran side by side: the time between the first handover and now is credited once, shared over the bars */
+      const nowMs=new Date(now).getTime();const iv=jobs.map(e=>[new Date(e.start).getTime(),nowMs]).sort((a,b)=>a[0]-b[0]);let un=0,cur=null;iv.forEach(x=>{if(!cur||x[0]>cur[1]){if(cur)un+=cur[1]-cur[0];cur=[x[0],x[1]]}else cur[1]=Math.max(cur[1],x[1])});if(cur)un+=cur[1]-cur[0];
+      const durs=jobs.map(e=>Math.max(0,nowMs-new Date(e.start).getTime()));const dsum=durs.reduce((a,b)=>a+b,0)||1;const share=durs.map(d=>r2(hrs(un)*d/dsum));
       jobs.forEach((e,i)=>{const ow=i===jobs.length-1?r2(left):r2(W*fin[i]/fineIn);left=r2(left-ow);const pwi=PW>0?(i===jobs.length-1?r3(pleft):r3(PW*fin[i]/fineIn)):0;pleft=r3(pleft-pwi);const ls=r3(fin[i]-ow*K/FINE-pwi*PK/FINE);
-        const op=patchOp(e,{end:now,hours:r2((new Date(now)-new Date(e.start))/36e5),retW:0,loss:ls,note:e.note||"",outW:ow,pcs:0,weight:ow,outK:K,...(pwi>0?{peelW:pwi,peelK:PK}:{}),...(Math.abs(K-OUT_K)<0.0001?{lossMode:"w"}:{}),batchOut:batch,closedBy:S.uid||null,...(over?{lossReason:why.trim()}:{})});
+        const op=patchOp(e,{end:now,hours:r2((new Date(now)-new Date(e.start))/36e5),...(jobs.length>1?{workH:share[i]}:{}),retW:0,loss:ls,note:e.note||"",outW:ow,pcs:0,weight:ow,outK:K,...(pwi>0?{peelW:pwi,peelK:PK}:{}),...(Math.abs(K-OUT_K)<0.0001?{lossMode:"w"}:{}),batchOut:batch,closedBy:S.uid||null,...(over?{lossReason:why.trim()}:{})});
         if(ops[op.path])Object.assign(ops[op.path].data.sessions,op.data.sessions);else ops[op.path]={path:op.path,data:{...op.data,sessions:{...op.data.sessions}}}});
-      await commit(Object.values(ops));toast("اتستلم من "+(jobs[0].wname||"العامل")+" "+fi(jobs.length)+" سبيكة — "+fg(W)+" جم عيار "+fk(K)+" · خسية "+fg3(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
+      await commit(Object.values(ops));const hp={};jobs.forEach((e,i)=>{if(e.helper){const x=hp[e.helper]||(hp[e.helper]={e,h:0});x.h+=jobs.length>1?share[i]:hrs(durs[i])}});for(const x of Object.values(hp))await creditHelper(x.e,now,x.h);
+      toast("اتستلم من "+(jobs[0].wname||"العامل")+" "+fi(jobs.length)+" سبيكة — "+fg(W)+" جم عيار "+fk(K)+" · الوقت وقف: "+fh(hrs(un))+" · رصيده النهارده "+fh(dayHoursOf(jobs[0].worker,jobs.map(e=>e.id))+hrs(un))+" · خسية "+fg3(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
   return html`<${Sheet} title="استلام الكل من الحل" sub=${(jobs[0].wname||"")+" · "+fi(jobs.length)+" سبيكة"} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="ra-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>استلام</button>`}>
     <${Calc} items=${[["اللي مع العامل",fg(T.w)+" جم قائم"],["على عيار 875 (21)",fg(T.k21)+" جم"],["على عيار 999.9 (24)",fg(T.k24)+" جم","hl"]]}/>
     <div class="fg"><${F} label="الوزن بعد المصفاة (جم)" hint="وزن الناتج كله مرة واحدة"><${Num} id="ra-w" value=${w} set=${v=>{setErr("");setW(v)}}/></${F}><${F} label="عيار الخارج من المصفاة"><${Num} id="ra-k" ph="اكتب العيار" value=${k} set=${v=>{setErr("");setK(v)}}/></${F}>
@@ -5337,7 +5343,8 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
       /* no separate casting weight in this flow: it is stored equal to the received weight, so the whole difference shows as cutting loss */
       if(mfg)Object.assign(body,{lines:lns,castW:r3(base-doneW),cutW:r3(n(f.cutW)-doneW),...(doneW?{cutWFull:r3(n(f.cutW))}:{}),castLoss:0,cutLoss:r3(cutL),...(weighed?{finLoss:r3(finL),remCalc:r3(rem)}:{}),added:r3(n(f.added)),pcs,weight:r3(sc)});
       else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:rk,...(n(f.peelW)>0?{peelW:r3(n(f.peelW)),peelK:n(f.peelK)}:{}),...(Math.abs(rk-OUT_K)<0.0001?{lossMode:"w"}:{})}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
-      await stopSession(e,body);toast("استُلم من "+e.wname+" — "+(overT?fh(whV)+" ساعة شغل":fhs(ms))+" · خسية "+fg3(loss));
+      await stopSession(e,body);const hNow=overT?whV:hrs(ms);await creditHelper(e,now,hNow);
+      toast("استُلم من "+e.wname+" — الوقت وقف: "+(overT?fh(whV)+" ساعة شغل":fhs(ms))+" · رصيده النهارده "+fh(dayHoursOf(e.worker,[e.id])+hNow)+(e.helper?" · واتحسب للمساعد "+(e.hname||""):"")+" · خسية "+fg3(loss));
       /* what is still owed on the order: shown before leaving, with one tap to hand out the weight for it */
       if(mfg&&need.some(x=>x.left>0)){setFin({need,pcs,sc:r3(sc),rw:r3(rw),loss:r3(loss)});setBusy(false);return}
       onClose()}
@@ -7086,7 +7093,10 @@ function dayData(L,catalog,d){
     sales:{t:sum(E.filter(e=>e._map==="sales"),e=>n(e.total)),c:sum(E.filter(e=>e._map==="sales"),e=>(e.lines||[]).reduce((a,l)=>a+n(l.count),0))},
     refineOut:sum(L.live.filter(e=>e._map==="sessions"&&e.job==="refine"&&endDay(e)===d),e=>n(e.outW)),refineIn:sum(E.filter(e=>e._map==="sessions"&&e.job==="refine"),e=>n(e.inW)),
     stripOut:sum(L.live.filter(e=>e._map==="sessions"&&e.job==="strip"&&endDay(e)===d),e=>n(e.outW)),stripIn:sum(E.filter(e=>e._map==="sessions"&&e.job==="strip"),e=>n(e.inW)),
-    mfgIn:sum(E.filter(e=>e._map==="sessions"&&e.job==="mfg"),e=>n(e.inW)),lossAll:sum(L.losses.filter(x=>x._date===d),x=>x.w),
+    mfgIn:sum(E.filter(e=>e._map==="sessions"&&e.job==="mfg"&&!e.contOf),e=>n(e.inW)),
+    mfgPrev:sum(L.live.filter(e=>e._map==="sessions"&&e.job==="mfg"&&e._date<d&&(!e.end||endDay(e)>=d)),e=>n(e.inW)),
+    mfgRet:sum(L.live.filter(e=>e._map==="sessions"&&e.job==="mfg"&&e.end&&!e.partial&&endDay(e)===d),e=>n(e.retW)),
+    mfgWith:sum(L.live.filter(e=>e._map==="sessions"&&e.job==="mfg"&&e._date<=d&&(!e.end||endDay(e)>d)),e=>n(e.inW)),lossAll:sum(L.losses.filter(x=>x._date===d),x=>x.w),
     ses:E.filter(e=>e._map==="sessions"),evals:Object.fromEntries(E.filter(e=>e._map==="evals").map(e=>[e.worker,e]))}
 }
 function workerDay(w,D,limit){
@@ -7116,7 +7126,7 @@ function DailyReport({L,catalog,workers,config,can,toast,open,dailies}){
   const bad=wd.filter(r=>evd[r.id]?.rating==="bad"||(!evd[r.id]&&r.auto[0]==="bad")).length;
   const stage=[["الحل","drop",[["اتسلّم للحل",fg(D.refineIn)+" جم"],["خرج عيار 999.9",fg(D.refineOut)+" جم"]]],
     ["الشرايط","strips",[["اتسلّم",fg(D.stripIn)+" جم"],["شرايط جاهزة",fg(D.stripOut)+" جم"]]],
-    ["التصنيع","flame",[["المتسلم",fg(D.mfgIn||D.received)+" جم"],["المُنتج",fi(D.made)+" قطعة · "+fg(D.madeW)+" جم"],["خسية السبك",fg(mfgPart(L,d,"cast"))+" جم"],["خسية التقطيع",fg(mfgPart(L,d,"cut"))+" جم"],["إجمالي الخسية",fg(D.kh)+" جم",D.kh>limit]]],
+    ["التصنيع","flame",[...(D.mfgPrev>0.004?[["مع العمال من قبل كده",fg(D.mfgPrev)+" جم"]]:[]),["المتسلم النهارده",fg(D.mfgIn||D.received)+" جم"],["المُنتج",fi(D.made)+" قطعة · "+fg(D.madeW)+" جم"],["كسر راجع للخزنة",fg(D.mfgRet)+" جم"],["لسه مع العمال",fg(D.mfgWith)+" جم"],["خسية السبك",fg(mfgPart(L,d,"cast"))+" جم"],["خسية التقطيع",fg(mfgPart(L,d,"cut"))+" جم"],["إجمالي الخسية",fg(D.kh)+" جم",D.kh>limit]]],
     ["التجهيز","prep",[["سُلم للتجهيز",fi(D.prep.c)+" قطعة · "+fg(D.prep.w)+" جم"]]],
     ["الدمغة","stamp",[["سُلم للدمغة",fi(D.hmOut.c)+" قطعة · "+fi(D.hmOut.b)+" علبة"],["استُلم من الدمغة",fi(D.hmIn.c)+" قطعة · "+fg(D.hmIn.w)+" جم"],["مرتجع",fi(D.hmRet.c)+" قطعة",D.hmRet.c>0],["رسوم",fm(D.hmOut.fee)+" ج.م"]]],
     ["مراجعة الجودة","shield",[["اعتُمد",fi(D.qcOk.c)+" قطعة"],["رُفض",fi(D.qcBad.c)+" قطعة",D.qcBad.c>0]]],

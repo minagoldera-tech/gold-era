@@ -4177,10 +4177,10 @@ const LOGO="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHB
 const {useState,useEffect,useMemo,useRef,useCallback}=React;
 const html=htm.bind(React.createElement);
 /* ---------- domain ---------- */
-const LOC={vault:"الخزنة",prep:"التجهيز",hallmark:"الدمغة",comp:"خزنة الاستكمال",hscrap:"كسر دمغة",qc:"مراجعة الجودة",finish:"التشطيب",packed:"التغليف",master:"المعلم",sold:"مباع"};
-const LOC_ORDER=["vault","prep","hallmark","comp","qc","finish","packed","master","hscrap","sold"];
+const LOC={vault:"الخزنة",prep:"التجهيز",hallmark:"الدمغة",comp:"خزنة الاستكمال",hscrap:"كسر دمغة",qc:"مراجعة الجودة",finish:"التشطيب",tumble:"الهزاز",packed:"التغليف",master:"المعلم",sold:"مباع"};
+const LOC_ORDER=["vault","prep","hallmark","comp","qc","finish","tumble","packed","master","hscrap","sold"];
 const LOC_COLOR={vault:"var(--gold)",prep:"var(--chart)",hallmark:"var(--bad)",qc:"var(--ok)",finish:"var(--warn)",packed:"var(--info)",master:"var(--gold-ink)",sold:"var(--muted)"};
-const LOC_PAGE={comp:"hallmark",hscrap:"stock",vault:"stock",prep:"prep",hallmark:"hallmark",qc:"qc",finish:"finish",packed:"finish",master:"stock",sold:"sales"};
+const LOC_PAGE={tumble:"finish",comp:"hallmark",hscrap:"stock",vault:"stock",prep:"prep",hallmark:"hallmark",qc:"qc",finish:"finish",packed:"finish",master:"stock",sold:"sales"};
 const KARATS=[[1000,"24 — 1000"],[999.9,"24 — 999.9"],[995,"24 — 995"],[875,"21 — 875"],[750,"18 — 750"]];
 const karatErr=(v,what)=>!(n(v)>0)?"اكتب عيار "+what+".":n(v)>1000?"عيار "+what+" أقصاه 1000.":"";
 const karatLabel=k=>{const f=KARATS.find(x=>+x[0]===+k);return f?f[1]:String(k)};
@@ -4227,7 +4227,9 @@ const ACTIONS={
   to_comp:{label:"لخزنة الاستكمال (مش مدموغ)",from:["qc","hallmark","finish"],to:"comp",badge:"ret"},
   comp_hallmark:{label:"من الاستكمال للدمغة",from:["comp"],to:"hallmark",boxes:true,bags:true,badge:"recv"},
   hm_scrap:{label:"كسر دمغة (شيشني)",from:["hallmark","qc","comp"],to:"hscrap",badge:"ret"},
-  pack:{label:"تغليف",from:["finish"],to:"packed",boxes:true,worker:true,workerOpt:true,badge:"prep",closeJob:"pack",closeFrom:"finish",closeBy:"worker"},
+  to_tumble:{label:"تسليم للهزاز",from:["finish"],to:"tumble",badge:"prep"},
+  from_tumble:{label:"رجوع من الهزاز للتشطيب",from:["tumble"],to:"finish",badge:"ret"},
+  pack:{label:"تغليف",from:["finish","tumble"],to:"packed",boxes:true,worker:true,workerOpt:true,badge:"prep",closeJob:"pack",closeFrom:"finish",closeBy:"worker"},
   to_master:{label:"تسليم المعلم",from:["packed","finish"],to:"master",worker:true,badge:"done"},
   v_qc:{label:"من الخزنة لمراجعة الجودة",from:["vault"],to:"qc",badge:"dlv"},
   v_finish:{label:"من الخزنة للتشطيب",from:["vault"],to:"finish",badge:"done"},
@@ -4241,7 +4243,7 @@ const STAGES={
   prep:{loc:"prep",job:"prep",title:"التجهيز",sub:"تجهيز ( هزاز + ماتور + بلص ) — من الخزنة، والوقت يبدأ تلقائياً عند التسليم للعامل",actions:["to_prep","prep_back"]},
   hallmark:{loc:"hallmark",also:"comp",title:"الدمغة",sub:"تسليم دمغة، استلام دمغة، مرتجع للدمغة — اللي رجع مش مدموغ بيتحط في خزنة الاستكمال ويروح الدمغة تاني، والشيشني بيتسجل كسر دمغة",actions:["to_hallmark","from_hallmark","back_hallmark","to_comp","comp_hallmark","hm_scrap"]},
   qc:{loc:"qc",job:"qc",title:"مراجعة الجودة",sub:"بعد التصنيع والبلص والدمغة: كل قطعة تتراجع — المعتمد يروح للتشطيب، والمرفوض يرجع للتجهيز أو للدمغة بالسبب",actions:["qc_pass","qc_rework","qc_rehall"]},
-  finish:{loc:"finish",also:"packed",job:"pack",title:"التشطيب والتغليف",sub:"ما اعتمدته مراجعة الجودة: الهزاز، ثم التغليف وتسليم المعلم",actions:["pack","to_master"]}
+  finish:{loc:"finish",also:"packed",job:"pack",title:"التشطيب والتغليف",sub:"ما اعتمدته مراجعة الجودة: الهزاز، ثم التغليف وتسليم المعلم — القطع بتتسلّم للهزاز وتتغلّف منه",actions:["pack","to_tumble","from_tumble","to_master"]}
 };
 const WORKS=["هزاز","ماتور","بلص","نشتبه 1","نشتبه 2","قشط"];
 const QC_REASONS=["خدش / عيب سطح","وزن غير مطابق","دمغة غير واضحة","تشطيب ضعيف","مقاس / شكل","أخرى"];
@@ -4530,7 +4532,7 @@ function voidBlock(e,L,catalog){const it=catalog[e.item]?.name||"الصنف";
 function EntrySheet({e,L,catalog,customers,names,role,perm,onClose,toast}){
   const [reason,setReason]=useState("");const [ask,setAsk]=useState(false);const [busy,setBusy]=useState(false);const [err,setErr]=useState("");
   const mgr=!!(perm&&perm.void);
-  const doVoid=async()=>{if(reason.trim().length<3)return setErr("اكتب سبب الإلغاء.");const blk=voidBlock(e,L,catalog);if(blk)return setErr(blk);setBusy(true);try{await voidEntry(e,reason.trim());toast("أُلغي القيد");onClose()}catch(er){setErr(errText(er))}setBusy(false)};
+  const doVoid=async()=>{if(reason.trim().length<3)return setErr("اكتب سبب الإلغاء.");const blk=voidBlock(e,L,catalog);if(blk)return setErr(blk);setBusy(true);try{if(!isBoss()){await askApproval({kind:"void",map:e._map,date:e._date,eid:e.id,reason:reason.trim(),desc:describe(e,catalog,customers)});toast("اتبعت طلب الإلغاء للمالك — القيد زي ما هو لحد ما يوافق");onClose();return}await voidEntry(e,reason.trim());toast("أُلغي القيد");onClose()}catch(er){setErr(errText(er))}setBusy(false)};
   return html`<${Sheet} title=${MAP_TITLE[e._map]} sub=${e._date+" · "+tme(e.ts)} onClose=${onClose} footer=${mgr&&!e.void?(ask?html`<span class="msg">${err}</span><button class="btn" onClick=${()=>setAsk(false)}>تراجع</button><button class="btn d" disabled=${busy} onClick=${doVoid}><${I} n="ban"/>تأكيد الإلغاء</button>`:html`<button class="btn d" onClick=${()=>setAsk(true)}><${I} n="ban"/>إلغاء القيد</button>`):null}>
     ${e.void&&html`<div class="note warn"><${I} n="alert"/><span>هذا القيد ملغى${e.voidReason?": "+e.voidReason:""}. <small style=${{display:"block",color:"var(--muted)"}}>بواسطة <${Who} id=${e.voidBy} names=${names}/> · ${String(e.voidAt||"").slice(0,16).replace("T"," ")}</small></span></div>`}
     <dl class="kv">${fieldsOf(e,catalog,customers).map(([k,v])=>html`<${React.Fragment} key=${k}><dt>${k}</dt><dd>${v}</dd></${React.Fragment}>`)}</dl>
@@ -5344,6 +5346,7 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
       if(mfg)Object.assign(body,{lines:lns,castW:r3(base-doneW),cutW:r3(n(f.cutW)-doneW),...(doneW?{cutWFull:r3(n(f.cutW))}:{}),castLoss:0,cutLoss:r3(cutL),...(weighed?{finLoss:r3(finL),remCalc:r3(rem)}:{}),added:r3(n(f.added)),pcs,weight:r3(sc)});
       else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:rk,...(n(f.peelW)>0?{peelW:r3(n(f.peelW)),peelK:n(f.peelK)}:{}),...(Math.abs(rk-OUT_K)<0.0001?{lossMode:"w"}:{})}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
       await stopSession(e,body);const hNow=overT?whV:hrs(ms);await creditHelper(e,now,hNow);
+      if(!isBoss()&&lossKnown&&loss>limit+0.0005){try{await askApproval({kind:"loss",map:"sessions",date:e._date,eid:e.id,reason:reason.trim(),desc:"استلام من "+(e.wname||"")+" — "+J.label+" "+fg(n(e.inW))+" جم · خسية "+fg3(loss)+" (الحد "+fg(limit)+")"})}catch(x){}}
       toast("استُلم من "+e.wname+" — الوقت وقف: "+(overT?fh(whV)+" ساعة شغل":fhs(ms))+" · رصيده النهارده "+fh(dayHoursOf(e.worker,[e.id])+hNow)+(e.helper?" · واتحسب للمساعد "+(e.hname||""):"")+" · خسية "+fg3(loss));
       /* what is still owed on the order: shown before leaving, with one tap to hand out the weight for it */
       if(mfg&&need.some(x=>x.left>0)){setFin({need,pcs,sc:r3(sc),rw:r3(rw),loss:r3(loss)});setBusy(false);return}
@@ -5508,6 +5511,7 @@ function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent}){
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">
       <${Kpi} icon=${NAV_ICON[cfg.loc]||"box"} label=${"المتواجد في "+LOC[cfg.loc]} value=${fi(here.c)} unit="قطعة" sub=${fg(here.w)+" جم"}/>
+      ${cfg.loc==="finish"&&html`<${Kpi} icon="clock" label="في الهزاز" value=${fi(locTotal(L.stock,"tumble").c)} unit="قطعة" sub=${fg(locTotal(L.stock,"tumble").w)+" جم"}/>`}
       ${cfg.loc==="hallmark"&&html`<${Kpi} icon="alert" label="كسر دمغة (شيشني)" value=${fi(locTotal(L.stock,"hscrap").c)} unit="قطعة" sub=${fg(locTotal(L.stock,"hscrap").w)+" جم — في الخزنة"}/>`}
       ${cfg.also&&html`<${Kpi} icon="box" label=${cfg.also==="comp"?"في خزنة الاستكمال (مستني يرجع الدمغة)":"جاهز في "+LOC[cfg.also]} value=${fi(locTotal(L.stock,cfg.also).c)} unit="قطعة" sub=${fg(locTotal(L.stock,cfg.also).w)+" جم"}/>`}
       <${Kpi} icon="arrow" label="وارد الفترة" value=${fi(inP)} unit="قطعة"/>
@@ -5515,6 +5519,7 @@ function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent}){
       ${cfg.loc==="qc"&&(()=>{const ok=live.filter(e=>e.action==="qc_pass").reduce((a,e)=>a+n(e.count),0),bad=live.filter(e=>e.action==="qc_rework"||e.action==="qc_rehall").reduce((a,e)=>a+n(e.count),0);return html`<${Kpi} icon="shield" label="نسبة القبول" value=${ok+bad?(ok/(ok+bad)*100).toFixed(1):"—"} unit=${ok+bad?"%":""} sub=${fi(ok)+" معتمد · "+fi(bad)+" مرفوض"} alert=${ok+bad>0&&bad/(ok+bad)>0.05}/>`})()}
       ${cfg.loc==="hallmark"&&html`<${Kpi} icon="receipt" label="رسوم الدمغة" value=${fm(fees)} unit="ج.م" sub="في الفترة"/>`}
     </div>
+    ${cfg.loc==="hallmark"&&html`<${HmBatches} L=${L} catalog=${catalog}/>`}
     <${Card} title=${tab==="log"?"سجل الحركة":"المتواجد حالياً"} actions=${html`<div class="seg" role="tablist"><button role="tab" aria-pressed=${tab==="log"?"true":"false"} onClick=${()=>setTab("log")}>السجل</button><button role="tab" aria-pressed=${tab==="stock"?"true":"false"} onClick=${()=>setTab("stock")}>المتواجد <span class="num">(${fi(here.c)})</span></button></div>`}>
       ${tab==="log"?html`<${DataTable} key="log" cols=${cols} rows=${rows} sort=${["_date","desc"]} rowCls=${voidCls} onRow=${open} empty=${html`<${Empty} icon=${NAV_ICON[cfg.loc]} t="لا توجد حركات في هذه الفترة" s=""/>`}/>`
         :html`<${DataTable} key="stock" cols=${[{key:"id",label:"الصنف",get:r=>catalog[r.id]?.name||r.id},{key:"c",label:"العدد",num:1,render:r=>html`<span class=${r.c<0?"neg":""}>${fi(r.c)}</span>`},{key:"w",label:"الوزن (جم)",num:1,render:r=>fg(r.w)}]} rows=${stockRows} foot=${stockRows.length?{c:fi(here.c),w:fg(here.w)}:null} empty=${html`<${Empty} t=${"لا يوجد شيء في "+LOC[cfg.loc]+" الآن"} s=""/>`}/>`}
@@ -5767,6 +5772,7 @@ function StockPage({L,catalog,can,toast,go,perm,orders,workers,config}){
       <div class="vsend">${VAULT_RAW.map(([p,l,d,ic])=>html`<button key=${p} type="button" id=${"vs-"+p} class="vsend__b" disabled=${n(L.P.vault.w)<=0.004} onClick=${()=>{setSend(null);go(p,{start:true,src:"vault"})}}><${I} n=${ic}/><b>${l}</b><small>${d}</small></button>`)}</div>
     </${Sheet}>`}
     <${VaultMixCard} L=${L}/>
+    <${ScrapVaultCard} L=${L} config=${S.cfg}/>
     <${AlloyCard} L=${L} config=${config||{}} can=${can} perm=${perm} toast=${toast}/>
     ${send&&send!=="menu"&&html`<${MoveSheet} key=${send} action=${send} init=${{from:"vault"}} L=${L} catalog=${catalog} workers=${workers||{}} orders=${orders} toast=${toast} onClose=${()=>setSend(null)}/>`}
     <div class="kpis six">
@@ -6665,7 +6671,7 @@ function OrdersStock({L,catalog,orders,go}){
   </${Card}>`}
 
 /* ---------- stocktake ---------- */
-const COUNT_LOCS=[["raw","خام الخزنة"],["shop","وارد محل"],["strips","الشرايط الجاهزة"],["vault","أصناف الخزنة"],["prep","التجهيز"],["hallmark","الدمغة"],["comp","خزنة الاستكمال"],["qc","مراجعة الجودة"],["finish","التشطيب"],["packed","التغليف"],["master","المعلم"],["hscrap","كسر دمغة"]];
+const COUNT_LOCS=[["raw","خام الخزنة"],["shop","وارد محل"],["strips","الشرايط الجاهزة"],["vault","أصناف الخزنة"],["prep","التجهيز"],["hallmark","الدمغة"],["comp","خزنة الاستكمال"],["qc","مراجعة الجودة"],["finish","التشطيب"],["tumble","الهزاز"],["packed","التغليف"],["master","المعلم"],["hscrap","كسر دمغة"]];
 function CountPage({L,catalog,can,toast,role,open}){
   const [loc,setLoc]=useState("vault");const [all,setAll]=useState(false);const [vals,setVals]=useState({});const [note,setNote]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [ask,setAsk]=useState(false);
   useEffect(()=>{setVals({});setAsk(false);setErr("")},[loc]);
@@ -6682,6 +6688,7 @@ function CountPage({L,catalog,can,toast,role,open}){
   const inCls=(l,k)=>"in nm"+((k==="c"?Math.abs(l.dc)>0.0001:Math.abs(l.dw)>0.004)&&l.counted?" diff":"");
   return html`<${React.Fragment}>
     <${PH} title="الجرد والتسويات" desc="قارن الموجود فعلياً بالرصيد في النظام، واعتمد الفروقات كتسويات مسجلة"><${Sel} id="cnt-loc" value=${loc} set=${setLoc}>${COUNT_LOCS.map(([k,l])=>html`<option key=${k} value=${k}>${l}</option>`)}</${Sel}></${PH}>
+    <${CountSchedule} L=${L} config=${S.cfg} can=${can} toast=${toast} pick=${setLoc}/>
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">
       <${Kpi} icon="check" label="أصناف جُردت" value=${fi(done.length)} sub=${"من "+fi(lines.length)+" صنف"}/>
@@ -6924,7 +6931,7 @@ function BackupEdit({isOwner,mgr,toast}){
           :html`<div style=${{marginTop:"6px"}}>البيانات الحالية مطابقة للنسخة — مفيش حاجة تتستعاد.</div>`}
         <span style=${{display:"flex",gap:"8px",marginTop:"8px"}}>${plan.paths.length>0&&html`<button class="btn d sm" disabled=${busy} onClick=${restore}>${busy?"جاري الاستعادة… "+fi(prog)+" / "+fi(plan.paths.length):mode==="merge"?"تأكيد الدمج":"تأكيد الاستبدال الكامل"}</button>`}<button class="btn sm" disabled=${busy} onClick=${()=>{setPending(null);setPlan(null)}}>إلغاء</button></span></div></div>`}
       <div class="note"><${I} n="info"/><span>آخر نسخة من هذا الجهاز: <b class="num">${last?String(last).slice(0,16).replace("T"," "):"لا يوجد"}</b>. انقل الملف لمكان خارج الجهاز (فلاشة أو درايف). الاستعادة للمالك فقط.</span></div>
-      ${isOwner&&html`<label class="chk"><input type="checkbox" checked=${auto} onChange=${e=>{setAuto(e.target.checked);lsSet(BK_AUTO,e.target.checked?"on":"off")}}/> نسخة تلقائية كل أسبوع: لما المالك يفتح النظام وعدّى 7 أيام على آخر نسخة، الملف بينزل لوحده على الجهاز ده</label>`}
+      ${isOwner&&html`<label class="chk"><input type="checkbox" checked=${auto} onChange=${e=>{setAuto(e.target.checked);lsSet(BK_AUTO,e.target.checked?"on":"off")}}/> نسخة تلقائية كل يوم: أول مرة المالك يفتح النظام في اليوم، الملف بينزل لوحده على الجهاز ده</label>`}
       ${err&&html`<span class="msg">${err}</span>`}
     </div></${Card}>`}
 /* ---------- workers, departments ---------- */
@@ -7414,7 +7421,7 @@ function BoardSetup({lay,onSave,onClose}){const [f,setF]=useState(lay);
   return html`<${Sheet} title="تظبيط الداش بورد" sub="اختار اللي يظهر ورتّبه — الترتيب ده ليك إنت على الجهاز ده" onClose=${onClose} footer=${html`<button class="btn" onClick=${()=>setF({secs:BOARD_SECS.map(d=>d[0]),tiles:BOARD_TILES.map(d=>d[0]),hide:{}})}>رجّع الأصلي</button><button class="btn" onClick=${onClose}>إلغاء</button><button id="bs-save" class="btn p" onClick=${()=>onSave(f)}>حفظ</button>`}>
     <div class="sect">الأقسام</div>${list("secs",BOARD_SECS,"s:")}<div class="sect">الأرقام الرئيسية</div>${list("tiles",BOARD_TILES,"t:")}
   </${Sheet}>`}
-function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,open,toast,board}){
+function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,open,toast,board,phist}){
   useTick(30000);const [tab,setTab]=useState("orders");const [rg,setRg]=useState("7");const [day,setDay]=useState(today());const [who,setWho]=useState("");const [showDone,setShowDone]=useState(false);
   const limit=n(config&&config.khisyaLimit)||0.5;const t=today();
   /* dashboard: order in focus, wall-screen mode, sound, the stop-limits sheet, and what has just stopped */
@@ -7457,7 +7464,7 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
 
   /* ── where each order's pieces are, stage by stage ── */
   const OS=useMemo(()=>orderStages(L,orders),[L,orders]);const ONO=o=>orders&&orders[o]?orders[o].no:"?";
-  const TLOCS=[...LOC_ORDER.filter(l=>l!=="sold"),"sold"];const TNAME={vault:"الخزنة",prep:"التجهيز",hallmark:"الدمغة",comp:"الاستكمال",hscrap:"كسر دمغة",qc:"الجودة",finish:"التشطيب",packed:"التغليف",master:"المعلم",sold:"اتباع"};
+  const TLOCS=[...LOC_ORDER.filter(l=>l!=="sold"),"sold"];const TNAME={vault:"الخزنة",prep:"التجهيز",hallmark:"الدمغة",comp:"الاستكمال",hscrap:"كسر دمغة",qc:"الجودة",finish:"التشطيب",tumble:"الهزاز",packed:"التغليف",master:"المعلم",sold:"اتباع"};
   const whoHas=(l,k,c)=>{const ob=(OS.byLoc[l]||{})[k];if(!ob)return "";const ps=Object.entries(ob).sort((a,b)=>n(ONO(a[0]))-n(ONO(b[0])));const sum=ps.reduce((a,x)=>a+x[1],0);
     return ps.map(([o,x])=>"أمر #"+ONO(o)+": "+fi(x)).join(" · ")+(c-sum>0.0001?" · بدون أمر: "+fi(c-sum):"")};
   /* ── the board: every station of the cycle in order, with what is in it right now ── */
@@ -7504,7 +7511,7 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
     {key:"pcs",label:"القطع",num:1,get:r=>r.pcs,render:r=>r.pcs?fi(r.pcs):"—"},
     {key:"p",label:"",sort:false,cls:"keep",render:r=>html`<button class="btn ghost sm" aria-label="طباعة إيصال" title="طباعة إيصال بتوقيعين" onClick=${ev=>{ev.stopPropagation();slip(r)}}><${I} n="receipt"/></button>`}];
   /* ── the board as a page of its own: each station in its own calm colour, and whether it is working or stopped ── */
-  const HUE={shop:36,refine:16,"vault-raw":50,strip:200,strips:186,mfg:222,vault:168,prep:138,hallmark:266,comp:298,hscrap:244,qc:328,finish:8,packed:92,master:44,sold:152};
+  const HUE={shop:36,refine:16,"vault-raw":50,strip:200,strips:186,mfg:222,vault:168,prep:138,hallmark:266,comp:298,hscrap:244,tumble:116,qc:328,finish:8,packed:92,master:44,sold:152};
   const dago=ts=>{const [y,m,dd]=dkey(new Date(ts)).split("-").map(Number),[ty,tm,td]=t.split("-").map(Number);return Math.round((new Date(ty,tm-1,td)-new Date(y,m-1,dd))/864e5)};
   const agoTxt=k=>k<=0?"النهارده":k===1?"امبارح":"من "+fi(k)+" يوم";
   const mvs=useMemo(()=>{const last={},today={};L.live.forEach(e=>{if(e._map!=="moves")return;[e.from,e.to].forEach(l=>{if(!l)return;if(!last[l]||String(e.ts)>last[l])last[l]=e.ts;if(e._date===t)today[l]=(today[l]||0)+n(e.count)})});return {last,today}},[L,t]);
@@ -7546,7 +7553,7 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
     const runL=[],stopL=[];
     running.forEach(e=>{const oldJ=dago(e.start)>=stopAt(e.job);(oldJ?stopL:runL).push({k:e.id,hue:HUE[e.job],who:e.wname,what:JOBS[e.job].label+(e.item&&catalog[e.item]?" — "+catalog[e.item].name+(n(e.reqCount)?" × "+fi(n(e.reqCount)):""):""),val:fg(n(e.inW))+" جم",note:(oldJ?"الوزنة معاه ":"")+since(e.start)+(e.orderNo?" · أمر #"+e.orderNo:""),go:()=>go(JPAGE[e.job])})});
     timers.forEach(e=>{const oldJ=dkey(new Date(e.start))!==t;(oldJ?stopL:runL).push({k:e.id,hue:HUE[e.job==="pack"?"finish":e.job],who:e.wname,what:(e.task||JOBS[e.job].label)+(e.item&&catalog[e.item]?" — "+catalog[e.item].name:""),val:n(e.count)?fi(n(e.count))+" قطعة":"",note:(oldJ?"الوقت مفتوح ":"")+since(e.start),go:()=>go(JPAGE[e.job])})});
-    sts.forEach(o=>{if(["prep","hallmark","qc","finish","packed"].includes(o.k)){if(o.stat[0]==="stop")stopL.push({k:"s"+o.k,hue:o.hue,who:o.title,what:"قطع واقفة من غير حركة",val:fi(o.c)+" قطعة",note:o.stat[2],go:o.go});else if(mvs.today[o.k])runL.push({k:"s"+o.k,hue:o.hue,who:o.title,what:"حركة النهارده",val:fi(mvs.today[o.k])+" قطعة",note:"الموجود دلوقتي "+fi(o.c)+" قطعة",go:o.go})}
+    sts.forEach(o=>{if(["prep","hallmark","qc","finish","tumble","packed"].includes(o.k)){if(o.stat[0]==="stop")stopL.push({k:"s"+o.k,hue:o.hue,who:o.title,what:"قطع واقفة من غير حركة",val:fi(o.c)+" قطعة",note:o.stat[2],go:o.go});else if(mvs.today[o.k])runL.push({k:"s"+o.k,hue:o.hue,who:o.title,what:"حركة النهارده",val:fi(mvs.today[o.k])+" قطعة",note:"الموجود دلوقتي "+fi(o.c)+" قطعة",go:o.go})}
       if(o.k==="shop"&&o.stat[0]==="stop")stopL.push({k:"shop",hue:o.hue,who:"وارد محل",what:"دهب مستني يدخل الحل",val:fg(o.w)+" جم",note:"مفيش تسليم للحل النهارده",go:o.go})});
     oc.forEach(({r,c})=>{if(c.st[0]==="late")stopL.push({k:"o"+r.o.id,hue:0,who:"أمر #"+r.o.no,what:"متأخر عن ميعاد التسليم "+r.o.due,val:fi(c.q-c.mk)+" قطعة باقية",note:r.run.length?"فيه "+fi(r.run.length)+" وزنة شغّالة":"ومفيش وزنة شغّالة عليه",go:()=>go("track")});
       else if(c.st[0]==="stop")stopL.push({k:"o"+r.o.id,hue:42,who:"أمر #"+r.o.no,what:"مفيش وزنة شغّالة عليه",val:fi(c.idle)+" قطعة لسه ما بدأتش",note:r.o.due?"التسليم "+r.o.due:"",go:()=>go("track")})});
@@ -7592,6 +7599,8 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
       </article>`};
     const nRun=sts.filter(o=>o.stat[0]==="run").length,nStop=sts.filter(o=>o.stat[0]==="stop").length;
     return html`<div class="bp">
+      <${PriceToday} prices=${prices} phist=${phist} toast=${toast} style=${{order:0}}/>
+      <${ApprovalsCard} L=${L} catalog=${catalog} config=${config} names=${names} toast=${toast} style=${{order:0}}/>
       <header class="bp-h"><div><h1>داش بورد</h1><p>كل محطة في الدورة: شغّالة ولا متوقفة، وفيها إيه دلوقتي · آخر تحديث <span class="num">${pad(now.getHours())+":"+pad(now.getMinutes())}</span></p></div>
         <div class="ph__a no-print"><button class=${"btn"+(tv?" p":"")} aria-pressed=${tv?"true":"false"} onClick=${goTv}>${tv?"خروج من وضع الشاشة":"وضع شاشة العرض"}</button>
           <button class="btn" aria-pressed=${snd?"true":"false"} title="صوت قصير لما حاجة جديدة تتوقف" onClick=${()=>{const v=!snd;setSnd(v);lsSet("gold-era-erp:dash-sound",v?"1":"0");toast(v?"التنبيه الصوتي شغّال — هتسمع نغمة لما حاجة جديدة تتوقف":"التنبيه الصوتي اتقفل")}}>${snd?"الصوت: شغّال":"الصوت: مقفول"}</button>
@@ -7652,7 +7661,7 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
       <div class="tw"><table class="tk-t"><thead><tr><th>الصنف</th><th>المطلوب</th><th>اتصنّع</th><th>مع العمال</th><th>لسه ما بدأش</th><th>وزن المصنّع (جم)</th></tr></thead><tbody>
         ${rows.map(l=>html`<tr key=${l.item}><td>${catalog[l.item]?.name||"—"}</td><td>${fi(l.qty)}</td><td class=${l.made>=l.qty?"tk-ok":""}>${l.made>=l.qty?"✓ ":""}${fi(l.made)}</td><td class=${l.inw?"tk-w":"tk-z"}>${l.inw?fi(l.inw):"—"}</td><td class=${l.idle?"tk-left":"tk-z"}>${l.idle?fi(l.idle):"—"}</td><td>${l.w?fg(l.w):"—"}</td></tr>`)}
       </tbody><tfoot><tr><td>الإجمالي</td><td>${fi(T.qty)}</td><td>${fi(T.made)}</td><td>${T.inw?fi(T.inw):"—"}</td><td>${T.idle?fi(T.idle):"—"}</td><td>${T.w?fg(T.w):"—"}</td></tr></tfoot></table></div>
-      ${(()=>{const of=OS.of(o.id);const its=[...new Set(Object.values(of).flatMap(x=>Object.keys(x)))];if(!its.length)return null;const tot=l=>its.reduce((a,k)=>a+((of[l]||{})[k]||0),0);const cols=TLOCS.filter(l=>(l!=="comp"&&l!=="hscrap")||tot(l)>0.0001);
+      ${(()=>{const of=OS.of(o.id);const its=[...new Set(Object.values(of).flatMap(x=>Object.keys(x)))];if(!its.length)return null;const tot=l=>its.reduce((a,k)=>a+((of[l]||{})[k]||0),0);const cols=TLOCS.filter(l=>(l!=="comp"&&l!=="hscrap"&&l!=="tumble")||tot(l)>0.0001);
         return html`<div class="tk-sub">القطع المصنّعة فين دلوقتي</div>
         <div class="tw"><table class="tk-t tk-where"><thead><tr><th>الصنف</th>${cols.map(l=>html`<th key=${l}>${TNAME[l]}</th>`)}</tr></thead><tbody>
           ${its.map(k=>html`<tr key=${k}><td>${catalog[k]?.name||"—"}</td>${cols.map(l=>{const c=(of[l]||{})[k]||0;return html`<td key=${l} class=${c?(l==="sold"?"tk-ok":"tk-w"):"tk-z"}>${c?fi(c):"—"}</td>`})}</tr>`)}
@@ -7822,6 +7831,7 @@ function fixBlock(e,L){if(!e||e._map!=="sessions"||e.job!=="mfg"||!e.end||e.void
   for(const l of (e.lines||[])){const s=(L.stock.vault&&L.stock.vault[l.item])||{c:0};if(s.c<n(l.count)-0.0001)return "قطع الوزنة دي اتحركت من الخزنة ("+fi(s.c)+" بس موجودين من "+fi(n(l.count))+"). رجّعها للخزنة الأول وبعدين صحّح."}return ""}
 function FixJobSheet({e,L,catalog,toast,onClose}){const [why,setWhy]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const block=fixBlock(e,L);
   const save=async()=>{setErr("");if(block)return setErr(block);if(why.trim().length<3)return setErr("اكتب سبب التصحيح.");setBusy(true);
+    if(!isBoss()){try{await askApproval({kind:"fix",map:"sessions",date:e._date,eid:e.id,reason:why.trim(),desc:describe(e,catalog,{})});toast("اتبعت طلب التصحيح للمالك — الوزنة زي ما هي لحد ما يوافق");onClose(false)}catch(x){setErr(errText(x))}setBusy(false);return}
     try{const before={};FIX_KEYS.forEach(k=>{if(e[k]!=null)before[k]=e[k]});before.loss=lossW(e);const clr={};FIX_KEYS.forEach(k=>{clr[k]=null});
       await commit([patchOp(e,{...clr,fixes:[...(e.fixes||[]),{ts:new Date().toISOString(),by:S.uid||null,reason:why.trim(),before}]})]);toast("الوزنة رجعت «مع العامل» — استلمها تاني بالأرقام الصح");onClose(true)}catch(x){setErr(errText(x))}setBusy(false)};
   return html`<${Sheet} title="تصحيح وزنة مستلمة" sub=${(e.wname||"")+" · "+endDay(e)} onClose=${()=>onClose(false)} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${()=>onClose(false)}>إلغاء</button><button id="fx-save" class="btn p" disabled=${busy||!!block} onClick=${save}>رجّعها للاستلام</button>`}>
@@ -7845,7 +7855,7 @@ const dunText=(c,bal)=>"السادة / "+c.name+"\nتحية طيبة، رصيد�
 
 /* ---------- the accountant's books: day closing · workers' gold custody · item card · scrap account · audit trail ----------
    Everything here is read from the ledger. The only things it writes are settings: the closed-through date and the scrap memo. */
-const BOOK_TABS=[["day","قفل اليوم"],["plan","خطة الدهب"],["worker","عهدة العمال"],["item","كارت الصنف"],["profit","ربح الصنف"],["hm","كشف الدمغة"],["scrap","رصيد الكسر"],["audit","سجل التعديلات"]];
+const BOOK_TABS=[["day","قفل اليوم"],["plan","خطة الدهب"],["worker","عهدة العمال"],["item","كارت الصنف"],["profit","ربح الصنف"],["ocost","تكلفة الأمر"],["hm","كشف الدمغة"],["scrap","رصيد الكسر"],["audit","سجل التعديلات"]];
 /* a closed day takes no new entries and no cancellations, except from the owner; receiving back a job that was handed over on it stays allowed */
 const dayShut=k=>!!S.closedTo&&String(k)<=S.closedTo&&!S.isOwner;
 function workerGold(L,catalog,wid,from,to){const rows=[];let hold=0;
@@ -7873,6 +7883,102 @@ function scrapBook(L,config){const ins=[];for(const e of L.all){if(e.void||e._ma
   const used=L.live.filter(e=>e._map==="sessions"&&!e._virtual&&e.fromScrap&&n(e.inW)>0).map(e=>({id:e.id+"-u",d:dkey(new Date(e.start||e.ts)),ts:e.start||e.ts,what:"اتسلّم من الكسر لـ "+(e.wname||"عامل")+" — "+JOBS[e.job].label,inW:0,outW:n(e.inW)}));
   const outs=used.concat(Object.values((config&&config.scrapOut)||{}).filter(x=>x&&x.id).map(x=>({id:x.id,d:x.d,ts:x.ts,what:"خرج من الكسر"+(x.note?" — "+x.note:""),inW:0,outW:n(x.w),by:x.by})));
   const tin=ins.reduce((a,r)=>a+r.inW,0),tout=outs.reduce((a,r)=>a+r.outW,0);return {rows:[...ins,...outs],tin,tout,bal:tin-tout}}
+/* ================= ten additions: scrap vault by karat, hallmark consignments, count schedule, custody sign-off, approvals, order cost, today's price ================= */
+const isBoss=()=>!!S.isOwner&&!window.__GE_NOT_OWNER;
+/* ---------- 1 · the scrap vault, karat by karat (an account inside the vault's raw gold) ---------- */
+function scrapByKarat(L,config){const B={};const add=(k,w)=>{const kk=r2(k||FINE);B[kk]=(B[kk]||0)+w};
+  const take=(k,w)=>{let left=w;const ks=Object.keys(B).map(Number).filter(x=>B[x]>0.0005).sort((a,b)=>Math.abs(a-k)-Math.abs(b-k));for(const x of ks){const t=Math.min(B[x],left);B[x]-=t;left-=t;if(left<=0.0005)break}return left};
+  const ev=[];
+  for(const e of L.all){if(e.void||e._map!=="sessions"||!e.end||e.partial||(e.job!=="mfg"&&e.job!=="strip")||n(e.retW)<=0.0005)continue;ev.push({t:e.end,o:0,f:()=>add(n(e.inK)||FINE,n(e.retW))})}
+  for(const e of L.live){if(e._map==="counts"&&e.qasht&&e.loc==="raw")(e.lines||[]).forEach(l=>{if(n(l.dw)>0.0005)ev.push({t:e.ts,o:0,f:()=>add(n(l.karat)||FINE,n(l.dw))})});
+    if(e._map==="sessions"&&!e._virtual&&e.fromScrap&&n(e.inW)>0)ev.push({t:e.start||e.ts,o:1,f:()=>take(n(e.inK)||FINE,n(e.inW))})}
+  Object.values((config&&config.scrapOut)||{}).filter(x=>x&&x.id).forEach(x=>ev.push({t:x.ts||x.d||"",o:1,f:()=>take(FINE,n(x.w))}));
+  ev.sort((a,b)=>String(a.t).localeCompare(String(b.t))||a.o-b.o).forEach(x=>x.f());
+  const rows=Object.entries(B).map(([k,w])=>({id:k,k:Number(k),w:r3(w),f:r3(w*Number(k)/FINE)})).filter(r=>r.w>0.004).sort((a,b)=>b.k-a.k);
+  return {rows,w:rows.reduce((a,r)=>a+r.w,0),f:rows.reduce((a,r)=>a+r.f,0)}}
+function ScrapVaultCard({L,config}){const M=useMemo(()=>scrapByKarat(L,config),[L,config]);
+  return html`<${Card} title="خزنة الكسر" sub="الكسر الراجع من الشغل والقشط وكسر الدمغة — كل عيار بوزنه. بيتسلّم للشرايط أو التصنيع بعلامة «من الكسر» فيتخصم من هنا">
+    <div class="tw" id="scrapv"><table class="t"><thead><tr><th>العيار</th><th class="n">الوزن (جم)</th><th class="n">على 875</th><th class="n">فاين</th></tr></thead><tbody>
+      ${M.rows.map(r=>html`<tr key=${r.id}><td class="strong">كسر عيار ${fk(r.k)}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(r.f*FINE/875)}</td><td class="n">${fg(r.f)}</td></tr>`)}
+      ${!M.rows.length&&html`<tr><td colspan="4"><${Empty} t="مفيش كسر في الخزنة" s=""/></td></tr>`}
+    </tbody>${M.rows.length>1?html`<tfoot><tr><td>الإجمالي</td><td class="n">${fg(M.w)}</td><td class="n">${fg(M.f*FINE/875)}</td><td class="n">${fg(M.f)}</td></tr></tfoot>`:null}</table></div></${Card}>`}
+/* ---------- 2 · hallmark consignments: every sending is a numbered consignment, closed by what came back ---------- */
+function hmBatches(L,catalog){const mv=L.live.filter(e=>e._map==="moves").sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));const bs=[];let no=0;
+  const KIND={to_hallmark:"تسليم",comp_hallmark:"استكمال",back_hallmark:"مرتجع",qc_rehall:"إعادة دمغة"};
+  for(const e of mv){const c=n(e.count),w=n(e.weight);if(!(c>0))continue;
+    if(e.to==="hallmark"){bs.push({id:e.id,no:++no,ts:e.ts,d:e._date,item:e.item,kind:KIND[e.action]||"تسليم",c,w,fee:n(e.fee),boxes:n(e.boxes),order:e.orderNo||0,back:0,backW:0,assay:0,assayW:0,comp:0,compW:0,unst:0,last:""});continue}
+    if(e.from==="hallmark"){let left=c;const f=e.to==="hscrap"?"assay":e.to==="comp"?"comp":"back";
+      for(const b of bs){if(left<=0)break;if(b.item!==e.item)continue;const open=b.c-b.back-b.assay-b.comp;if(open<=0)continue;const t=Math.min(open,left);b[f]+=t;b[f+"W"]+=w*t/c;b.last=e.ts;left-=t}continue}
+    if(e.to==="comp"&&e.from!=="hallmark"){let left=c;for(const b of bs){if(left<=0)break;if(b.item!==e.item)continue;const can=b.back-b.unst;if(can<=0)continue;const t=Math.min(can,left);b.unst+=t;left-=t}}}
+  return bs.map(b=>{const left=b.c-b.back-b.assay-b.comp;const done=left<=0.0001;return {...b,name:catalog[b.item]?catalog[b.item].name:"—",left,done,diff:done?r3(b.w-b.backW-b.assayW-b.compW):null}})}
+function HmBatches({L,catalog}){const [all,setAll]=useState(false);const B=useMemo(()=>hmBatches(L,catalog),[L,catalog]);const open=B.filter(b=>!b.done);const rows=(all?B:open.concat(B.filter(b=>b.done).slice(-5))).slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||b.no-a.no);
+  return html`<${Card} title="رسائل الدمغة" sub="كل تسليمة للدمغة رسالة برقم — بتتقفل لما كل قطعها ترجع: مدموغ، شيشني، أو استكمال" actions=${html`<button id="hmb-all" class="btn sm" onClick=${()=>setAll(!all)}>${all?"المفتوح وآخر 5":"كل الرسائل ("+fi(B.length)+")"}</button>`}>
+    <div class="tw" id="hmb"><table class="t"><thead><tr><th>الرسالة</th><th>الصنف</th><th class="n">اتسلّم</th><th class="n">رجع</th><th class="n">شيشني</th><th class="n">طلع مش مدموغ</th><th class="n">باقي في الدمغة</th><th class="n">فرق الوزن</th><th class="n">الرسوم</th><th>الحالة</th></tr></thead><tbody>
+      ${rows.map(b=>html`<tr key=${b.id}><td class="strong">#<span class="num">${b.no}</span><span class="sub"><span class="num">${b.d}</span> · ${b.kind}${b.order?" · أمر #"+b.order:""}</span></td><td>${b.name}</td>
+        <td class="n">${fi(b.c)}<span class="sub">${fg(b.w)} جم</span></td><td class="n">${fi(b.back)}<span class="sub">${fg(b.backW)} جم</span></td><td class="n">${b.assay?html`${fi(b.assay)}<span class="sub">${fg(b.assayW)} جم</span>`:"—"}</td>
+        <td class="n">${b.unst+b.comp?fi(b.unst+b.comp):"—"}</td><td class="n">${b.left>0?html`<b>${fi(b.left)}</b>`:"—"}</td><td class=${"n"+(b.diff!==null&&Math.abs(b.diff)>0.05?" neg":"")}>${b.diff===null?"—":fg3(b.diff)}</td><td class="n">${b.fee?fm(b.fee):"—"}</td>
+        <td><${Badge} tone=${b.done?"ok":"warn"}>${b.done?"اتقفلت":"مفتوحة"}</${Badge}></td></tr>`)}
+      ${!rows.length&&html`<tr><td colspan="10"><${Empty} t="مفيش رسائل دمغة لسه" s=""/></td></tr>`}
+    </tbody></table></div></${Card}>`}
+/* ---------- 3 · stock-take schedule and differences ---------- */
+function countPlan(L,config){const every=n(config&&config.countEvery)>0?n(config.countEvery):7;const t=today();const d30=addDays(t,-30);
+  const has=k=>COUNT_POOL[k]?Math.abs(L.P[COUNT_POOL[k]].w)>0.004:Object.values(L.stock[k]||{}).some(s=>Math.abs(s.c)>0.0001||Math.abs(s.w)>0.004);
+  const rows=COUNT_LOCS.map(([k,label])=>{const cs=L.live.filter(e=>e._map==="counts"&&e.loc===k&&!e.qasht);const last=cs.reduce((a,e)=>e._date>a?e._date:a,"");
+    const days=last?Math.round((new Date(t)-new Date(last))/864e5):null;const v=cs.filter(e=>e._date>=d30);
+    return {id:k,label,last,days,has:has(k),due:has(k)&&(days===null||days>=every),dw:v.reduce((a,e)=>a+(e.lines||[]).reduce((b,l)=>b+n(l.dw),0),0),dc:v.reduce((a,e)=>a+(e.lines||[]).reduce((b,l)=>b+n(l.dc),0),0),cnt:v.length}});
+  return {every,rows,due:rows.filter(r=>r.due)}}
+function CountSchedule({L,config,can,toast,pick}){const P=useMemo(()=>countPlan(L,config),[L,config]);const [ev,setEv]=useState("");
+  const save=async()=>{const v=Math.round(n(ev));if(!(v>0))return;try{await S.db.doc("settings/config").update({countEvery:v});logChange("ميعاد الجرد","كل "+v+" يوم");toast("الجرد بقى كل "+fi(v)+" يوم");setEv("")}catch(e){toast(errText(e))}};
+  return html`<${Card} title="مواعيد الجرد والفروقات" sub=${"كل مكان يتجرد كل "+fi(P.every)+" يوم — والفروقات المسجلة آخر 30 يوم"} actions=${can&&html`<span style=${{display:"inline-flex",gap:"6px",alignItems:"center"}}><input id="cnt-every" class="in" style=${{width:"84px"}} inputmode="numeric" placeholder="كل كام يوم" value=${ev} onInput=${e=>setEv(e.target.value)}/><button class="btn sm" id="cnt-every-save" onClick=${save}>حفظ</button></span>`}>
+    <div class="tw" id="cnt-plan"><table class="t"><thead><tr><th>المكان</th><th>آخر جرد</th><th class="n">من كام يوم</th><th class="n">فرق العدد (30 يوم)</th><th class="n">فرق الوزن (30 يوم)</th><th>الحالة</th></tr></thead><tbody>
+      ${P.rows.map(r=>html`<tr key=${r.id} style=${{cursor:"pointer"}} onClick=${()=>pick(r.id)}><td class="strong">${r.label}</td><td><span class="num">${r.last||"—"}</span></td><td class="n">${r.days===null?"—":fi(r.days)}</td><td class="n">${r.cnt?fi(r.dc):"—"}</td><td class=${"n"+(Math.abs(r.dw)>0.05?" neg":"")}>${r.cnt?fg(r.dw):"—"}</td>
+        <td><${Badge} tone=${r.due?"bad":r.has?"ok":""}>${r.due?(r.days===null?"لم يُجرد":"ميعاده فات"):r.has?"في ميعاده":"فاضي"}</${Badge}></td></tr>`)}
+    </tbody></table></div></${Card}>`}
+/* ---------- 6 · the owner's approval for sensitive actions ---------- */
+async function askApproval(body){const id=newId();await S.db.doc("settings/config").update({approvals:{[id]:{id,ts:new Date().toISOString(),by:S.uid||null,st:"wait",...body}}});return id}
+function ApprovalsCard({L,catalog,config,names,toast,style}){const [busy,setBusy]=useState("");const [fix,setFix]=useState(null);const rows=Object.values((config&&config.approvals)||{}).filter(a=>a&&a.id&&a.st==="wait").sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+  if(!isBoss()||!rows.length)return null;
+  const setSt=(a,st)=>S.db.doc("settings/config").update({approvals:{[a.id]:{st,doneAt:new Date().toISOString(),doneBy:S.uid||null}}});
+  const find=a=>L.all.find(x=>x.id===a.eid&&(!a.map||x._map===a.map));
+  const yes=async a=>{setBusy(a.id);try{
+      if(a.kind==="void"){const e=find(a);if(!e||e.void){await setSt(a,"gone");toast("القيد مش موجود أو اتلغى قبل كده")}else{const blk=voidBlock(e,L,catalog);if(blk){toast(blk);setBusy("");return}await voidEntry(e,a.reason+" — بموافقة المالك");await setSt(a,"ok");toast("اتلغى القيد بموافقتك")}}
+      else if(a.kind==="fix"){const e=find(a);if(!e){await setSt(a,"gone");toast("الوزنة مش موجودة")}else setFix({a,e})}
+      else{await setSt(a,"ok");toast("اتسجل اطلاعك")}}catch(x){toast(errText(x))}setBusy("")};
+  const no=async a=>{setBusy(a.id);try{await setSt(a,"no");toast("اترفض الطلب")}catch(x){toast(errText(x))}setBusy("")};
+  const KN={void:"إلغاء قيد",fix:"تصحيح وزنة مستلمة",loss:"خسية فوق الحد"};
+  return html`<section class="bp-g" id="appr" style=${style}><h2><i>!</i>مستني موافقتك<small><span class="num">${fi(rows.length)}</span> طلب</small></h2>
+    <div class="card"><div class="tw"><table class="t"><thead><tr><th>الطلب</th><th>البيان</th><th>السبب</th><th>من</th><th></th></tr></thead><tbody>
+      ${rows.map(a=>html`<tr key=${a.id}><td class="strong">${KN[a.kind]||a.kind}<span class="sub"><span class="num">${String(a.ts).slice(0,16).replace("T"," ")}</span></span></td><td class="wrap">${a.desc||"—"}</td><td class="wrap">${a.reason||"—"}</td><td>${(names&&names[a.by]&&names[a.by].name)||"—"}</td>
+        <td><span style=${{display:"inline-flex",gap:"6px"}}><button class="btn sm p" id=${"ap-yes-"+a.id} disabled=${busy===a.id} onClick=${()=>yes(a)}>${a.kind==="loss"?"اطلعت":a.kind==="fix"?"فتح التصحيح":"موافقة"}</button>${a.kind!=="loss"&&html`<button class="btn sm d" id=${"ap-no-"+a.id} disabled=${busy===a.id} onClick=${()=>no(a)}>رفض</button>`}</span></td></tr>`)}
+    </tbody></table></div></div>
+    ${fix&&html`<${FixJobSheet} e=${fix.e} L=${L} catalog=${catalog} toast=${toast} onClose=${ok=>{if(ok)setSt(fix.a,"ok");setFix(null)}}/>`}</section>`}
+/* ---------- 7 · what an order cost: gold in, loss, hours, hallmark fees, against its making charge ---------- */
+function orderCosts(L,orders,catalog,prices){const g24=n(prices&&prices.g24);const lab={};
+  for(const e of L.live){if(e._map!=="sales")continue;for(const l of e.lines||[]){if(!(n(l.count)>0))continue;const a=lab[l.item]||(lab[l.item]={c:0,t:0});a.c+=n(l.count);a.t+=n(l.laborT)}}
+  return Object.values(orders||{}).filter(o=>o&&o.id).map(o=>{const p=orderProgress(o,L);const ses=L.live.filter(e=>e._map==="sessions"&&!e._virtual&&e.order===o.id&&GOLD_JOBS.includes(e.job));
+    const given=ses.filter(e=>!e.contOf).reduce((a,e)=>a+n(e.inW),0);const ended=ses.filter(e=>e.end);const ret=ended.filter(e=>!e.partial).reduce((a,e)=>a+n(e.retW),0);
+    const lossF=ended.filter(e=>!e.partial).reduce((a,e)=>a+lossW(e)*(e.job==="mfg"?(n(e.inK)||FINE)/FINE:1),0);const hours=ended.reduce((a,e)=>a+sesHours(e),0);const withW=ses.filter(e=>!e.end).reduce((a,e)=>a+n(e.inW),0);
+    const fee=L.live.filter(e=>e._map==="moves"&&e.order===o.id&&e.to==="hallmark").reduce((a,e)=>a+n(e.fee),0);
+    let rev=0,unk=0;for(const l of p.lines){const a=lab[l.item];const done=Math.min(l.made,l.qty);if(a&&a.c>0)rev+=done*a.t/a.c;else if(done>0)unk++}
+    const lossCost=lossF*g24;return {id:o.id,no:o.no,o,st:p.st,qty:p.qty,made:p.made,w:p.w,given,ret,withW,lossF,hours,fee,rev,unk,lossCost,net:rev-lossCost-fee}}).sort((a,b)=>n(b.no)-n(a.no))}
+function OrderCostTab({L,orders,catalog,customers,prices}){const rows=useMemo(()=>orderCosts(L,orders,catalog,prices),[L,orders,catalog,prices]);const g24=n(prices&&prices.g24);
+  return html`<div class="bk"><${Card} title="تكلفة الأمر" sub=${"الدهب اللي دخل في كل طلبية وخسيتها ووقتها ورسوم دمغتها، قصاد مصنعيتها"+(g24?" — الخسية بسعر عيار 24 النهارده "+fm(g24):" — حدد سعر عيار 24 عشان الخسية تتقيّم")}>
+    <${DataTable} cols=${[{key:"no",label:"الأمر",num:1,get:r=>n(r.no),render:r=>html`<span class="strong">#${r.no}</span><span class="sub">${(customers&&customers[r.o.customer]&&customers[r.o.customer].name)||""}</span>`},
+      {key:"made",label:"اتنفذ",num:1,get:r=>r.made,render:r=>html`${fi(r.made)} / ${fi(r.qty)}<span class="sub">${fg(r.w)} جم</span>`},
+      {key:"given",label:"دهب اتسلّم",num:1,get:r=>r.given,render:r=>fg(r.given)},{key:"ret",label:"كسر رجع",num:1,get:r=>r.ret,render:r=>fg(r.ret)},{key:"withW",label:"لسه مع العمال",num:1,get:r=>r.withW,render:r=>r.withW>0.004?fg(r.withW):"—"},
+      {key:"lossF",label:"خسية (فاين)",num:1,get:r=>r.lossF,render:r=>fg3(r.lossF)},{key:"hours",label:"ساعات",num:1,get:r=>r.hours,render:r=>fh(r.hours)},{key:"fee",label:"رسوم الدمغة",num:1,get:r=>r.fee,render:r=>r.fee?fm(r.fee):"—"},
+      {key:"lossCost",label:"تكلفة الخسية",num:1,get:r=>r.lossCost,render:r=>g24?fm(r.lossCost):"—"},{key:"rev",label:"المصنعية",num:1,get:r=>r.rev,render:r=>r.rev?html`${fm(r.rev)}${r.unk?html`<span class="sub">صنف لسه ما اتباعش</span>`:null}`:html`<span class="sub">لسه ما اتباعش</span>`},
+      {key:"net",label:"الصافي",num:1,get:r=>r.net,render:r=>r.rev?html`<b class=${r.net<0?"neg":""}>${fm(r.net)}</b>`:"—"},
+      {key:"st",label:"الحالة",get:r=>r.st,render:r=>html`<${Badge} tone=${r.st==="done"?"ok":r.st==="open"?"warn":""}>${r.st==="done"?"DONE":r.st==="open"?"مفتوح":r.st==="closed"?"مقفول":r.st}</${Badge}>`}]} rows=${rows} sort=${["no","desc"]} pageSize=${25} empty=${html`<${Empty} t="مفيش طلبيات" s=""/>`}/>
+    <div class="note"><${I} n="info"/><span>المصنعية محسوبة من متوسط مصنعية القطعة في فواتير البيع لنفس الصنف. الساعات للعلم فقط — مش داخلة في الصافي لأن مفيش أجر ساعة متسجل.</span></div></${Card}></div>`}
+/* ---------- 8 · today's gold price: asked for once a day on the dashboard ---------- */
+function PriceToday({prices,phist,toast,style}){const [g24,setG24]=useState("");const [g21,setG21]=useState("");const [busy,setBusy]=useState(false);const t=today();
+  if(!isBoss()||(phist&&phist[t]))return null;
+  const save=async()=>{const v={g24:n(g24),g21:n(g21)||r2(n(g24)*875/FINE),g18:n(prices&&prices.g18)?r2(n(g24)*750/FINE):0};if(!(v.g24>0))return toast("اكتب سعر عيار 24.");setBusy(true);
+    try{await S.db.doc("settings/prices").set({...v,updatedAt:new Date().toISOString(),by:S.uid||null});await S.db.doc("settings/priceHistory").update({days:{[t]:v}});logChange("سعر الدهب","24: "+fm(v.g24)+" · 21: "+fm(v.g21));toast("اتسجل سعر النهارده")}catch(e){toast(errText(e))}setBusy(false)};
+  return html`<div class="note warn" id="price-today" style=${{...style,alignItems:"center",flexWrap:"wrap",gap:"8px"}}><${I} n="alert"/><span style=${{flex:"1 1 220px"}}>سعر الدهب النهارده لسه ما اتسجلش${n(prices&&prices.g24)?html` — آخر سعر لعيار 24: <b class="num">${fm(n(prices.g24))}</b>`:null}</span>
+    <input id="pt-24" class="in" style=${{width:"120px"}} inputmode="decimal" placeholder="عيار 24" value=${g24} onInput=${e=>setG24(e.target.value)}/><input id="pt-21" class="in" style=${{width:"120px"}} inputmode="decimal" placeholder="عيار 21 (اختياري)" value=${g21} onInput=${e=>setG21(e.target.value)}/>
+    <button id="pt-save" class="btn sm p" disabled=${busy} onClick=${save}>حفظ السعر</button></div>`}
 function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,go,perm,intent,prices,phist}){
   const [tab,setTab]=useState("day");const [wid,setWid]=useState("");const [rg,setRg]=useState("month");const [item,setItem]=useState(null);
   const [sw,setSw]=useState("");const [sn,setSn]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [cd,setCd]=useState("today");
@@ -7887,7 +7993,7 @@ function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,g
     openOrders(orders||{}).forEach(o=>orderProgress(o,L).lines.forEach(l=>{need[l.item]=(need[l.item]||0)+l.left}));
     for(const e of L.live){if(e._map==="sessions"&&e.job==="mfg"&&!e.end&&e.item)wip[e.item]=(wip[e.item]||0)+n(e.reqCount);
       else if(e._map==="casting"&&e.item&&!e.opening){const m=made[e.item]||(made[e.item]={c:0,w:0});m.c+=n(e.count);m.w+=n(e.scale)}}
-    return Object.entries(catalog).map(([id,it])=>{const s=l=>(L.stock[l]&&L.stock[l][id])||{c:0,w:0};const mid=["prep","hallmark","comp","qc","finish","packed"].reduce((a,l)=>a+s(l).c,0);const m=made[id]||{c:0,w:0};const avg=m.c?m.w/m.c:0;
+    return Object.entries(catalog).map(([id,it])=>{const s=l=>(L.stock[l]&&L.stock[l][id])||{c:0,w:0};const mid=["prep","hallmark","comp","qc","finish","tumble","packed"].reduce((a,l)=>a+s(l).c,0);const m=made[id]||{c:0,w:0};const avg=m.c?m.w/m.c:0;
       return {id,name:it.name,karat:n(it.karat),w:n(it.w),avg,dev:avg&&n(it.w)?(avg-n(it.w))/n(it.w)*100:0,vault:s("vault").c,mid,master:s("master").c,sold:s("sold").c,wip:wip[id]||0,need:need[id]||0,made:m.c,madeW:m.w}})},[L,catalog,orders]);
   const itSel=item&&items.find(x=>x.id===item);
   const itMoves=useMemo(()=>!item?[]:L.all.filter(e=>!e.void&&!e._virtual&&((e._map==="moves"||e._map==="casting")&&e.item===item||(e._map==="sales"||e._map==="returns")&&(e.lines||[]).some(l=>l.item===item)||e._map==="sessions"&&e.job==="mfg"&&(e.item===item||(e.lines||[]).some(l=>l.item===item)))).sort((a,b)=>String(b.ts).localeCompare(String(a.ts))).slice(0,15),[L,item]);
@@ -7965,12 +8071,14 @@ function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,g
     ${tab==="profit"&&html`<div class="bk"><div class="ph__a"><${Seg} opts=${[["month","هذا الشهر"],["q","آخر 90 يوم"],["all","كل الفترة"]]} value=${rg} set=${setRg}/></div>
       <div class="note"><${I} n="info"/><span>ربح الصنف = مصنعية الفواتير − رسوم الدمغة − تكلفة الخسية (بسعر عيار 24 يوم الخسية). المبيعات بتاريخ الفاتورة والخسية بتاريخ استلام الوزنة، فالأدق تشوفه على فترة طويلة. الأجور والمصروفات مش داخلة هنا — دي في التقرير الشهري.</span></div>
       <${Card} title="ربح كل صنف"><${DataTable} cols=${[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>`},{key:"sold",label:"مباع",num:1,render:r=>fi(r.sold)},{key:"labor",label:"المصنعية",num:1,render:r=>fm(r.labor)},{key:"fees",label:"رسوم الدمغة",num:1,render:r=>fm(r.fees)},{key:"lw",label:"الخسية (جم)",num:1,get:r=>r2(r.lw),render:r=>fg(r.lw)},{key:"lc",label:"تكلفة الخسية",num:1,get:r=>r2(r.lc),render:r=>fm(r.lc)},{key:"profit",label:"الربح",num:1,get:r=>r2(r.profit),render:r=>html`<span class=${"strong "+(r.profit<0?"neg":"")}>${fm(r.profit)}</span>`},{key:"per",label:"ربح القطعة",num:1,get:r=>r2(r.per),render:r=>r.sold>0?html`<span class=${r.per<0?"neg":""}>${fm(r.per)}</span>`:"—"}]} rows=${prof} sort=${["profit","desc"]} pageSize=${25} foot=${prof.length?{labor:fm(prof.reduce((a,r)=>a+r.labor,0)),fees:fm(prof.reduce((a,r)=>a+r.fees,0)),lc:fm(prof.reduce((a,r)=>a+r.lc,0)),profit:fm(prof.reduce((a,r)=>a+r.profit,0))}:null} empty=${html`<${Empty} icon="chart" t="مفيش مبيعات ولا خسية في الفترة" s=""/>`}/></${Card}></div>`}
+    ${tab==="ocost"&&html`<${OrderCostTab} L=${L} orders=${orders} catalog=${catalog} customers=${customers} prices=${prices}/>`}
     ${tab==="hm"&&html`<div class="bk">
       <${Calc} items=${[["راح الدمغة",fi(hm.t.c)+" قطعة"],["رجع",fi(hm.t.back)+" قطعة"],["لسه برّه",fi(hm.t.out)+" قطعة",hm.t.out>0?"hl":""],["أقدم دفعة برّه",hm.oldest?fi(hm.oldest)+" يوم":"—",hm.oldest>3?"neg":""],["فرق الوزن في اللي رجع",fg3(hm.t.dw)+" جم",hm.t.dw<-0.005?"neg":""],["إجمالي الرسوم",fm(hm.t.fee)+" ج.م"]]}/>
       <${Card} title="دفعات الدمغة" sub="المرتجع بيتحسب على أقدم دفعة من نفس الصنف أولاً"><${DataTable} cols=${[{key:"d",label:"راحت",get:r=>r.ts,render:r=>html`<span class="num">${r.d}</span>`},{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span>${r.order?html`<span class="sub num">أمر #${r.order}</span>`:""}`},{key:"c",label:"العدد",num:1,render:r=>fi(r.c)},{key:"w",label:"الوزن",num:1,render:r=>fg(r.w)},{key:"back",label:"رجع",num:1,render:r=>fi(r.back)},{key:"out",label:"لسه برّه",num:1,render:r=>r.out>0?html`<span class="strong">${fi(r.out)}</span>`:"—"},{key:"dw",label:"فرق الوزن",num:1,get:r=>r3(r.dw),render:r=>r.back>0?html`<span class=${r.dw<-0.005?"neg":""}>${fg3(r.dw)}</span>`:"—"},{key:"fee",label:"الرسوم",num:1,render:r=>r.fee?fm(r.fee):"—"},{key:"days",label:"أيام",num:1,render:r=>html`<span class=${r.out>0&&r.days>3?"neg strong":""}>${fi(r.days)}</span>`},{key:"st",label:"الحالة",get:r=>r.out>0?"برّه":"رجعت",render:r=>html`<${Badge} tone=${r.out>0?"warn":"ok"}>${r.out>0?(r.back>0?"رجع جزء":"برّه"):"رجعت"}</${Badge}>`}]} rows=${hm.rows} sort=${["d","desc"]} pageSize=${25} empty=${html`<${Empty} icon="stamp" t="مفيش دفعات راحت الدمغة" s=""/>`}/></${Card}></div>`}
     ${tab==="worker"&&html`<div class="bk">
-      <div class="ph__a"><${Seg} opts=${[["month","هذا الشهر"],["q","آخر 90 يوم"],["all","كل الفترة"]]} value=${rg} set=${setRg}/>${wSel&&html`<button class="btn sm" onClick=${()=>setWid("")}>كل العمال</button><button id="bk-wprint" class="btn sm p" onClick=${()=>printHtml(workerStmtHtml(wSel.w,wSel.g,from,to),toast)}><${I} n="receipt"/>طباعة الكشف</button>`}</div>
-      ${!wSel?html`<${Card} title="عهدة العمال" sub="اضغط على العامل لكشف حسابه بالتفصيل"><${DataTable} cols=${[{key:"name",label:"العامل",render:r=>html`<span class="strong">${r.name}</span><span class="sub">${wDept(r.w)||""}</span>`},{key:"hold",label:"في عهدته الآن",num:1,render:r=>html`<span class=${r.hold>0.004?"strong":""}>${fg(r.hold)}</span>`},{key:"inW",label:"استلم",num:1,render:r=>fg(r.inW)},{key:"out",label:"سلّم شغل",num:1,render:r=>fg(r.out)},{key:"ret",label:"كسر",num:1,render:r=>fg(r.ret)},{key:"loss",label:"خسية",num:1,render:r=>fg(r.loss)},{key:"pm",label:"‰",num:1,get:r=>r2(r.pm),render:r=>r.inW?r.pm.toFixed(2):"—"},{key:"pcs",label:"قطع",num:1,render:r=>fi(r.pcs)}]} rows=${wAll} sort=${["hold","desc"]} onRow=${r=>setWid(r.id)} pageSize=${30} empty=${html`<${Empty} icon="users" t="مفيش وزنات اتسلّمت لعمال لسه" s=""/>`}/></${Card}>`
+      <div class="ph__a"><${Seg} opts=${[["month","هذا الشهر"],["q","آخر 90 يوم"],["all","كل الفترة"]]} value=${rg} set=${setRg}/>${wSel&&html`<button class="btn sm" onClick=${()=>setWid("")}>كل العمال</button><button id="bk-wprint" class="btn sm p" onClick=${()=>printHtml(workerStmtHtml(wSel.w,wSel.g,from,to),toast)}><${I} n="receipt"/>طباعة الكشف</button><button id="bk-wok" class="btn sm" onClick=${async()=>{try{await S.db.doc("settings/config").update({custody:{[today()]:{[wSel.id]:{ts:new Date().toISOString(),by:S.uid||null,hold:r3(wSel.hold)}}}});toast("اتعتمدت عهدة "+wSel.name+" النهارده — "+fg(wSel.hold)+" جم")}catch(x){toast(errText(x))}}}><${I} n="check"/>اعتماد عهدة النهارده</button>`}</div>
+      ${wSel&&(()=>{const c=((config&&config.custody)||{})[today()];const x=c&&c[wSel.id];return x?html`<div class="note" id="bk-wsigned"><${I} n="check"/><span>عهدة النهارده اتعتمدت الساعة <b class="num">${tme(x.ts)}</b> على <b class="num">${fg(n(x.hold))}</b> جم${Math.abs(n(x.hold)-wSel.hold)>0.004?html` — <b class="neg">واتغيرت بعدها لـ ${fg(wSel.hold)}</b>`:null}</span></div>`:null})()}
+      ${!wSel?html`<${Card} title="عهدة العمال" sub="اضغط على العامل لكشف حسابه بالتفصيل"><${DataTable} cols=${[{key:"name",label:"العامل",render:r=>html`<span class="strong">${r.name}</span><span class="sub">${wDept(r.w)||""}</span>`},{key:"hold",label:"في عهدته الآن",num:1,render:r=>html`<span class=${r.hold>0.004?"strong":""}>${fg(r.hold)}</span>`},{key:"sig",label:"اعتماد النهارده",get:r=>{const c=((config&&config.custody)||{})[today()];return c&&c[r.id]?1:0},render:r=>{const c=((config&&config.custody)||{})[today()];return c&&c[r.id]?html`<${Badge} tone="ok">اتعتمد</${Badge}>`:r.hold>0.004?html`<${Badge} tone="warn">لسه</${Badge}>`:"—"}},{key:"inW",label:"استلم",num:1,render:r=>fg(r.inW)},{key:"out",label:"سلّم شغل",num:1,render:r=>fg(r.out)},{key:"ret",label:"كسر",num:1,render:r=>fg(r.ret)},{key:"loss",label:"خسية",num:1,render:r=>fg(r.loss)},{key:"pm",label:"‰",num:1,get:r=>r2(r.pm),render:r=>r.inW?r.pm.toFixed(2):"—"},{key:"pcs",label:"قطع",num:1,render:r=>fi(r.pcs)}]} rows=${wAll} sort=${["hold","desc"]} onRow=${r=>setWid(r.id)} pageSize=${30} empty=${html`<${Empty} icon="users" t="مفيش وزنات اتسلّمت لعمال لسه" s=""/>`}/></${Card}>`
       :html`<${Card} title=${"كشف عهدة — "+wSel.name} sub=${from+" ← "+to}>
         <${Calc} items=${[["استلم",fg(wSel.inW)+" جم"],["سلّم شغل",fg(wSel.out)+" جم"],["رجّع كسر",fg(wSel.ret)+" جم"],["الخسية",fg(wSel.loss)+" جم",wSel.loss>0?"neg":""],["نسبة الخسية",wSel.inW?wSel.pm.toFixed(2)+" ‰":"—"],["في عهدته الآن",fg(wSel.hold)+" جم","hl"]]}/>
         <${DataTable} cols=${[{key:"d",label:"التاريخ",render:r=>html`<span class="num">${r.d}</span>`},{key:"job",label:"الشغل"},{key:"what",label:"البيان",cls:"wrap",get:r=>r.what||"—"},{key:"order",label:"أمر",get:r=>r.order?"#"+r.order:""},{key:"inW",label:"استلم",num:1,render:r=>r.cont?html`<span class="sub">تكملة</span>`:fg(r.inW)},{key:"out",label:"سلّم شغل",num:1,render:r=>r.open?"—":fg(r.out)},{key:"ret",label:"كسر",num:1,render:r=>r.open||r.part?"—":fg(r.ret)},{key:"loss",label:"خسية",num:1,render:r=>r.open||r.part?"—":fg(r.loss)},{key:"pcs",label:"قطع",num:1,render:r=>r.pcs?fi(r.pcs):"—"},{key:"st",label:"الحالة",get:r=>r.open?"لسه معاه":r.part?"دفعة":"اتقفل",render:r=>html`<${Badge} tone=${r.open?"warn":r.part?"info":"ok"}>${r.open?"لسه معاه":r.part?"دفعة":"اتقفل"}</${Badge}>`}]} rows=${wSel.g.rows} pageSize=${20} empty=${html`<${Empty} t="مفيش وزنات في الفترة" s=""/>`}/></${Card}>`}</div>`}
@@ -8086,7 +8194,7 @@ function App(){
       try{await S.db.doc("dailies/"+d).set({...s,savedAt:new Date().toISOString(),by:S.uid});snapRef.current[d]=key}catch(e){console.warn("daily save",e)}}},8000);
     return()=>clearTimeout(tm)},[L,workers,gate,ready,access,partial]);
   /* weekly backup, by itself: when the owner opens the app and the last backup on this device is over 7 days old */
-  useEffect(()=>{if(gate!=="app"||!ready||partial||!me||!me.isOwner||lsGet(BK_AUTO)==="off")return;const last=lsGet(BK_LAST);if(last&&Date.now()-new Date(last).getTime()<7*864e5)return;
+  useEffect(()=>{if(gate!=="app"||!ready||partial||!me||!me.isOwner||lsGet(BK_AUTO)==="off")return;const last=lsGet(BK_LAST);if(last&&String(last).slice(0,10)>=new Date().toISOString().slice(0,10))return;
     const tm=setTimeout(async()=>{try{await backupAll(true);toast("نزلت النسخة الاحتياطية الأسبوعية تلقائياً")}catch(e){console.warn("auto backup",e)}},20000);return()=>clearTimeout(tm)},[gate,ready,me,partial]);
   useEffect(()=>{const off=()=>setOnline(false),on=()=>setOnline(true),q=()=>toast("اتحفظ على الجهاز — هيترفع أول ما النت يرجع"),bad=e=>{const add=failRows(e.detail);if(!add.length)return;setFailed(p=>{const nx=[...p,...add].slice(-50);lsSet(FAIL_KEY,JSON.stringify(nx));return nx});toast("قيد محفوظ على الجهاز اترفض عند الرفع — التفاصيل أعلى الصفحة")};
     addEventListener("offline",off);addEventListener("online",on);addEventListener("ge-queued",q);addEventListener("ge-write-failed",bad);

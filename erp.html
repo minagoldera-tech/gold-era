@@ -4211,7 +4211,7 @@ const FINE=999.9;
 const pk=p=>p&&p.w>0.0001?p.f/p.w*FINE:FINE;
 /* the loss of a closed job in that measure, worked out from its weights (older refine and mixed-karat strip jobs stored it on the 1000 basis) */
 const lossW=e=>{if(!e||!e.end)return n(e&&e.loss);const iw=n(e.inW),rw=n(e.retW),ik=n(e.inK)||FINE;
-  if(e.job==="refine"){const fin=(iw-rw)*ik/FINE,o=n(e.outW);return e.lossMode==="w"?fin-o:fin-o*(n(e.outK)||FINE)/FINE}
+  if(e.job==="refine"){const fin=(iw-rw)*ik/FINE-n(e.peelW)*n(e.peelK)/FINE,o=n(e.outW);return e.lossMode==="w"?fin-o:fin-o*(n(e.outK)||FINE)/FINE}
   if(e.job==="strip"){const sl=(e.slines||[]).filter(l=>n(l.w)>0);if(sl.some(l=>n(l.k)&&Math.abs(n(l.k)-ik)>0.05))return (iw-rw)*ik/FINE-sl.reduce((x,l)=>x+n(l.w)*(n(l.k)||ik)/FINE,0)}
   return n(e.loss)};
 const PAGE_TITLE=Object.fromEntries(NAV.flatMap(g=>g[1]));
@@ -4290,7 +4290,7 @@ function buildLedger(days,catalog,until){
       const ed=endDay(e);if(!e.end||!ok(ed))continue;
       pa(W[J],-iw,-iw*ik/FINE);const rw=n(e.retW);pa(P[src],rw,rw*ik/FINE);if(J==="mfg"&&src==="strips"&&rw)sb(e.item&&SB[e.item]!==undefined?e.item:"",rw,rw*ik/FINE);
       let lw=0,lf=0;
-      if(J==="refine"){const o=n(e.outW),of=o*(n(e.outK)||FINE)/FINE,fin=(iw-rw)*ik/FINE;pa(P.vault,o,of);lf=fin-of;
+      if(J==="refine"){const o=n(e.outW),of=o*(n(e.outK)||FINE)/FINE,pw=n(e.peelW),pf=pw*n(e.peelK)/FINE,fin=(iw-rw)*ik/FINE-pf;pa(P.vault,o,of);if(pw>0)pa(P.vault,pw,pf);lf=fin-of;
         /* new rule: loss shown = fine before the refinery − weight after it; lf keeps the exact fine so the gold balance still closes */
         lw=e.lossMode==="w"?fin-o:lf}
       else if(J==="strip"){const o=n(e.outW);const sl=(e.slines||[]).filter(l=>n(l.w)>0);
@@ -4503,7 +4503,7 @@ function fieldsOf(e,catalog,customers){const it=catalog[e.item]?.name;const F=[]
     case "returns":g("فاتورة",e.no?"#"+e.no:"—");g("العميل",customers[e.customer]?.name||"—");(e.lines||[]).forEach(l=>g(catalog[l.item]?.name||l.item,fi(n(l.count))+" قطعة · "+fg(n(l.weight))+" جم · "+fm(n(l.total))+" ج.م"));g("قيمة المرتجع",fm(n(e.total))+" ج.م");g("مردود نقداً",fm(n(e.refund))+" ج.م");g("خُصم من الحساب",fm(n(e.total)-n(e.refund))+" ج.م");break;
     case "payments":g("العميل",customers[e.customer]?.name||"—");g("المبلغ",fm(n(e.amount))+" ج.م");g("الطريقة",e.method||"—");break;
     case "counts":g("المكان",(COUNT_LOCS.find(x=>x[0]===e.loc)||[0,""])[1]);if(e.owner)g("بواسطة","تعديل المالك");(e.lines||[]).forEach(l=>g(l.item?(catalog[l.item]?.name||l.item):"الخام",(COUNT_POOL[e.loc]?"":fi(n(l.cntC))+" قطعة ("+(n(l.dc)>0?"+":"")+fi(n(l.dc))+") · ")+fg(n(l.cntW))+" جم ("+(n(l.dw)>0?"+":"")+fg(n(l.dw))+")"));break;
-    case "sessions":g("العامل",e.wname||"—");g("القسم",e.dept||"—");g("الشغل",e.task||"—");
+    case "sessions":if(n(e.peelW)>0)g("قشر الحل",fg3(n(e.peelW))+" جم عيار "+fk(n(e.peelK))+" — على 875: "+fg(n(e.peelW)*n(e.peelK)/875)+" جم");g("العامل",e.wname||"—");g("القسم",e.dept||"—");g("الشغل",e.task||"—");
       if(GOLD_JOBS.includes(e.job)){g("من",POOL[e.src||JOBS[e.job].src[0]]);g("الوزنة المستلمة",fg(n(e.inW))+" جم عيار "+fk(e.inK));if(e.serial)g("السبيكة",e.serial);
         if(e.end){if(e.job==="mfg"){g("الأصناف",jobItems(e,catalog)||"—");g("وزن الأصناف",fg(jobOut(e))+" جم");if(n(e.added))g("إضافة للعيار",fg(n(e.added)));if(n(e.castW)){g("وزنة السبك",fg(n(e.castW)));g("خسية السبك",fg(n(e.inW)+n(e.added)-n(e.castW))+" جم")}if(n(e.cutW)){g("وزنة التقطيع",fg(n(e.cutW)));g("خسية التقطيع",fg((n(e.castW)||n(e.inW)+n(e.added))-n(e.cutW))+" جم")}}else{g(e.job==="refine"?"بعد المصفاة":"الناتج",fg(n(e.outW))+" جم"+(e.job==="refine"&&n(e.outK)?" عيار "+fk(e.outK):""));if(e.job==="strip"&&stripItems(e,catalog))g("الشرايط",stripItems(e,catalog))}
           g(e.partial?"فضل مع العامل":"المرتجع",fg(n(e.retW))+" جم");if(!e.partial)g("الخسية",fg(lossW(e))+" جم");if(e.partial)g("نوع الاستلام","دفعة — الوزنة كملت مع العامل");if(e.lossReason)g("السبب المكتوب",e.lossReason)}
@@ -4660,7 +4660,7 @@ function describe(e,catalog,customers){
     case "sales":return "فاتورة "+(e.no||"")+" — "+((customers[e.customer]||{}).name||"عميل")+" — "+fm(n(e.total))+" ج.م";
     case "returns":return "مرتجع فاتورة "+(e.no||"")+" — "+((customers[e.customer]||{}).name||"عميل")+" — "+fm(n(e.total))+" ج.م";
     case "payments":return "تحصيل من "+((customers[e.customer]||{}).name||"عميل")+" — "+fm(n(e.amount))+" ج.م";
-    case "counts":{const ls=e.lines||[];const dw=ls.reduce((a,l)=>a+n(l.dw),0);if(e.qasht)return (e.note||"قشط")+" — "+fg3(Math.abs(dw))+" جم "+(COUNT_POOL[e.loc]?"دخل كسر الخزنة":"نزل من وزن الشغل");return "جرد "+((COUNT_LOCS.find(x=>x[0]===e.loc)||[0,""])[1])+" — "+ls.length+" صنف، فرق "+fg(dw)+" جم"}
+    case "counts":{const ls=e.lines||[];const dw=ls.reduce((a,l)=>a+n(l.dw),0);if(e.qasht)return (e.note||"قشط")+" — "+fg3(Math.abs(dw))+" جم "+(COUNT_POOL[e.loc]?"دخل كسر الخزنة":e.hms?"خرج من كسر الدمغة":"نزل من وزن الشغل");return "جرد "+((COUNT_LOCS.find(x=>x[0]===e.loc)||[0,""])[1])+" — "+ls.length+" صنف، فرق "+fg(dw)+" جم"}
     case "lots":return "كشف وارد"+(e.source?" — "+e.source:"")+" — "+fi((e.lines||[]).length)+" سبيكة · "+fg((e.lines||[]).reduce((a,l)=>a+n(l.weight),0))+" جم";
     case "labels":return "ملصقات "+e.prefix+" — "+fi(n(e.count))+" × "+it;
     case "sessions":if(GOLD_JOBS.includes(e.job))return (e.end?"استلام من ":"تسليم ")+(e.wname||"")+" — "+JOBS[e.job].label+" "+fg(n(e.inW))+" جم"+(e.end?" · خسية "+fg(lossW(e)):"");return (e.end?"جلسة ":"بدء وقت ")+(e.wname||"")+" — "+(e.task||"")+(e.end?" · "+fh(sesHours(e))+" · "+fi(n(e.pcs))+" قطعة":"");
@@ -5096,26 +5096,28 @@ function RefineSum({running,can,show,setShow,onAll}){useTick(1000);const by={};r
       <div class="rsum__k"><div><span>على عيار 875 (21)</span><b class="num">${fg(t.k21)}</b><small>جم</small></div><div class="hl"><span>على عيار 999.9 (24)</span><b class="num">${fg(t.k24)}</b><small>جم</small></div></div>
       ${can&&html`<div class="rsum__a"><button class="btn sm p" id=${"rs-all-"+g.id} onClick=${()=>onAll(g.js)}><${I} n="check"/>استلام الكل</button></div>`}</div>`})}</div>
     <button type="button" class="lnk" id="rs-show" onClick=${()=>setShow(!show)}>${show?"إخفاء السبائك":"عرض كل سبيكة لوحدها ("+fi(running.length)+")"}</button></div>`}
-function RefineAllSheet({jobs,config,toast,onClose}){const [w,setW]=useState("");const [k,setK]=useState("");const [why,setWhy]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
-  const T=refTot(jobs);const fin=jobs.map(e=>n(e.inW)*n(e.inK||FINE)/FINE);const fineIn=fin.reduce((a,b)=>a+b,0);const W=n(w),K=n(k);const fineOut=W*K/FINE;const loss=fineIn-fineOut;const limit=lossLimit(config,"refine")*jobs.length;const over=W>0&&K>0&&loss>limit;
+function RefineAllSheet({jobs,config,toast,onClose}){const [w,setW]=useState("");const [k,setK]=useState("");const [pw,setPw]=useState("");const [pk,setPk]=useState("");const [why,setWhy]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const T=refTot(jobs);const fin=jobs.map(e=>n(e.inW)*n(e.inK||FINE)/FINE);const fineIn=fin.reduce((a,b)=>a+b,0);const W=n(w),K=n(k);const PW=n(pw),PK=n(pk);const peelF=PW>0?PW*PK/FINE:0;const fineOut=W*K/FINE;const loss=fineIn-fineOut-peelF;const limit=lossLimit(config,"refine")*jobs.length;const over=W>0&&K>0&&loss>limit;
   const save=async()=>{setErr("");if(!(W>0))return setErr("اكتب الوزن بعد المصفاة.");if(karatErr(k,"الخارج من المصفاة"))return setErr(karatErr(k,"الخارج من المصفاة"));
-    if(fineOut>fineIn+0.01)return setErr("الخارج ("+fg3(fineOut)+" جم فاين) أكبر من اللي دخل ("+fg3(fineIn)+"). راجع الوزن أو العيار.");if(over&&why.trim().length<3)return setErr("الخسية "+fg3(loss)+" جم أكبر من الحد ("+fg(limit)+"). اكتب السبب.");
-    setBusy(true);try{const now=new Date().toISOString();const batch=newId();let left=r2(W);const ops={};
-      jobs.forEach((e,i)=>{const ow=i===jobs.length-1?r2(left):r2(W*fin[i]/fineIn);left=r2(left-ow);const ls=r3(fin[i]-ow*K/FINE);
-        const op=patchOp(e,{end:now,hours:r2((new Date(now)-new Date(e.start))/36e5),retW:0,loss:ls,note:e.note||"",outW:ow,pcs:0,weight:ow,outK:K,...(Math.abs(K-OUT_K)<0.0001?{lossMode:"w"}:{}),batchOut:batch,closedBy:S.uid||null,...(over?{lossReason:why.trim()}:{})});
+    if(PW>0&&karatErr(pk,"القشر"))return setErr(karatErr(pk,"القشر"));
+    if(fineOut+peelF>fineIn+0.01)return setErr("الخارج"+(PW>0?" مع القشر":"")+" ("+fg3(fineOut+peelF)+" جم فاين) أكبر من اللي دخل ("+fg3(fineIn)+"). راجع الوزن أو العيار.");if(over&&why.trim().length<3)return setErr("الخسية "+fg3(loss)+" جم أكبر من الحد ("+fg(limit)+"). اكتب السبب.");
+    setBusy(true);try{const now=new Date().toISOString();const batch=newId();let left=r2(W),pleft=r3(PW);const ops={};
+      jobs.forEach((e,i)=>{const ow=i===jobs.length-1?r2(left):r2(W*fin[i]/fineIn);left=r2(left-ow);const pwi=PW>0?(i===jobs.length-1?r3(pleft):r3(PW*fin[i]/fineIn)):0;pleft=r3(pleft-pwi);const ls=r3(fin[i]-ow*K/FINE-pwi*PK/FINE);
+        const op=patchOp(e,{end:now,hours:r2((new Date(now)-new Date(e.start))/36e5),retW:0,loss:ls,note:e.note||"",outW:ow,pcs:0,weight:ow,outK:K,...(pwi>0?{peelW:pwi,peelK:PK}:{}),...(Math.abs(K-OUT_K)<0.0001?{lossMode:"w"}:{}),batchOut:batch,closedBy:S.uid||null,...(over?{lossReason:why.trim()}:{})});
         if(ops[op.path])Object.assign(ops[op.path].data.sessions,op.data.sessions);else ops[op.path]={path:op.path,data:{...op.data,sessions:{...op.data.sessions}}}});
       await commit(Object.values(ops));toast("اتستلم من "+(jobs[0].wname||"العامل")+" "+fi(jobs.length)+" سبيكة — "+fg(W)+" جم عيار "+fk(K)+" · خسية "+fg3(loss));onClose()}catch(x){setErr(errText(x))}setBusy(false)};
   return html`<${Sheet} title="استلام الكل من الحل" sub=${(jobs[0].wname||"")+" · "+fi(jobs.length)+" سبيكة"} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="ra-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>استلام</button>`}>
     <${Calc} items=${[["اللي مع العامل",fg(T.w)+" جم قائم"],["على عيار 875 (21)",fg(T.k21)+" جم"],["على عيار 999.9 (24)",fg(T.k24)+" جم","hl"]]}/>
-    <div class="fg"><${F} label="الوزن بعد المصفاة (جم)" hint="وزن الناتج كله مرة واحدة"><${Num} id="ra-w" value=${w} set=${v=>{setErr("");setW(v)}}/></${F}><${F} label="عيار الخارج من المصفاة"><${Num} id="ra-k" ph="اكتب العيار" value=${k} set=${v=>{setErr("");setK(v)}}/></${F}></div>
-    ${W>0&&K>0&&html`<${Calc} items=${[["تحييف الخارج",fg3(fineOut)+" جم"],["على عيار 875 (21)",fg(fineOut*FINE/K21)+" جم"],["الخسية (فاين)",fg3(loss)+" جم",loss>limit?"neg":""],["الحد المسموح",fg(limit)+" جم"]]}/>`}
+    <div class="fg"><${F} label="الوزن بعد المصفاة (جم)" hint="وزن الناتج كله مرة واحدة"><${Num} id="ra-w" value=${w} set=${v=>{setErr("");setW(v)}}/></${F}><${F} label="عيار الخارج من المصفاة"><${Num} id="ra-k" ph="اكتب العيار" value=${k} set=${v=>{setErr("");setK(v)}}/></${F}>
+      <${F} label="وزن القشر (جم)" hint="لو طلع قشر — بيدخل الخزنة"><${Num} id="ra-pw" value=${pw} set=${v=>{setErr("");setPw(v)}}/></${F}><${F} label="عيار القشر"><${Num} id="ra-pk" ph="اكتب العيار" value=${pk} set=${v=>{setErr("");setPk(v)}}/></${F}></div>
+    ${W>0&&K>0&&html`<${Calc} items=${[["تحييف الخارج",fg3(fineOut)+" جم"],["على عيار 875 (21)",fg(fineOut*FINE/K21)+" جم"],...(PW>0&&PK>0?[["القشر على عيار 875",fg(peelF*FINE/K21)+" جم"]]:[]),["الخسية (فاين)",fg3(loss)+" جم",loss>limit?"neg":""],["الحد المسموح",fg(limit)+" جم"]]}/>`}
     ${over&&html`<${F} full label="سبب الخسية"><input id="ra-why" class="in" value=${why} onInput=${e=>{setErr("");setWhy(e.target.value)}}/></${F}>`}
     <div class="note"><${I} n="info"/><span>الناتج والخسية بيتوزعوا على السبائك بنسبة الدهب الصافي في كل واحدة، فكل سبيكة بتتقفل بنصيبها. الناتج كله بيدخل الخزنة بالعيار اللي كتبته.</span></div>
   </${Sheet}>`}
 
 function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role,intent}){
   useTick(1000);const J=JOBS[job];const limit=lossLimit(config,job);
-  const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");const [fix,setFix]=useState(null);const [link,setLink]=useState(null);const [showBars,setShowBars]=useState(false);const [recvAll,setRecvAll]=useState(null);
+  const [start,setStart]=useState(false);const [close,setClose]=useState(null);const [rg,setRg]=useState("7");const [fix,setFix]=useState(null);const [link,setLink]=useState(null);const [showBars,setShowBars]=useState(false);const [recvAll,setRecvAll]=useState(null);const [logOpen,setLogOpen]=useState(!!window.__GE_LOG_OPEN);
   useEffect(()=>{if(intent&&intent.close&&can){const r=runningOf(L,job).find(x=>x.id===intent.close);if(r)setClose(r)}if(intent&&intent.start&&can){setStart(intent.src?{src:intent.src}:true)}},[intent]);
   const t=today();const ses=L.live.filter(e=>e._map==="sessions"&&e.job===job);const running=runningOf(L,job);
   const done=L.all.filter(e=>e._map==="sessions"&&e.job===job&&e.end&&inRangeD(endDay(e),rg)).sort((a,b)=>String(b.end).localeCompare(String(a.end)));
@@ -5167,8 +5169,8 @@ function JobPage({job,L,catalog,workers,orders,can,toast,open,config,role,intent
             ${can&&html`<button class="btn sm p" onClick=${ev=>{ev.stopPropagation();setClose(r)}}><${I} n="check"/>استلام</button>`}</div></div>`})}</div>`
         :html`<${Empty} icon="clock" t="لا يوجد شغل جاري" s=${can?"اضغط «"+J.verb+"» لتسليم وزنة لعامل.":""}/>`}
     </${Card}>
-    <${Card} title="سجل التسليم" actions=${html`<${Range} value=${rg} set=${setRg}/>`}>
-      <${DataTable} cols=${doneCols} rows=${done} sort=${["end","desc"]} rowCls=${voidCls} onRow=${open} empty=${html`<${Empty} icon=${J.icon} t="لا يوجد شغل مُسلَّم في الفترة" s=""/>`}/>
+    <${Card} title="سجل اللي اتسلّم وخرج من القسم" sub=${logOpen?"":"اللي اتسلّم مبقاش موجود هنا — ده سجل للرجوع له بس"} actions=${html`${logOpen&&html`<${Range} value=${rg} set=${setRg}/>`}<button id="job-log" class="btn sm" onClick=${()=>setLogOpen(!logOpen)}>${logOpen?"إخفاء السجل":"عرض السجل ("+fi(done.length)+")"}</button>`}>
+      ${logOpen&&html`<${DataTable} cols=${doneCols} rows=${done} sort=${["end","desc"]} rowCls=${voidCls} onRow=${open} empty=${html`<${Empty} icon=${J.icon} t="لا يوجد شغل مُسلَّم في الفترة" s=""/>`}/>`}
     </${Card}>
     ${start&&html`<${JobStartSheet} job=${job} L=${L} catalog=${catalog} workers=${workers} orders=${orders} toast=${toast} preset=${start===true?null:start} onClose=${()=>setStart(false)}/>`}
     ${close&&html`<${JobCloseSheet} e=${close} L=${L} catalog=${catalog} config=${config} orders=${orders} toast=${toast} onClose=${x=>{setClose(null);if(x&&x.next)setStart(x.next)}}/>`}
@@ -5278,7 +5280,7 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
   const fineIn=(iw-rw)*ik/FINE;
   const sFine=slv.reduce((a,l)=>a+n(l.w)*n(l.k)/FINE,0);const sMix=slv.some(l=>Math.abs(n(l.k)-ik)>0.05);
   const rk=n(f.outK);
-  const loss=job==="refine"?fineIn-outW*rk/FINE:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):partial?0:(castL||0)+(cutL||0)+(finL||0);
+  const peelF=job==="refine"?n(f.peelW)*n(f.peelK)/FINE:0;const loss=job==="refine"?fineIn-peelF-outW*rk/FINE:job==="strip"?(sMix?fineIn-sFine:iw-rw-outW):partial?0:(castL||0)+(cutL||0)+(finL||0);
   const lossBase=mfg?base:job==="refine"||sMix?fineIn:iw-rw;const lossPct=lossBase>0?loss/lossBase*100:0;
   const lossKnown=!mfg||partial||cutL!==null;
   /* against what was asked for: the order line if the job is tied to an order, otherwise the count asked of this job */
@@ -5295,6 +5297,7 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
     if(!mfg&&outW<=0&&rw<=0)return job==="strip"?"اكتب وزن الشرايط.":"اكتب "+J.outL+".";
     if(job==="strip"){const ids=slv.map(l=>l.item).filter(Boolean);if(new Set(ids).size!==ids.length)return "فيه صنف مكرر في الشرايط — اجمعه في سطر واحد.";const bk=slv.map(l=>karatErr(l.k,"الشرايط")).find(Boolean);if(bk)return bk}
     if(job==="refine"&&karatErr(f.outK,"الخارج من المصفاة"))return karatErr(f.outK,"الخارج من المصفاة");
+    if(job==="refine"&&n(f.peelW)>0&&karatErr(f.peelK,"القشر"))return karatErr(f.peelK,"القشر");if(job==="refine"&&n(f.peelW)<0)return "وزن القشر غلط.";
     if(mfg){const ids=ls.map(l=>l.item);if(new Set(ids).size!==ids.length)return "فيه صنف مكرر — اجمعه في سطر واحد.";
       if(lines.some(l=>(n(l.count)>0||n(l.scale)>0)&&!l.item))return "اختر الصنف لكل سطر فيه عدد أو وزن.";
       if(ls.some(l=>scOf(l)<=0))return "اوزن كل صنف واكتب وزنه على الميزان.";}
@@ -5333,7 +5336,7 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
         toast("استُلمت دفعة من "+e.wname+" — "+fi(pcs)+" قطعة · الباقي معاه "+fg3(rw)+" جم");onClose();return}
       /* no separate casting weight in this flow: it is stored equal to the received weight, so the whole difference shows as cutting loss */
       if(mfg)Object.assign(body,{lines:lns,castW:r3(base-doneW),cutW:r3(n(f.cutW)-doneW),...(doneW?{cutWFull:r3(n(f.cutW))}:{}),castLoss:0,cutLoss:r3(cutL),...(weighed?{finLoss:r3(finL),remCalc:r3(rem)}:{}),added:r3(n(f.added)),pcs,weight:r3(sc)});
-      else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:rk,...(Math.abs(rk-OUT_K)<0.0001?{lossMode:"w"}:{})}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
+      else Object.assign(body,{outW:r2(outW),pcs:0,weight:r2(outW),...(job==="refine"?{outK:rk,...(n(f.peelW)>0?{peelW:r3(n(f.peelW)),peelK:n(f.peelK)}:{}),...(Math.abs(rk-OUT_K)<0.0001?{lossMode:"w"}:{})}:{slines:slv.map(l=>({item:l.item,w:r2(n(l.w)),k:n(l.k)}))})});
       await stopSession(e,body);toast("استُلم من "+e.wname+" — "+(overT?fh(whV)+" ساعة شغل":fhs(ms))+" · خسية "+fg3(loss));
       /* what is still owed on the order: shown before leaving, with one tap to hand out the weight for it */
       if(mfg&&need.some(x=>x.left>0)){setFin({need,pcs,sc:r3(sc),rw:r3(rw),loss:r3(loss)});setBusy(false);return}
@@ -5404,7 +5407,8 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
     :html`
       <div class="fg">
         <${F} label=${J.outL}><${Num} id="jc-out" value=${f.outW} set=${v=>up("outW",v)}/></${F}>
-        ${job==="refine"&&html`<${F} label="عيار الخارج من المصفاة"><${Num} id="jc-outk" ph="اكتب العيار" value=${f.outK||""} set=${v=>up("outK",v)}/></${F}>`}
+        ${job==="refine"&&html`<${F} label="عيار الخارج من المصفاة"><${Num} id="jc-outk" ph="اكتب العيار" value=${f.outK||""} set=${v=>up("outK",v)}/></${F}>
+        <${F} label="وزن القشر (جم)" hint="لو طلع قشر من الوزنة — بيدخل الخزنة"><${Num} id="jc-peelw" value=${f.peelW||""} set=${v=>up("peelW",v)}/></${F}><${F} label="عيار القشر"><${Num} id="jc-peelk" ph="اكتب العيار" value=${f.peelK||""} set=${v=>up("peelK",v)}/></${F}>`}
         <${F} label="مرتجع بدون شغل" hint=${"يرجع "+POOL[e.src||J.src[0]]}><${Num} id="jc-ret" value=${f.retW} set=${v=>up("retW",v)}/></${F}>
       </div>`}
     <${F} full label="ملاحظة"><input id="jc-note" class="in" value=${f.note} onInput=${x=>up("note",x.target.value)}/></${F}>`;
@@ -5472,7 +5476,7 @@ function StageTimers({job,L,catalog,workers,can,toast,open}){
 /* ---------- stages ---------- */
 function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent}){
   const [sheet,setSheet]=useState(null);const [init,setInit]=useState(null);const [qs,setQs]=useState(false);
-  useEffect(()=>{if(intent&&intent.move&&can&&cfg.actions.includes(intent.move.action)){setInit(intent.move);setSheet(intent.move.action)}},[intent]);const [rg,setRg]=useState("30");const [tab,setTab]=useState("log");
+  useEffect(()=>{if(intent&&intent.move&&can&&cfg.actions.includes(intent.move.action)){setInit(intent.move);setSheet(intent.move.action)}},[intent]);const [rg,setRg]=useState("30");const [tab,setTab]=useState(window.__GE_LOG_OPEN?"log":"stock");
   const rows=L.all.filter(e=>e._map==="moves"&&(e.from===cfg.loc||e.to===cfg.loc||(cfg.also&&(e.from===cfg.also||e.to===cfg.also)))&&inRange(e,rg)).reverse();
   const here=locTotal(L.stock,cfg.loc);const live=rows.filter(e=>!e.void);
   const inP=live.filter(e=>e.to===cfg.loc).reduce((a,e)=>a+n(e.count),0),outP=live.filter(e=>e.from===cfg.loc).reduce((a,e)=>a+n(e.count),0);
@@ -5491,8 +5495,9 @@ function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent}){
     ...(cfg.loc==="hallmark"?[{key:"bagW",label:"بعد الأكياس",num:1,get:r=>n(r.bagW),render:r=>n(r.bagW)?html`${fg(n(r.bagW))}<span class="sub">أكياس ${fg(n(r.bagW)-n(r.weight))}</span>`:"—"}]:[]),
     ...(cfg.loc==="hallmark"?[{key:"fee",label:"الرسوم",num:1,get:r=>n(r.fee),render:r=>r.fee?fm(n(r.fee)):"—"}]:[]),stCol()];
   return html`<${React.Fragment}>
-    <${PH} title=${cfg.title} desc=${cfg.sub}><${Range} value=${rg} set=${setRg}/>${can&&cfg.actions.map((a,i)=>html`<button key=${a} class=${"btn"+(i===0?" p":"")} onClick=${()=>setSheet(a)}>${i===0&&html`<${I} n="plus"/>`}${ACTIONS[a].label}</button>`)}${can&&(cfg.loc==="prep"||cfg.loc==="finish")&&html`<button id="qs-open" class="btn" onClick=${()=>setQs(true)}>قشط</button>`}</${PH}>
-    ${qs&&html`<${QashtSheet} L=${L} catalog=${catalog} loc0=${cfg.loc} toast=${toast} onClose=${()=>setQs(false)}/>`}
+    <${PH} title=${cfg.title} desc=${cfg.sub}><${Range} value=${rg} set=${setRg}/>${can&&cfg.actions.map((a,i)=>html`<button key=${a} class=${"btn"+(i===0?" p":"")} onClick=${()=>setSheet(a)}>${i===0&&html`<${I} n="plus"/>`}${ACTIONS[a].label}</button>`)}${can&&(cfg.loc==="prep"||cfg.loc==="finish"||cfg.loc==="qc")&&html`<button id="qs-open" class="btn" onClick=${()=>setQs(true)}>قشط</button>`}${can&&cfg.loc==="hallmark"&&html`<button id="hms-open" class="btn" onClick=${()=>setQs("hms")}>تحويل كسر الدمغة لكسر الخزنة</button>`}</${PH}>
+    ${qs==="hms"&&html`<${HmScrapSheet} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setQs(false)}/>`}
+    ${qs===true&&html`<${QashtSheet} L=${L} catalog=${catalog} loc0=${cfg.loc} toast=${toast} onClose=${()=>setQs(false)}/>`}
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">
       <${Kpi} icon=${NAV_ICON[cfg.loc]||"box"} label=${"المتواجد في "+LOC[cfg.loc]} value=${fi(here.c)} unit="قطعة" sub=${fg(here.w)+" جم"}/>
@@ -5604,48 +5609,62 @@ const itemsFine=(X,catalog,locs)=>(locs||LOC_ORDER.filter(l=>l!=="sold")).reduce
 const totalFine=(X,catalog)=>X.P.shop.f+X.P.vault.f+X.P.strips.f+X.W.refine.f+X.W.strip.f+X.W.mfg.f+itemsFine(X,catalog);
 /* ---------- shaving (القشط): taking the excess weight off finished pieces. The pieces keep their count and lose weight; the shavings go to the vault as scrap.
    Recorded as a pair of count adjustments (−X on the item where it sits, +X on the vault's raw gold at the item's karat), so the gold balance closes without a new ledger rule. ---------- */
-function QashtSheet({L,catalog,loc0,toast,onClose}){const LOCS=["vault","prep","qc","finish"];const [loc,setLoc]=useState(LOCS.includes(loc0)?loc0:"prep");const [item,setItem]=useState("");const [mode,setMode]=useState("x");const [v,setV]=useState("");const [who,setWho]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+/* ---------- hallmark scrap → the vault's ordinary scrap ----------
+   The assay pieces sit in «كسر دمغة» with their count and weight. When they are to be melted they join the vault's scrap: the pieces leave, their weight enters the raw gold at the item's karat. */
+function HmScrapSheet({L,catalog,toast,onClose}){const have=Object.entries(L.stock.hscrap||{}).filter(([k,s])=>catalog[k]&&(s.c>0||s.w>0.004)).map(([k,s])=>({k,...s,name:catalog[k].name,karat:n(catalog[k].karat)}));const [pick,setPick]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const rows=pick?have.filter(x=>x.k===pick):have;const tw=rows.reduce((a,x)=>a+x.w,0),tc=rows.reduce((a,x)=>a+x.c,0);
+  const save=async()=>{setErr("");if(!rows.length)return setErr("مفيش كسر دمغة يتحوّل.");setBusy(true);try{const counts={};let path="",date="";let pool=L.P.vault.w;
+      rows.forEach(x=>{const nt="كسر دمغة "+x.name+" — "+fi(x.c)+" قطعة";const a=entryOp("counts",{loc:"hscrap",qasht:true,hms:true,note:nt,lines:[{item:x.k,karat:x.karat,sysC:x.c,sysW:r3(x.w),cntC:0,cntW:0,dc:-x.c,dw:-r3(x.w)}]});
+        const b=entryOp("counts",{loc:"raw",qasht:true,hms:true,note:nt,pair:a.e.id,lines:[{item:"",from:x.k,karat:x.karat,sysC:0,sysW:r3(pool),cntC:0,cntW:r3(pool+x.w),dc:0,dw:r3(x.w)}]});pool+=x.w;path=a.op.path;date=a.op.data.date;Object.assign(counts,a.op.data.counts,b.op.data.counts)});
+      await commit([{path,data:{date,counts}}]);toast("اتحوّل "+fg3(tw)+" جم كسر دمغة لكسر الخزنة");onClose()}catch(e){setErr(errText(e))}setBusy(false)};
+  return html`<${Sheet} title="تحويل كسر الدمغة لكسر الخزنة" sub="القطع بتخرج من كسر الدمغة ووزنها بيتضاف على كسر الخزنة بعيارها — وبعدها يتسبك معاه" onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="hms-save" class="btn p" disabled=${busy||!rows.length} onClick=${save}><${I} n="check"/>تحويل</button>`}>
+    ${have.length?html`<div class="fg"><${F} full label="الصنف"><${Sel} id="hms-item" value=${pick} set=${x=>{setErr("");setPick(x)}}><option value="">كل كسر الدمغة</option>${have.map(x=>html`<option key=${x.k} value=${x.k}>${x.name} — ${fi(x.c)} قطعة · ${fg3(x.w)} جم</option>`)}</${Sel}></${F}></div>
+    <${Calc} items=${[["عدد القطع",fi(tc)+" قطعة"],["الوزن اللي هيتحوّل",fg3(tw)+" جم","hl"],["كسر الدمغة بعد التحويل",fg3(have.reduce((a,x)=>a+x.w,0)-tw)+" جم"]]}/>`:html`<div class="note"><${I} n="info"/><span>مفيش كسر دمغة دلوقتي.</span></div>`}
+  </${Sheet}>`}
+function QashtSheet({L,catalog,loc0,toast,onClose}){const LOCS=["vault","prep","qc","finish"];const [loc,setLoc]=useState(LOCS.includes(loc0)?loc0:"prep");const [item,setItem]=useState("");const [mode,setMode]=useState("x");const [v,setV]=useState("");const [good,setGood]=useState("");const [who,setWho]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
   const have=Object.entries(L.stock[loc]||{}).filter(([k,s])=>catalog[k]&&s.c>0&&s.w>0.004).map(([k,s])=>({k,...s,name:catalog[k].name}));const s=have.find(x=>x.k===item);const it=item&&catalog[item];
-  const X=s?(mode==="x"?n(v):r3(s.w-n(v))):0;const after=s?r3(s.w-X):0;const nominal=s&&it?n(it.w)*s.c:0;
-  const save=async()=>{setErr("");if(!s)return setErr("اختر الصنف.");if(!(n(v)>0))return setErr(mode==="x"?"اكتب وزن القشط.":"اكتب وزن الشغل بعد القشط.");if(!(X>0))return setErr("الوزن بعد القشط لازم يكون أقل من "+fg3(s.w)+".");if(X>=s.w)return setErr("القشط أكبر من وزن الشغل نفسه ("+fg3(s.w)+").");
-    setBusy(true);try{const nt="قشط "+it.name+(who.trim()?" — "+who.trim():"");const a=entryOp("counts",{loc,qasht:true,note:nt,lines:[{item,karat:n(it.karat),sysC:s.c,sysW:r3(s.w),cntC:s.c,cntW:after,dc:0,dw:-r3(X)}]});
+  const X=s?(mode==="x"?n(v):r3(s.w-n(v))):0;const after=s?r3(s.w-X):0;const G=s?(String(good).trim()===""?s.c:n(good)):0;const rej=s?s.c-G:0;const nominal=s&&it?n(it.w)*G:0;
+  const save=async()=>{setErr("");if(!s)return setErr("اختر الصنف.");if(!(n(v)>0))return setErr(mode==="x"?"اكتب وزن القشط.":"اكتب وزن الشغل بعد القشط.");if(!(X>0))return setErr("الوزن بعد القشط لازم يكون أقل من "+fg3(s.w)+".");if(X>=s.w)return setErr("القشط أكبر من وزن الشغل نفسه ("+fg3(s.w)+").");if(!(G>0)||G!==Math.round(G))return setErr("عدد القطع الصالحة لازم يكون رقم صحيح أكبر من صفر.");if(G>s.c)return setErr("القطع الصالحة ("+fi(G)+") أكتر من الموجود ("+fi(s.c)+").");
+    setBusy(true);try{const nt="قشط "+it.name+(rej>0?" — "+fi(rej)+" قطعة مرفوضة":"")+(who.trim()?" — "+who.trim():"");const a=entryOp("counts",{loc,qasht:true,note:nt,lines:[{item,karat:n(it.karat),sysC:s.c,sysW:r3(s.w),cntC:G,cntW:after,dc:-rej,dw:-r3(X)}]});
       const b=entryOp("counts",{loc:"raw",qasht:true,note:nt,pair:a.e.id,lines:[{item:"",from:item,karat:n(it.karat),sysC:0,sysW:r3(L.P.vault.w),cntC:0,cntW:r3(L.P.vault.w+X),dc:0,dw:r3(X)}]});
-      await commit([{path:a.op.path,data:{date:a.op.data.date,counts:{...a.op.data.counts,...b.op.data.counts}}}]);toast("اتسجل قشط "+fg3(X)+" جم من "+it.name+" — راح على كسر الخزنة");onClose()}catch(e){setErr(errText(e))}setBusy(false)};
-  return html`<${Sheet} title="قشط" sub="وزن الزيادة بينزل من الشغل ويروح على كسر الخزنة — العدد زي ما هو" onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="qs-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>تسجيل القشط</button>`}>
+      await commit([{path:a.op.path,data:{date:a.op.data.date,counts:{...a.op.data.counts,...b.op.data.counts}}}]);toast("اتسجل "+fg3(X)+" جم كسر من "+it.name+(rej>0?" ("+fi(rej)+" قطعة مرفوضة + القشط)":"")+" — راح على كسر الخزنة");onClose()}catch(e){setErr(errText(e))}setBusy(false)};
+  return html`<${Sheet} title="قشط" sub="الزيادة والقطع المرفوضة بينزلوا من الشغل ويروحوا على كسر الخزنة — اكتب العدد الصالح لو القطع قلّت" onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="qs-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>تسجيل القشط</button>`}>
     <${F} full label="الشغل فين"><${Seg} opts=${LOCS.map(l=>[l,l==="vault"?"الخزنة":LOC[l]])} value=${loc} set=${x=>{setErr("");setLoc(x);setItem("")}}/></${F}>
     <div class="fg"><${F} full label="الصنف"><${Sel} id="qs-item" value=${item} set=${x=>{setErr("");setItem(x)}}><option value="">اختر الصنف</option>${have.map(x=>html`<option key=${x.k} value=${x.k}>${x.name} — ${fi(x.c)} قطعة · ${fg(x.w)} جم</option>`)}</${Sel}></${F}>
-      <${F} full label="هتكتب إيه"><${Seg} opts=${[["x","وزن القشط نفسه"],["a","وزن الشغل بعد القشط"]]} value=${mode} set=${x=>{setV("");setMode(x)}}/></${F}>
-      <${F} label=${mode==="x"?"وزن القشط (جم)":"الوزن بعد القشط (جم)"}><${Num} id="qs-v" value=${v} set=${x=>{setErr("");setV(x)}}/></${F}>
+      <${F} full label="هتكتب إيه"><${Seg} opts=${[["a","وزن الشغل الصالح بعد القشط"],["x","وزن الكسر الراجع نفسه"]]} value=${mode} set=${x=>{setV("");setMode(x)}}/></${F}>
+      <${F} label="عدد القطع الصالحة" hint=${s?"الموجود "+fi(s.c)+" — سيبها فاضية لو العدد زي ما هو":"سيبها فاضية لو العدد زي ما هو"}><${Num} id="qs-good" value=${good} set=${x=>{setErr("");setGood(x)}}/></${F}>
+      <${F} label=${mode==="x"?"وزن الكسر الراجع (قشط + مرفوض) جم":"وزن القطع الصالحة بعد القشط (جم)"}><${Num} id="qs-v" value=${v} set=${x=>{setErr("");setV(x)}}/></${F}>
       <${F} label="اللي قشط" hint="اختياري"><input id="qs-who" class="in" value=${who} onInput=${e=>setWho(e.target.value)}/></${F}></div>
-    ${s&&html`<${Calc} items=${[["وزن الشغل قبل",fg3(s.w)+" جم"],["القشط",fg3(Math.max(0,X))+" جم","hl"],["وزن الشغل بعد",fg3(after)+" جم"],["العدد",fi(s.c)+" قطعة"],["الوزن المظبوط للعدد",fg(nominal)+" جم"],["الزيادة بعد القشط",fg3(after-nominal)+" جم",after-nominal<-0.005?"neg":""]]}/>`}
+    ${s&&html`<${Calc} items=${[["الشغل قبل",fi(s.c)+" قطعة · "+fg3(s.w)+" جم"],["قطع مرفوضة",fi(Math.max(0,rej))+" قطعة",rej>0?"neg":""],["الكسر الراجع للخزنة",fg3(Math.max(0,X))+" جم","hl"],["الشغل الصالح بعد",fi(G)+" قطعة · "+fg3(after)+" جم"],["الوزن المظبوط للعدد",fg(nominal)+" جم"],["الزيادة بعد القشط",fg3(after-nominal)+" جم",after-nominal<-0.005?"neg":""]]}/>`}
     ${!have.length&&html`<div class="note"><${I} n="info"/><span>مفيش شغل في ${loc==="vault"?"الخزنة":LOC[loc]} دلوقتي.</span></div>`}
   </${Sheet}>`}
 /* ---------- what the vault's raw gold is made of ----------
    The vault is one pool, so this is worked out by replaying what went in and out: refined output by its karat, bars received straight in, gold alloyed down,
    scrap that came back from work. What cannot be attributed (older entries, a weight taken at a karat nothing was received at) is shown as its own line. */
-const VMIX={ref:"ناتج الحل (اتحل)",bar:"سبائك دخلت الخزنة مباشرة",aly:"محيّف",scrap:"كسر راجع من الشغل",adj:"تسوية جرد"};
+const VMIX={peel:"قشر الحل",ref:"ناتج الحل (اتحل)",bar:"سبائك دخلت الخزنة مباشرة",aly:"محيّف",scrap:"كسر راجع من الشغل",adj:"تسوية جرد"};
 function vaultMix(L){const B={};const key=(k,kind)=>r2(k)+"|"+kind;const add=(k,kind,w)=>{if(Math.abs(w)<0.0005)return;const b=B[key(k,kind)]||(B[key(k,kind)]={k:r2(k),kind,w:0});b.w+=w};
-  const take=(k,w,pref)=>{let left=w;const kinds=[...(pref?[pref]:[]),...["aly","ref","bar","scrap","adj"].filter(x=>x!==pref)];
+  const take=(k,w,pref)=>{let left=w;const kinds=[...(pref?[pref]:[]),...["aly","ref","bar","scrap","adj","peel"].filter(x=>x!==pref)];
     const ks=[...new Set(Object.values(B).filter(b=>b.w>0.0005&&Math.abs(b.k-k)<=3).map(b=>b.k))].sort((a,b)=>Math.abs(a-k)-Math.abs(b-k));
-    for(const kk of ks)for(const kind of kinds){const b=B[key(kk,kind)];if(!b||b.w<=0)continue;const t=Math.min(b.w,left);b.w-=t;left-=t;if(left<=0.0005)return 0}return left};
+    for(const kk of ks)for(const kind of kinds){const b=B[key(kk,kind)];if(!b||b.w<=0)continue;const t=Math.min(b.w,left);b.w-=t;left-=t;if(left<=0.0005)return 0}
+    for(const b of Object.values(B).filter(b=>b.w>0.0005&&b.kind!=="aly").sort((a,b)=>Math.abs(a.k-k)-Math.abs(b.k-k))){const t=Math.min(b.w,left);b.w-=t;left-=t;if(left<=0.0005)return 0}return left};
   const ev=[];for(const e of L.live){if(e._virtual)continue;const m=e._map;
     if(m==="bars"){if(e.dest==="shop")continue;if(e.aly==="use")ev.push({t:e.ts,o:0,f:()=>{take(n(e.fromK),n(e.fromW));add(n(e.toK)||873,"aly",n(e.out))}});else if(!e.aly)ev.push({t:e.ts,o:0,f:()=>add(n(e.karat),"bar",n(e.weight))})}
     else if(m==="sessions"&&L.W[e.job]){const iw=n(e.inW),ik=n(e.inK)||FINE,v=(L.P[e.src]?e.src:JOBS[e.job].src[0])==="vault";
       if(v&&iw>0)ev.push({t:e.start||e.ts,o:1,f:()=>take(ik,iw,e.fromScrap||e.contOf?"scrap":null)});
-      if(e.end){if(v&&n(e.retW)>0)ev.push({t:e.end,o:2,f:()=>add(ik,"scrap",n(e.retW))});if(e.job==="refine"&&n(e.outW)>0)ev.push({t:e.end,o:2,f:()=>add(n(e.outK)||FINE,"ref",n(e.outW))})}}
+      if(e.end){if(v&&n(e.retW)>0)ev.push({t:e.end,o:2,f:()=>add(ik,"scrap",n(e.retW))});if(e.job==="refine"&&n(e.outW)>0)ev.push({t:e.end,o:2,f:()=>add(n(e.outK)||FINE,"ref",n(e.outW))});if(e.job==="refine"&&n(e.peelW)>0)ev.push({t:e.end,o:2,f:()=>add(n(e.peelK),"peel",n(e.peelW))})}}
     else if(m==="counts"&&COUNT_POOL[e.loc]==="vault")(e.lines||[]).forEach(l=>ev.push({t:e.ts,o:0,f:()=>{const dw=n(l.dw),k=n(l.karat||999.9);if(dw>0)add(k,e.qasht?"scrap":"adj",dw);else take(k,-dw)}}))}
   ev.sort((a,b)=>String(a.t).localeCompare(String(b.t))||a.o-b.o).forEach(x=>x.f());
   const rows=Object.values(B).filter(b=>b.w>0.004).map(b=>({id:key(b.k,b.kind),k:b.k,kind:b.kind,w:r3(b.w),f:r3(b.w*b.k/FINE)}));const sw=rows.reduce((a,r)=>a+r.w,0),sf=rows.reduce((a,r)=>a+r.f,0);
   return {rows,rest:{w:r3(L.P.vault.w-sw),f:r3(L.P.vault.f-sf)},tot:{w:L.P.vault.w,f:L.P.vault.f}}}
-function VaultMixCard({L}){const M=useMemo(()=>vaultMix(L),[L]);const ord={ref:1,bar:2,aly:3,scrap:4,adj:5};const rows=[...M.rows].sort((a,b)=>ord[a.kind]-ord[b.kind]||b.k-a.k);const odd=Math.abs(M.rest.w)>0.01||Math.abs(M.rest.f)>0.01;
+function VaultMixCard({L}){const M=useMemo(()=>vaultMix(L),[L]);const ord={ref:1,peel:1.5,bar:2,aly:3,scrap:4,adj:5};const rows=[...M.rows].sort((a,b)=>ord[a.kind]-ord[b.kind]||b.k-a.k);const odd=Math.abs(M.rest.w)>0.01||Math.abs(M.rest.f)>0.01;
   const byKind=k=>rows.filter(r=>r.kind===k).reduce((a,r)=>a+r.w,0);
   return html`<${Card} title="خام الخزنة عبارة عن إيه" sub="الخام متفسّر: اللي اتحل، اللي دخل سبائك مباشرة، اللي اتحيّف، والكسر — وكل واحد بعياره">
-    <div class="card__b"><${Calc} items=${[["اتحل (ناتج الحل)",fg(byKind("ref"))+" جم"],["سبائك مباشرة",fg(byKind("bar"))+" جم"],["محيّف",fg(byKind("aly"))+" جم"],["كسر راجع",fg(byKind("scrap"))+" جم"],["الإجمالي",fg(M.tot.w)+" جم","hl"],["بالتحييف (فاين)",fg(M.tot.f)+" جم","hl"]]}/></div>
-    <div class="tw" id="vmix"><table class="t"><thead><tr><th>النوع</th><th class="n">العيار</th><th class="n">الوزن (جم)</th><th class="n">فاين</th></tr></thead><tbody>
-      ${rows.map(r=>html`<tr key=${r.id}><td class="strong">${VMIX[r.kind]}</td><td class="n">${fk(r.k)}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(r.f)}</td></tr>`)}
-      ${odd&&html`<tr><td>غير متفسّر<span class="sub">قيود قديمة، أو وزنة اتسلّمت بعيار غير اللي دخل بيه الخام</span></td><td class="n">—</td><td class="n">${fg(M.rest.w)}</td><td class="n">${fg(M.rest.f)}</td></tr>`}
-      ${!rows.length&&!odd&&html`<tr><td colspan="4"><${Empty} t="مفيش خام في الخزنة" s=""/></td></tr>`}
-    </tbody><tfoot><tr><td>الإجمالي</td><td class="n">${M.tot.w>0.004?fk(r2(M.tot.f/M.tot.w*FINE)):"—"}</td><td class="n">${fg(M.tot.w)}</td><td class="n">${fg(M.tot.f)}</td></tr></tfoot></table></div>
+    <div class="card__b"><${Calc} items=${[["اتحل (ناتج الحل)",fg(byKind("ref"))+" جم"],["قشر الحل",fg(byKind("peel"))+" جم"],["سبائك مباشرة",fg(byKind("bar"))+" جم"],["محيّف",fg(byKind("aly"))+" جم"],["كسر راجع",fg(byKind("scrap"))+" جم"],["الإجمالي",fg(M.tot.w)+" جم","hl"],["بالتحييف (فاين)",fg(M.tot.f)+" جم","hl"]]}/></div>
+    <div class="tw" id="vmix"><table class="t"><thead><tr><th>النوع</th><th class="n">العيار</th><th class="n">الوزن (جم)</th><th class="n">على 875</th><th class="n">فاين</th></tr></thead><tbody>
+      ${rows.map(r=>html`<tr key=${r.id}><td class="strong">${VMIX[r.kind]}</td><td class="n">${fk(r.kind==="aly"&&Math.abs(r.k-alyCfg(S.cfg).real)<0.01?alyCfg(S.cfg).label:r.k)}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(r.f*FINE/875)}</td><td class="n">${fg(r.f)}</td></tr>`)}
+      ${odd&&html`<tr><td>غير متفسّر<span class="sub">قيود قديمة، أو وزنة اتسلّمت بعيار غير اللي دخل بيه الخام</span></td><td class="n">—</td><td class="n">${fg(M.rest.w)}</td><td class="n">${fg(M.rest.f*FINE/875)}</td><td class="n">${fg(M.rest.f)}</td></tr>`}
+      ${!rows.length&&!odd&&html`<tr><td colspan="5"><${Empty} t="مفيش خام في الخزنة" s=""/></td></tr>`}
+    </tbody><tfoot><tr><td>الإجمالي</td><td class="n">${M.tot.w>0.004?fk(r2(M.tot.f/M.tot.w*FINE)):"—"}</td><td class="n">${fg(M.tot.w)}</td><td class="n">${fg(M.tot.f*FINE/875)}</td><td class="n">${fg(M.tot.f)}</td></tr></tfoot></table></div>
   </${Card}>`}
 
 /* ---------- alloying (التحييف): bringing 999.9 / 995 gold down to working 21k by adding alloy, and the alloy store (silver + copper) it draws from ----------
@@ -5677,19 +5696,22 @@ function AlloyCfgSheet({config,toast,onClose}){const cfg=alyCfg(config);const [f
       <${F} label="نبّهني لما الفضة تقل عن (جم)"><${Num} id="ac-minag" value=${f.minAg} set=${v=>up("minAg",v)}/></${F}><${F} label="نبّهني لما النحاس يقل عن (جم)"><${Num} id="ac-mincu" value=${f.minCu} set=${v=>up("minCu",v)}/></${F}></div>
   </${Sheet}>`}
 /* alloying inside the vault: the gold stays in the vault, it just becomes more weight at a lower karat */
-function AlloySheet({L,config,toast,onClose}){const cfg=alyCfg(config);const [k,setK]=useState("999.9");const [ko,setKo]=useState("");const [w,setW]=useState("");const [note,setNote]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+function AlloySheet({L,config,toast,onClose}){const cfg0=alyCfg(config);const [tgt,setTgt]=useState("875");const cfg=tgt==="930"?{...cfg0,real:930,label:930}:cfg0;const M=useMemo(()=>vaultMix(L),[L]);const [k,setK]=useState("999.9");const [ko,setKo]=useState("");const [w,setW]=useState("");const [note,setNote]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
   const K=k==="o"?n(ko):n(k),W=n(w);const c=alloyCalc(W,K,cfg);const st=alloyStock(L);const V=L.P.vault;
   const save=async()=>{setErr("");if(!(W>0))return setErr("اكتب وزن الدهب اللي هيتحيّف.");if(karatErr(K,"الدهب"))return setErr(karatErr(K,"الدهب"));if(!(K>cfg.real))return setErr("العيار لازم يكون أعلى من "+fk(cfg.label)+" عشان يتحيّف.");
     if(W>V.w+0.001)return setErr("خام الخزنة "+fg(V.w)+" جم فقط.");if(W*K/FINE>V.f+0.01)return setErr("الخزنة فيها "+fg(V.f)+" جم فاين بس، والوزن ده بالعيار ده "+fg(W*K/FINE)+". راجع الوزن أو العيار.");
+    {const raw=M.rows.filter(r=>r.kind!=="aly");const near=raw.filter(r=>Math.abs(r.k-K)<=3).reduce((a,r)=>a+r.w,0);if(raw.length&&Math.abs(M.rest.w)<=0.01&&W>near+0.005)return setErr("الخزنة فيها "+fg(near)+" جم بس من عيار "+fk(K)+". الموجود: "+raw.map(r=>fg(r.w)+" جم عيار "+fk(r.k)).join(" · ")+".")}
     if(c.ag>st.ag+0.0005||c.cu>st.cu+0.0005)return setErr("خزنة التحييف مش كفاية: محتاج فضة "+fg(c.ag)+" (الموجود "+fg(st.ag)+") ونحاس "+fg(c.cu)+" (الموجود "+fg(st.cu)+"). أضف للخزنة الأول.");
     setBusy(true);try{await addEntry("bars",alyUseBody(W,K,c,cfg,note.trim()));toast("اتحيّف "+fg(W)+" جم عيار "+fk(K)+" → "+fg(c.total)+" جم عيار "+fk(cfg.label));onClose()}catch(e){setErr(errText(e))}setBusy(false)};
-  return html`<${Sheet} title="تحييف في الخزنة" sub=${"من عيار 999.9 أو 995 إلى عيار "+fk(cfg.label)} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="al-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>تحييف</button>`}>
+  return html`<${Sheet} title="تحييف في الخزنة" sub=${"من عيار أعلى إلى عيار "+fk(cfg.label)} onClose=${onClose} footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="al-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>تحييف</button>`}>
+    <${F} full label="يتحيّف لعيار"><${Seg} opts=${[["875","عيار "+fk(cfg0.label)+" (21)"],["930","عيار 930"]]} value=${tgt} set=${v=>{setErr("");setTgt(v)}}/></${F}>
     <${F} full label="الدهب اللي هيتحيّف"><${Seg} opts=${[["999.9","بندقي 999.9"],["995","995"],["o","عيار تاني"]]} value=${k} set=${v=>{setErr("");setK(v)}}/></${F}>
+    ${M.rows.filter(r=>r.kind!=="aly").length>0&&html`<div id="al-have" style=${{fontSize:"12px",color:"var(--muted)"}}>الموجود في خام الخزنة: ${M.rows.filter(r=>r.kind!=="aly").map(r=>fg(r.w)+" جم عيار "+fk(r.k)+" ("+VMIX[r.kind]+")").join(" · ")}</div>`}
     <div class="fg">${k==="o"&&html`<${F} label="العيار"><${Num} id="al-ko" ph="اكتب العيار" value=${ko} set=${v=>{setErr("");setKo(v)}}/></${F}>`}
       <${F} label="وزن الدهب (جم)" hint=${"خام الخزنة "+fg(V.w)+" جم"}><${Num} id="al-w" value=${w} set=${v=>{setErr("");setW(v)}}/></${F}>
       <${F} full label="ملاحظة"><input id="al-note" class="in" value=${note} onInput=${e=>setNote(e.target.value)}/></${F}></div>
     <${Calc} items=${[["التحييف المضاف",fg(c.A)+" جم"],["فضة",fg(c.ag)+" جم",c.ag>st.ag+0.0005?"neg":""],["نحاس",fg(c.cu)+" جم",c.cu>st.cu+0.0005?"neg":""],["الوزن بعد التحييف",fg(c.total)+" جم","hl"],["العيار",fk(cfg.label),"hl"],["رصيد الفضة بعدها",fg(st.ag-c.ag)+" جم",st.ag-c.ag<cfg.minAg?"neg":""]]}/>
-    <div class="note"><${I} n="info"/><span>الدهب بيفضل في الخزنة، وزنها بس بيزيد بوزن التحييف. الحساب على عيار <b class="num">${fk(cfg.real)}</b> والمكتوب <b class="num">${fk(cfg.label)}</b>.</span></div>
+    <div class="note"><${I} n="info"/><span>الدهب اللي سحبته بيتخصم من سطر عياره في تفصيلة الخزنة ويظهر في سطر «محيّف» بالوزن الجديد. الحساب على عيار <b class="num">${fk(cfg.real)}</b> والمكتوب <b class="num">${fk(cfg.label)}</b>.</span></div>
   </${Sheet}>`}
 function AlloyCard({L,config,can,perm,toast}){const [sh,setSh]=useState(null);const cfg=alyCfg(config);const st=alloyStock(L);const low=alyLow(st,cfg);const used=st.rows.filter(e=>e.aly==="use");
   const rows=[...st.rows].reverse().map(e=>({id:e.id,e,d:e._date,ts:e.ts,what:e.aly==="in"?"إضافة للخزنة"+(e.note?" — "+e.note:""):"تحييف "+fg(n(e.fromW))+" جم عيار "+fk(e.fromK)+" → "+fg(n(e.out))+" جم عيار "+fk(e.label||cfg.label)+(e.job?" · سبك":""),ag:n(e.ag),cu:n(e.cu)}));
@@ -7358,9 +7380,21 @@ function Notifier({L,config,catalog}){const seen=useRef(null);
       if(seen.current&&!seen.current.has(e.id+"|"+e.end)){const lw=lossW(e),lim=lossLimit(config,e.job,e.item);if(lw>lim)over.push((e.wname||"عامل")+" — "+JOBS[e.job].label+": خسية "+fg3(lw)+" جم (الحد "+fg(lim)+")")}}
     seen.current=ids;if(over.length)geNotify("خسية فوق الحد",over.join("\n"),"ge-loss")},[L]);return null}
 /* which dashboard sections and tiles show, and in what order — kept per user on this device */
-const BOARD_SECS=[["tiles","الأرقام الرئيسية"],["lists","شغّال / متوقف"],["workers","العمال النهارده"],["prod","إنتاج النهارده"],["stations","المحطات"],["orders","الطلبيات المفتوحة"]];
+const BOARD_SECS=[["tiles","الأرقام الرئيسية"],["lists","شغّال / متوقف"],["workers","العمال النهارده"],["prod","إنتاج النهارده"],["items","الأصناف والطلبيات"],["stations","المحطات"],["orders","الطلبيات المفتوحة"]];
 const BOARD_TILES=[["gold","الذهب في المصنع"],["run","شغّال دلوقتي"],["stop","متوقف"],["orders","الطلبيات المفتوحة"],["loss","خسية النهارده"],["sales","مبيعات النهارده"]];
 const boardKey=()=>"gold-era-erp:board:"+(S.uid||"me");
+/* per item: pieces and weight in the factory now (not sold, not hallmark scrap), and its open orders: asked, made, left — or DONE */
+function itemsBoard(L,catalog,orders){const by={};const g=id=>by[id]||(by[id]={id,c:0,w:0,qty:0,made:0,left:0,nos:[]});
+  for(const l of LOC_ORDER){if(l==="sold"||l==="hscrap")continue;for(const [id,s] of Object.entries(L.stock[l]||{})){if(!catalog[id]||(Math.abs(s.c)<0.0001&&Math.abs(s.w)<0.004))continue;const b=g(id);b.c+=s.c;b.w+=s.w}}
+  for(const o of openOrders(orders||{})){const p=orderProgress(o,L);for(const ln of p.lines){if(!catalog[ln.item]||!(ln.qty>0))continue;const b=g(ln.item);b.qty+=ln.qty;b.made+=Math.min(ln.made,ln.qty);b.left+=ln.left;if(!b.nos.includes(o.no))b.nos.push(o.no)}}
+  return Object.values(by).map(b=>({...b,name:catalog[b.id].name,st:b.qty>0?(b.left>0?"left":"done"):"none"})).sort((a,b)=>(a.st==="left"?0:a.st==="done"?1:2)-(b.st==="left"?0:b.st==="done"?1:2)||b.left-a.left||b.c-a.c)}
+function ItemsBoard({L,catalog,orders,style}){const rows=useMemo(()=>itemsBoard(L,catalog,orders),[L,catalog,orders]);const T=rows.reduce((a,r)=>({c:a.c+r.c,w:a.w+r.w,qty:a.qty+r.qty,left:a.left+r.left}),{c:0,w:0,qty:0,left:0});
+  return html`<section class="bp-g" data-sec="items" style=${style}><h2><i>★</i>الأصناف والطلبيات<small><span class="num">${fi(T.c)}</span> قطعة · <span class="num">${fg(T.w)}</span> جم</small></h2>
+    <div class="card"><div class="tw" id="bp-items"><table class="t"><thead><tr><th>الصنف</th><th class="n">العدد الموجود</th><th class="n">وزنهم (جم)</th><th class="n">مطلوب في الطلبيات</th><th class="n">اتنفذ</th><th class="n">الباقي على الطلبية</th></tr></thead><tbody>
+      ${rows.map(r=>html`<tr key=${r.id}><td class="strong">${r.name}${r.nos.length>0&&html`<span class="sub">${r.nos.map(x=>"أمر #"+x).join(" · ")}</span>`}</td><td class="n">${fi(r.c)}</td><td class="n">${fg(r.w)}</td><td class="n">${r.qty?fi(r.qty):"—"}</td><td class="n">${r.qty?fi(r.made):"—"}</td>
+        <td class="n">${r.st==="done"?html`<${Badge} tone="ok">DONE</${Badge}>`:r.st==="left"?html`<b>${fi(r.left)}</b> قطعة`:html`<span class="sub">بدون طلبية</span>`}</td></tr>`)}
+      ${!rows.length&&html`<tr><td colspan="6"><${Empty} t="مفيش أصناف ولا طلبيات مفتوحة" s=""/></td></tr>`}
+    </tbody>${rows.length>1?html`<tfoot><tr><td>الإجمالي</td><td class="n">${fi(T.c)}</td><td class="n">${fg(T.w)}</td><td class="n">${T.qty?fi(T.qty):"—"}</td><td class="n"></td><td class="n">${T.qty?(T.left>0?fi(T.left)+" قطعة":"DONE"):"—"}</td></tr></tfoot>`:null}</table></div></div></section>`}
 function boardLay(){let v={};try{v=JSON.parse(lsGet(boardKey())||"{}")||{}}catch(e){}const fix=(def,arr)=>{const ok=(Array.isArray(arr)?arr:[]).filter(k=>def.some(d=>d[0]===k));return [...ok,...def.map(d=>d[0]).filter(k=>!ok.includes(k))]};
   return {secs:fix(BOARD_SECS,v.secs),tiles:fix(BOARD_TILES,v.tiles),hide:v.hide&&typeof v.hide==="object"?v.hide:{}}}
 function BoardSetup({lay,onSave,onClose}){const [f,setF]=useState(lay);
@@ -7574,6 +7608,7 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
       ${fo?html`<div class="bp-focus" style=${so("stations")}><span>المحطات الملوّنة فيها دهب أو قطع <b>أمر #<span class="num">${fo.no}</span></b> — الباقي باهت</span><button class="btn sm" onClick=${()=>setFocus(null)}>إلغاء التحديد</button></div>`:null}
       ${groups.map(g=>html`<section key=${g[0]} class="bp-g" data-sec="stations" style=${so("stations")}><h2><i>${g[0]}</i>${g[1]}${g[0]==="٤"?null:html`<small><span class="num">${fg(g[2].reduce((a,o)=>a+o.w,0))}</span> جم</small>`}</h2>
         <div class="bp-grid">${g[2].map(o=>cardB(byK[o.k]))}</div></section>`)}
+      <${ItemsBoard} L=${L} catalog=${catalog} orders=${orders} style=${so("items")}/>
       <section class="bp-g" data-sec="orders" style=${so("orders")}><h2><i>٥</i>الطلبيات المفتوحة</h2>
         ${oc.length?html`<div class="bp-os">${oc.map(({r,c})=>{const o=r.o;const cu=customers[o.customer];const e=c.eta;return html`<article key=${o.id} class=${"bp-o st-"+c.st[0]+(focus===o.id?" sel":"")+(o.urgent?" urg":"")} role="button" tabIndex="0" aria-pressed=${focus===o.id?"true":"false"} title="اضغط عشان تشوف قطع الأمر ده فين في المحطات" onClick=${()=>setFocus(focus===o.id?null:o.id)} onKeyDown=${ev=>{if(ev.key==="Enter"&&ev.target===ev.currentTarget)setFocus(focus===o.id?null:o.id)}}>
           <header><b>أمر #<span class="num">${o.no}</span></b><span>${[cu&&cu.name,o.due?"تسليم "+o.due:""].filter(Boolean).join(" · ")}</span>${o.urgent?html`<span class="bp-pill urg">مستعجل</span>`:null}<span class=${"bp-pill "+c.st[0]}>${c.st[1]}</span></header>
@@ -7859,7 +7894,7 @@ function BooksPage({L,catalog,customers,orders,workers,config,names,clog,toast,g
       if(e.dupOk&&!e.void)R.push({id:e.id+"-d",ts:e.ts,kind:"قيد مشابه اتأكد",tone:"info",what:ds(e),detail:"اتحفظ بعد تحذير التكرار",by:e.by});
       if(e.void)R.push({id:e.id+"-v",ts:e.voidAt||e.ts,kind:"إلغاء قيد",tone:"bad",what:ds(e),detail:(e.voidReason?"السبب: "+e.voidReason+" · ":"")+"قيد يوم "+e._date,by:e.voidBy||e.by});
       if(e.ts&&e._date&&dkey(new Date(e.ts))>e._date)R.push({id:e.id+"-b",ts:e.ts,kind:"قيد بتاريخ قديم",tone:"warn",what:ds(e),detail:"اتسجل يوم "+dkey(new Date(e.ts))+" على يوم "+e._date,by:e.by});
-      if(e._map==="counts"&&!e.void)R.push({id:e.id+"-c",ts:e.ts,kind:e.qasht?"قشط":e.owner?"تسوية المالك":"جرد وتسوية",tone:"info",what:ds(e),detail:e.note||"",by:e.by});
+      if(e._map==="counts"&&!e.void)R.push({id:e.id+"-c",ts:e.ts,kind:e.hms?"كسر دمغة":e.qasht?"قشط":e.owner?"تسوية المالك":"جرد وتسوية",tone:"info",what:ds(e),detail:e.note||"",by:e.by});
       if(e.overLimit&&!e.void)R.push({id:e.id+"-o",ts:e.ts,kind:"تجاوز حد مديونية",tone:"warn",what:ds(e),detail:"اتوافق على تجاوز حد العميل",by:e.by})}
     Object.values(clog||{}).filter(x=>x&&x.id).forEach(x=>R.push({id:"s"+x.id,ts:x.ts,kind:"إعدادات",tone:"plain",what:x.what,detail:x.detail||"",by:x.by}));return R},[L,clog,catalog,customers]);
   /* ---- gold plan: what the open orders still need against the raw gold on hand ---- */

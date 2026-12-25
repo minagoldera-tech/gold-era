@@ -639,6 +639,7 @@ tr.jdev td{padding-top:0;border-top:0}
 .bp-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .bp-h h1{margin:0;font-size:24px}.bp-h p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .bp [style*="--h"]{--tint:color-mix(in srgb,hsl(var(--h) 62% 52%) 12%,var(--surface));--edge:color-mix(in srgb,hsl(var(--h) 45% 48%) 32%,var(--line));--deep:color-mix(in srgb,hsl(var(--h) 55% 36%) 78%,var(--ink))}
+.sheet.wide{width:min(1120px,100%)}
 .vhero{background:var(--card,var(--surface));border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .vhero__r{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:15px 22px;border-top:1px solid var(--line)}
 .vhero__r>span{display:grid;gap:2px}.vhero__r>span>b{font-size:15px}.vhero__r>span>small{font-size:12px;color:var(--muted);font-weight:400}
@@ -4202,12 +4203,12 @@ const KARATS=[[1000,"24 — 1000"],[999.9,"24 — 999.9"],[995,"24 — 995"],[87
 const karatErr=(v,what)=>!(n(v)>0)?"اكتب عيار "+what+".":n(v)>1000?"عيار "+what+" أقصاه 1000.":"";
 const karatLabel=k=>{const f=KARATS.find(x=>+x[0]===+k);return f?f[1]:String(k)};
 const priceKey=k=>(+k>=990?"g24":+k>=870?"g21":"g18");
-const ROLES={manager:{label:"مدير",pages:"*"},production:{label:"تصنيع وخزنة",pages:["bars","refine","strips","casting","orders","labels"]},stages:{label:"المراحل",pages:["prep","hallmark","finish","labels"]},sales:{label:"مبيعات وحسابات",pages:["sales","customers"]},viewer:{label:"مشاهد",pages:[]}};
+const ROLES={manager:{label:"مدير",pages:"*"},production:{label:"تصنيع وخزنة",pages:["bars","refine","strips","casting","orders","labels"]},stages:{label:"المراحل",pages:["prep","hallmark","finish","pack","labels"]},sales:{label:"مبيعات وحسابات",pages:["sales","customers"]},viewer:{label:"مشاهد",pages:[]}};
 const NAV=[
   ["المتابعة",[["board","داش بورد"],["track","متابعة الدورة"],["books","دفاتر المحاسب"],["charts","الرسوم البيانية"],["dash","لوحة التحكم"],["review","المراجعة"]]],
   ["١ · الوارد والخام",[["bars","وارد محل"],["lab","ورقة المعمل"],["refine","الحل"],["stock","الخزنة"]]],
   ["٢ · التصنيع",[["orders","أوامر التصنيع"],["strips","الشرايط"],["casting","التصنيع"]]],
-  ["٣ · المراحل",[["prep","التجهيز"],["hallmark","الدمغة"],["qc","مراجعة الجودة"],["finish","التشطيب"]]],
+  ["٣ · المراحل",[["prep","التجهيز"],["hallmark","الدمغة"],["qc","مراجعة الجودة"],["finish","التشطيب"],["pack","التغليف والتكويد"]]],
   ["٤ · البيع",[["sales","المبيعات"],["customers","العملاء والحسابات"]]],
   ["الجرد والملصقات",[["count","الجرد والتسويات"],["labels","ملصقات QR"]]],
   ["العمال",[["workers","العمال والأقسام"],["presence","الحضور والانصراف"],["attendance","وقت العمل"],["daily","التقرير اليومي"]]],
@@ -4432,7 +4433,7 @@ const IP={
   arrow:"M5 12h14M13 6l6 6-6 6",clip:"M9 4h6v3H9zM7 5.5H5.5V21h13V5.5H17M8.5 12l2 2 4-4M8.5 17h7",info:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.6v.1"
 };
 const I=({n,s})=>html`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style=${s?{width:s+"px",height:s+"px"}:null}><path d=${IP[n]}/></svg>`;
-const NAV_ICON={lab:"shield",charts:"chart",books:"clip",board:"box",track:"arrow",qc:"shield",presence:"door",dash:"dash",review:"eye",refine:"drop",bars:"bar",strips:"strips",casting:"flame",prep:"prep",hallmark:"stamp",finish:"finish",stock:"box",sales:"receipt",customers:"users",reports:"chart",settings:"gear",orders:"clip",count:"check",labels:"qr",workers:"users",attendance:"clock",daily:"clip"};
+const NAV_ICON={pack:"box",lab:"shield",charts:"chart",books:"clip",board:"box",track:"arrow",qc:"shield",presence:"door",dash:"dash",review:"eye",refine:"drop",bars:"bar",strips:"strips",casting:"flame",prep:"prep",hallmark:"stamp",finish:"finish",stock:"box",sales:"receipt",customers:"users",reports:"chart",settings:"gear",orders:"clip",count:"check",labels:"qr",workers:"users",attendance:"clock",daily:"clip"};
 const MAP_ICON={lots:"clip",returns:"receipt",attend:"door",pen:"alert",bars:"bar",strips:"strips",casting:"flame",moves:"arrow",sales:"receipt",payments:"wallet",counts:"check",labels:"qr",sessions:"clock",evals:"check"};
 const PAGE_GROUP=Object.fromEntries(NAV.flatMap(([g,items])=>items.map(([k])=>[k,g])));
 const BADGE_TONE={prep:"gold",recv:"warn",dlv:"ok",done:"ok",ret:"bad","":"plain"};
@@ -4479,8 +4480,8 @@ function Calc({items}){return html`<div class="calc">${items.map((x,i)=>html`<di
 function Who({id,names}){const p=id&&names[id];if(!id)return html`<span class="who" style=${{color:"var(--muted)"}}>مستورد من الإكسل</span>`;return html`<span class="who">${p&&p.avatarUrl&&html`<img alt="" src=${p.avatarUrl}/>`}${(p&&p.name)||"مستخدم"}</span>`}
 function ReadOnly(){if(S.locked)return null;return html`<div class="note"><${I} n="info"/><span>صلاحيتك في هذه الصفحة: عرض فقط. المالك يغيّرها من الإعدادات ← المستخدمون والصلاحيات.</span></div>`}
 function useEsc(f){useEffect(()=>{const h=e=>{if(e.key==="Escape")f()};addEventListener("keydown",h);return()=>removeEventListener("keydown",h)},[f])}
-function Sheet({title,sub,onClose,children,footer}){useEsc(onClose);
-  return html`<div class="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)onClose()}}><aside class="sheet" role="dialog" aria-modal="true" aria-label=${title}>
+function Sheet({title,sub,onClose,children,footer,wide}){useEsc(onClose);
+  return html`<div class="ov" onMouseDown=${e=>{if(e.target===e.currentTarget)onClose()}}><aside class=${"sheet"+(wide?" wide":"")} role="dialog" aria-modal="true" aria-label=${title}>
     <div class="sheet__h"><div><h3>${title}</h3>${sub&&html`<p>${sub}</p>`}</div><button class="btn ghost sm" onClick=${onClose} aria-label="إغلاق"><${I} n="x"/></button></div>
     <div class="sheet__b">${children}</div>${footer&&html`<div class="sheet__f">${footer}</div>`}</aside></div>`}
 function Modal({onClose,children,label}){useEsc(onClose);return html`<div class="ov center" onMouseDown=${e=>{if(e.target===e.currentTarget)onClose()}}><div class="modal" role="dialog" aria-modal="true" aria-label=${label}>${children}</div></div>`}
@@ -5503,7 +5504,7 @@ function StageTimers({job,L,catalog,workers,can,toast,open}){
 
 
 /* ---------- stages ---------- */
-function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent}){
+function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent,go}){
   const [sheet,setSheet]=useState(null);const [init,setInit]=useState(null);const [qs,setQs]=useState(false);
   useEffect(()=>{if(intent&&intent.move&&can&&cfg.actions.includes(intent.move.action)){setInit(intent.move);setSheet(intent.move.action)}},[intent]);const [rg,setRg]=useState("30");const [tab,setTab]=useState(window.__GE_LOG_OPEN?"log":"stock");
   const rows=L.all.filter(e=>e._map==="moves"&&(e.from===cfg.loc||e.to===cfg.loc||(cfg.also&&(e.from===cfg.also||e.to===cfg.also)))&&inRange(e,rg)).reverse();
@@ -5524,7 +5525,9 @@ function StagePage({cfg,L,catalog,workers,orders,can,toast,role,open,intent}){
     ...(cfg.loc==="hallmark"?[{key:"bagW",label:"بعد الأكياس",num:1,get:r=>n(r.bagW),render:r=>n(r.bagW)?html`${fg(n(r.bagW))}<span class="sub">أكياس ${fg(n(r.bagW)-n(r.weight))}</span>`:"—"}]:[]),
     ...(cfg.loc==="hallmark"?[{key:"fee",label:"الرسوم",num:1,get:r=>n(r.fee),render:r=>r.fee?fm(n(r.fee)):"—"}]:[]),stCol()];
   return html`<${React.Fragment}>
-    <${PH} title=${cfg.title} desc=${cfg.sub}><${Range} value=${rg} set=${setRg}/>${can&&cfg.actions.map((a,i)=>html`<button key=${a} class=${"btn"+(i===0?" p":"")} onClick=${()=>setSheet(a)}>${i===0&&html`<${I} n="plus"/>`}${ACTIONS[a].label}</button>`)}${can&&(cfg.loc==="prep"||cfg.loc==="finish"||cfg.loc==="qc")&&html`<button id="qs-open" class="btn" onClick=${()=>setQs(true)}>قشط</button>`}${can&&cfg.loc==="hallmark"&&html`<button id="hms-open" class="btn" onClick=${()=>setQs("hms")}>تحويل كسر الدمغة لكسر الخزنة</button>`}</${PH}>
+    <${PH} title=${cfg.title} desc=${cfg.sub}><${Range} value=${rg} set=${setRg}/>${can&&cfg.actions.map((a,i)=>html`<button key=${a} class=${"btn"+(i===0?" p":"")} onClick=${()=>setSheet(a)}>${i===0&&html`<${I} n="plus"/>`}${ACTIONS[a].label}</button>`)}${can&&(cfg.loc==="prep"||cfg.loc==="finish"||cfg.loc==="qc")&&html`<button id="qs-open" class="btn" onClick=${()=>setQs(true)}>قشط</button>`}${cfg.loc==="finish"&&html`<button id="pk-go" class="btn" onClick=${()=>go("pack")}><${I} n="box"/>التغليف والتكويد</button>`}${can&&cfg.loc==="hallmark"&&html`<button id="hms-open" class="btn" onClick=${()=>setQs("hms")}>تحويل كسر الدمغة لكسر الخزنة</button>`}</${PH}>
+    ${qs==="pc"&&html`<${PackCodeSheet} L=${L} catalog=${catalog} names=${S.names||{}} toast=${toast} onClose=${()=>setQs(false)}/>`}
+    ${qs==="po"&&html`<${PackOrderSheet} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setQs(false)}/>`}
     ${qs==="hms"&&html`<${HmScrapSheet} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setQs(false)}/>`}
     ${qs===true&&html`<${QashtSheet} L=${L} catalog=${catalog} loc0=${cfg.loc} toast=${toast} onClose=${()=>setQs(false)}/>`}
     ${!can&&html`<${ReadOnly} role=${role}/>`}
@@ -6766,8 +6769,170 @@ function OrdersStock({L,catalog,orders,go}){
 
 /* ---------- stocktake ---------- */
 const COUNT_LOCS=[["raw","خام الخزنة"],["shop","وارد محل"],["strips","الشرايط الجاهزة"],["vault","أصناف الخزنة"],["prep","التجهيز"],["hallmark","الدمغة"],["comp","خزنة الاستكمال"],["qc","مراجعة الجودة"],["finish","التشطيب"],["tumble","الهزاز"],["packed","التغليف"],["master","المعلم"],["hscrap","كسر دمغة"]];
+/* ================= previous operations (who recorded / edited / cancelled), full physical count, packing & coding sheet ================= */
+const MAPN={lots:"كشوف الوارد",bars:"السبائك",strips:"الشرايط",casting:"السبك والتقطيع",moves:"المراحل",sales:"المبيعات",payments:"التحصيل",counts:"الجرد",labels:"الملصقات",returns:"المرتجعات",sessions:"الشغل",evals:"التقييم",attend:"الحضور",pen:"الجزاءات"};
+function opsRows(L,catalog,customers,names){const nm=id=>(id&&names&&names[id]&&names[id].name)||(id&&id===S.uid&&S.meName)||(id?"مستخدم":"");
+  return L.all.filter(e=>!e._virtual&&e.ts&&MAPN[e._map]).map(e=>{const fx=e.fixes||[];const lastFix=fx.length?fx[fx.length-1]:null;const ed=lastFix||e.relink||null;
+    const last=[e.ts,e.voidAt,ed&&ed.ts].filter(Boolean).sort().pop();
+    return {id:e._map+e.id,e,ts:e.ts,last,map:MAPN[e._map],by:nm(e.by),edBy:ed?nm(ed.by)||"—":"",edAt:ed?ed.ts:"",edWhy:lastFix?lastFix.reason||"":e.relink?"ربط بأمر":"",edN:fx.length+(e.relink?1:0),
+      vBy:e.void?nm(e.voidBy||e.by)||"—":"",vAt:e.voidAt||"",vWhy:e.voidReason||"",st:e.void?"void":ed?"edit":"ok"}}).sort((a,b)=>String(b.last).localeCompare(String(a.last)))}
+function HistorySheet({L,catalog,customers,names,open,onClose}){const [f,setF]=useState("all");const [q,setQ]=useState("");const [lim,setLim]=useState(60);
+  const all=useMemo(()=>opsRows(L,catalog,customers,names),[L,names]);const ds=r=>{if(r.d===undefined){try{r.d=describe(r.e,catalog,customers)}catch(x){r.d=r.map}}return r.d};
+  const s=q.trim();const rows=all.filter(r=>(f==="all"||r.st===f)&&(!s||(ds(r)+" "+r.by+" "+r.edBy+" "+r.vBy+" "+r.map).includes(s)));const cnt=k=>all.filter(r=>r.st===k).length;
+  const dt=t=>t?String(t).slice(0,10)+" "+tme(t):"";
+  return html`<${Sheet} wide title="العمليات السابقة" sub="كل عملية اتسجلت: مين سجّلها، مين عدّلها، ومين لغاها — اضغط على العملية تفتحها أو ترجع فيها" onClose=${onClose}>
+    <div style=${{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center",marginBottom:"10px"}}><${Seg} opts=${[["all","الكل ("+fi(all.length)+")"],["edit","اتعدّل ("+fi(cnt("edit"))+")"],["void","اتلغى ("+fi(cnt("void"))+")"]]} value=${f} set=${v=>{setF(v);setLim(60)}}/>
+      <input id="hs-q" class="in" style=${{flex:"1 1 200px"}} placeholder="بحث: صنف، عامل، اسم اللي سجّل…" value=${q} onInput=${e=>{setQ(e.target.value);setLim(60)}}/></div>
+    <div class="tw"><table class="t" id="hs-t"><thead><tr><th>الوقت</th><th>القسم</th><th>العملية</th><th>سجّل</th><th>عدّل</th><th>لغى</th><th></th></tr></thead><tbody>
+      ${rows.slice(0,lim).map(r=>html`<tr key=${r.id} class=${"click"+(r.st==="void"?" void":"")} onClick=${()=>{onClose();open(r.e)}}>
+        <td><span class="num">${String(r.ts).slice(0,10)}</span><span class="sub num">${tme(r.ts)}</span></td><td><${Badge} tone="plain">${r.map}</${Badge}></td><td class="wrap">${ds(r)}</td>
+        <td>${r.by||"—"}</td><td>${r.edBy?html`${r.edBy}<span class="sub"><span class="num">${dt(r.edAt)}</span>${r.edWhy?" · "+r.edWhy:""}${r.edN>1?" · "+fi(r.edN)+" مرات":""}</span>`:"—"}</td>
+        <td>${r.vBy?html`<span class="neg">${r.vBy}</span><span class="sub"><span class="num">${dt(r.vAt)}</span>${r.vWhy?" · "+r.vWhy:""}</span>`:"—"}</td>
+        <td>${r.st!=="void"&&html`<button class="btn sm" onClick=${ev=>{ev.stopPropagation();onClose();open(r.e)}}>رجوع فيها</button>`}</td></tr>`)}
+      ${!rows.length&&html`<tr><td colspan="7"><${Empty} t="مفيش عمليات" s=""/></td></tr>`}
+    </tbody></table></div>
+    ${rows.length>lim&&html`<div style=${{textAlign:"center",marginTop:"10px"}}><button class="btn sm" id="hs-more" onClick=${()=>setLim(lim+100)}>عرض أقدم (${fi(rows.length-lim)} عملية)</button></div>`}
+  </${Sheet}>`}
+/* ---------- full physical count: every place on one sheet ---------- */
+function countAll(L,catalog){const R=[];for(const [k,label] of COUNT_LOCS){const pl=COUNT_POOL[k];
+    if(pl){const p=L.P[pl];if(Math.abs(p.w)>0.004)R.push({key:k+"|__raw",loc:k,label,id:"__raw",name:POOL[pl],c:null,w:p.w,karat:r2(pk(p))})}
+    else Object.entries(catalog).sort((a,b)=>n(a[1].order)-n(b[1].order)).forEach(([id,it])=>{const s=(L.stock[k]||{})[id];if(s&&(Math.abs(s.c)>0.0001||Math.abs(s.w)>0.004))R.push({key:k+"|"+id,loc:k,label,id,name:it.name,c:s.c,w:s.w,karat:n(it.karat)})})}
+  return R}
+function countSheetHtml(rows){const d=today();const tr=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.label}</td><td><b>${r.name}</b></td><td>${fk(r.karat)}</td><td>${r.c===null?"—":fi(r.c)}</td><td>${fg(r.w)}</td><td class="box"></td><td class="box"></td><td class="box"></td></tr>`).join("");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ورقة الجرد الفعلي ${d}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:18px;color:#111}h1{font-size:19px;margin:0 0 2px}p{margin:0 0 12px;color:#555;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #888;padding:6px 7px;text-align:right}th{background:#eee}.box{min-width:74px;height:26px}.sig{display:flex;gap:40px;margin-top:26px;font-size:13px}.sig div{flex:1;border-top:1px solid #333;padding-top:6px}@media print{body{margin:8mm}}</style></head><body>
+<h1>GOLD ERA — ورقة الجرد الفعلي</h1><p>التاريخ ${d} · اكتب الموجود فعلاً قدام كل سطر، وبعدين دخّله في النظام</p>
+<table><thead><tr><th>#</th><th>المكان</th><th>البند</th><th>العيار</th><th>دفتري: عدد</th><th>دفتري: وزن</th><th>فعلي: عدد</th><th>فعلي: وزن</th><th>ملاحظة</th></tr></thead><tbody>${tr}</tbody></table>
+<div class="sig"><div>اللي جرد</div><div>أمين الخزنة</div><div>المالك</div></div></body></html>`}
+function FullCountSheet({L,catalog,toast,onClose}){const rows=useMemo(()=>countAll(L,catalog),[L,catalog]);const [vals,setVals]=useState({});const [note,setNote]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const up=(key,k,v)=>{setErr("");setVals(o=>({...o,[key]:{...(o[key]||{}),[k]:v}}))};
+  const lines=rows.map(r=>{const v=vals[r.key]||{};const hasC=v.c!==undefined&&v.c!=="",hasW=v.w!==undefined&&v.w!=="";const cc=hasC?n(v.c):r.c,cw=hasW?n(v.w):r.w;return {...r,counted:hasC||hasW||!!v.ok,cc,cw,dc:r.c===null?0:cc-r.c,dw:cw-r.w}});
+  const done=lines.filter(l=>l.counted);const diffs=done.filter(l=>Math.abs(l.dc)>0.0001||Math.abs(l.dw)>0.004);const kf=l=>l.dw*l.karat/FINE;const dF=diffs.reduce((a,l)=>a+kf(l),0);
+  const save=async()=>{setErr("");if(!done.length)return setErr("اكتب الموجود الفعلي لبند واحد على الأقل، أو علّم «مطابق».");if(diffs.length&&note.trim().length<3)return setErr("اكتب سبب الفروقات في الملاحظة.");
+    setBusy(true);try{const counts={};let path="",date="";const byLoc={};done.forEach(l=>{(byLoc[l.loc]||(byLoc[l.loc]=[])).push(l)});
+      Object.entries(byLoc).forEach(([loc,ls])=>{const a=entryOp("counts",{loc,full:true,note:note.trim(),lines:ls.map(l=>({item:l.id==="__raw"?"":l.id,karat:r2(l.karat),sysC:l.c===null?0:l.c,sysW:r2(l.w),cntC:l.c===null?0:l.cc,cntW:r2(l.cw),dc:l.dc,dw:r2(l.dw)}))});path=a.op.path;date=a.op.data.date;Object.assign(counts,a.op.data.counts)});
+      await commit([{path,data:{date,counts}}]);toast(diffs.length?"اتعتمد الجرد الفعلي — "+fi(diffs.length)+" فرق اتسجل تسوية":"اتعتمد الجرد الفعلي — كله مطابق");onClose()}catch(e){setErr(errText(e))}setBusy(false)};
+  let prev="";
+  return html`<${Sheet} wide title="جرد فعلي شامل" sub="كل الأماكن في ورقة واحدة: اكتب الموجود فعلاً، والنظام يطلّع الفرق ويسجّله تسوية" onClose=${onClose}
+    footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" id="fc-print" onClick=${()=>printHtml(countSheetHtml(rows),toast)}><${I} n="receipt"/>طباعة ورقة الجرد</button><button class="btn" onClick=${onClose}>إلغاء</button><button id="fc-save" class="btn p" disabled=${busy} onClick=${save}><${I} n="check"/>اعتماد الجرد (${fi(done.length)} من ${fi(rows.length)})</button>`}>
+    <${Calc} items=${[["بنود اتجردت",fi(done.length)+" من "+fi(rows.length)],["مطابق",fi(done.length-diffs.length)],["فروقات",fi(diffs.length),diffs.length?"neg":""],["صافي الفرق على 999.9",fg3(dF)+" جم",Math.abs(dF)>0.004?"neg":""],["على 875",fg3(dF*FINE/875)+" جم"]]}/>
+    <div class="tw"><table class="t lines" id="fc-t"><thead><tr><th>البند</th><th class="n">العيار</th><th class="n">دفتري: عدد</th><th class="n">دفتري: وزن</th><th>فعلي: عدد</th><th>فعلي: وزن</th><th class="n">الفرق</th><th>مطابق</th></tr></thead><tbody>
+      ${lines.map(l=>{const hd=l.label!==prev;prev=l.label;const v=vals[l.key]||{};const bad=l.counted&&(Math.abs(l.dc)>0.0001||Math.abs(l.dw)>0.004);
+        return html`${hd&&html`<tr key=${"h"+l.loc} class="gb-h"><td colspan="8"><b>${l.label}</b></td></tr>`}<tr key=${l.key}><td class="strong">${l.name}</td><td class="n">${fk(l.karat)}</td><td class="n">${l.c===null?"—":fi(l.c)}</td><td class="n">${fg(l.w)}</td>
+          <td>${l.c===null?"—":html`<input class="in nm" id=${"fc-c-"+l.key} inputmode="numeric" style=${{width:"92px"}} value=${v.c||""} onInput=${e=>up(l.key,"c",e.target.value)}/>`}</td>
+          <td><input class="in nm" id=${"fc-w-"+l.key} inputmode="decimal" style=${{width:"110px"}} value=${v.w||""} onInput=${e=>up(l.key,"w",e.target.value)}/></td>
+          <td class=${"n"+(bad?" neg":"")}>${l.counted?(bad?(l.c!==null&&Math.abs(l.dc)>0.0001?fi(l.dc)+" ق · ":"")+fg(l.dw)+" جم":"✓"):""}</td>
+          <td><input type="checkbox" id=${"fc-ok-"+l.key} checked=${!!v.ok} onChange=${e=>up(l.key,"ok",e.target.checked)}/></td></tr>`})}
+      ${!lines.length&&html`<tr><td colspan="8"><${Empty} t="مفيش أرصدة تتجرد" s=""/></td></tr>`}
+    </tbody></table></div>
+    <div class="fg" style=${{marginTop:"12px"}}><${F} full label="ملاحظة / سبب الفروقات"><input id="fc-note" class="in" value=${note} onInput=${e=>{setErr("");setNote(e.target.value)}}/></${F}></div>
+  </${Sheet}>`}
+/* ---------- packing & coding sheet for a day ---------- */
+function packCodeData(L,catalog,d,names){const nm=id=>(id&&names&&names[id]&&names[id].name)||(id&&id===S.uid&&S.meName)||(id?"مستخدم":"");const it=id=>catalog[id]?catalog[id].name:"—";
+  const packs=L.live.filter(e=>e._map==="moves"&&e._date===d&&(e.to==="packed"||e.to==="master")).map(e=>({id:e.id,t:tme(e.ts),what:e.to==="master"?"تسليم المعلم":"تغليف",item:it(e.item),c:n(e.count),w:n(e.weight),boxes:n(e.boxes),bags:n(e.bags),order:e.orderNo||"",who:e.jobWname||e.wname||"",by:nm(e.by)}));
+  const codes=L.live.filter(e=>e._map==="labels"&&e._date===d).map(e=>({id:e.id,t:tme(e.ts),prefix:e.prefix,kind:e.kind==="box"?"علب":"قطع",item:it(e.item),c:n(e.count),perBox:n(e.perBox),wEach:n(e.weightEach),by:nm(e.by)}));
+  const work=L.live.filter(e=>e._map==="sessions"&&!e._virtual&&e.end&&dkey(new Date(e.end))===d&&/تغليف|تكويد|هزاز/.test(String(e.task||""))).map(e=>({id:e.id,who:e.wname||"",task:e.task,h:sesHours(e),pcs:n(e.pcs)}));
+  return {d,packs,codes,work,pt:packs.filter(p=>p.what==="تغليف").reduce((a,p)=>({c:a.c+p.c,w:a.w+p.w,boxes:a.boxes+p.boxes}),{c:0,w:0,boxes:0}),ct:codes.reduce((a,p)=>a+p.c,0)}}
+function packCodeHtml(D){const tb=(hd,rows)=>`<table><thead><tr>${hd.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.join(""):`<tr><td colspan="${hd.length}" style="text-align:center;color:#777">لا يوجد</td></tr>`}</tbody></table>`;
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ورقة التغليف والتكويد ${D.d}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:18px;color:#111}h1{font-size:19px;margin:0 0 2px}h2{font-size:14.5px;margin:18px 0 6px}p{margin:0 0 6px;color:#555;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #888;padding:6px 7px;text-align:right}th{background:#eee}.sig{display:flex;gap:40px;margin-top:30px;font-size:13px}.sig div{flex:1;border-top:1px solid #333;padding-top:6px}@media print{body{margin:8mm}}</style></head><body>
+<h1>GOLD ERA — ورقة التغليف والتكويد</h1><p>يوم ${D.d} · اتغلّف ${fi(D.pt.c)} قطعة (${fg(D.pt.w)} جم) في ${fi(D.pt.boxes)} علبة · اتكوّد ${fi(D.ct)} ملصق</p>
+<h2>التغليف وتسليم المعلم</h2>${tb(["الوقت","العملية","الصنف","العدد","الوزن (جم)","علب","أكياس","الأمر","العامل","سجّل"],D.packs.map(p=>`<tr><td>${p.t}</td><td>${p.what}</td><td><b>${p.item}</b></td><td>${fi(p.c)}</td><td>${fg(p.w)}</td><td>${p.boxes||""}</td><td>${p.bags||""}</td><td>${p.order?"#"+p.order:""}</td><td>${p.who}</td><td>${p.by}</td></tr>`))}
+<h2>التكويد (الملصقات)</h2>${tb(["الوقت","الكود","النوع","الصنف","عدد الملصقات","في العلبة","وزن القطعة","سجّل"],D.codes.map(c=>`<tr><td>${c.t}</td><td><b>${c.prefix}</b></td><td>${c.kind}</td><td>${c.item}</td><td>${fi(c.c)}</td><td>${c.perBox||""}</td><td>${c.wEach?fg(c.wEach):""}</td><td>${c.by}</td></tr>`))}
+<h2>وقت العمال</h2>${tb(["العامل","الشغل","الساعات","قطع"],D.work.map(w=>`<tr><td>${w.who}</td><td>${w.task}</td><td>${fh(w.h)}</td><td>${w.pcs?fi(w.pcs):""}</td></tr>`))}
+<div class="sig"><div>مسؤول التغليف</div><div>مسؤول التكويد</div><div>المعلم / المستلم</div></div></body></html>`}
+function PackCodeSheet({L,catalog,names,toast,onClose}){const [d,setD]=useState(today());const D=useMemo(()=>packCodeData(L,catalog,d,names),[L,catalog,d,names]);
+  return html`<${Sheet} wide title="ورقة التغليف والتكويد" sub="كل اللي اتغلّف واتكوّد واتسلّم للمعلم في اليوم — للطباعة والتوقيع" onClose=${onClose} footer=${html`<button class="btn" onClick=${onClose}>إغلاق</button><button id="pc-print" class="btn p" onClick=${()=>printHtml(packCodeHtml(D),toast)}><${I} n="receipt"/>طباعة الورقة</button>`}>
+    <div class="fg"><${F} label="اليوم"><input id="pc-d" class="in" type="date" value=${d} onChange=${e=>setD(e.target.value||today())}/></${F}></div>
+    <${Calc} items=${[["اتغلّف",fi(D.pt.c)+" قطعة","hl"],["وزن المتغلّف",fg(D.pt.w)+" جم"],["علب",fi(D.pt.boxes)],["اتكوّد",fi(D.ct)+" ملصق","hl"]]}/>
+    ${(()=>{const ds=packDocs(L).filter(x=>x.date===d);return ds.length?html`<div class="sect">أذون التغليف والتكويد</div><div class="tw"><table class="t" id="pc-docs"><thead><tr><th>رقم الإذن</th><th>الباتش</th><th class="n">العدد</th><th class="n">الوزن</th><th>اتحوّل لـ</th><th></th></tr></thead><tbody>
+      ${ds.map(x=>html`<tr key=${x.no}><td class="strong num">${x.no}</td><td class="num">${x.batch||"—"}</td><td class="n">${fi(x.lines.reduce((a,l)=>a+l.c,0))}</td><td class="n">${fg(x.lines.reduce((a,l)=>a+l.w,0))}</td><td>${x.to||"—"}</td><td><button class="btn sm" onClick=${()=>printHtml(packDocHtml(x,catalog,names),toast)}>طباعة</button></td></tr>`)}</tbody></table></div>`:null})()}
+    <div class="sect">التغليف وتسليم المعلم</div>
+    <div class="tw"><table class="t" id="pc-pack"><thead><tr><th>الوقت</th><th>العملية</th><th>الصنف</th><th class="n">العدد</th><th class="n">الوزن</th><th class="n">علب</th><th>الأمر</th><th>العامل</th><th>سجّل</th></tr></thead><tbody>
+      ${D.packs.map(p=>html`<tr key=${p.id}><td class="num">${p.t}</td><td>${p.what}</td><td class="strong">${p.item}</td><td class="n">${fi(p.c)}</td><td class="n">${fg(p.w)}</td><td class="n">${p.boxes||"—"}</td><td>${p.order?"#"+p.order:"—"}</td><td>${p.who||"—"}</td><td>${p.by||"—"}</td></tr>`)}
+      ${!D.packs.length&&html`<tr><td colspan="9"><${Empty} t="مفيش تغليف في اليوم ده" s=""/></td></tr>`}</tbody></table></div>
+    <div class="sect">التكويد (الملصقات)</div>
+    <div class="tw"><table class="t" id="pc-code"><thead><tr><th>الوقت</th><th>الكود</th><th>النوع</th><th>الصنف</th><th class="n">عدد الملصقات</th><th class="n">في العلبة</th><th>سجّل</th></tr></thead><tbody>
+      ${D.codes.map(c=>html`<tr key=${c.id}><td class="num">${c.t}</td><td class="strong num">${c.prefix}</td><td>${c.kind}</td><td>${c.item}</td><td class="n">${fi(c.c)}</td><td class="n">${c.perBox||"—"}</td><td>${c.by||"—"}</td></tr>`)}
+      ${!D.codes.length&&html`<tr><td colspan="7"><${Empty} t="مفيش تكويد في اليوم ده" s=""/></td></tr>`}</tbody></table></div>
+  </${Sheet}>`}
+/* ---------- packing & coding order: pieces packed (and handed to head office) under one numbered, batched document ---------- */
+const packDocs=L=>{const D={};for(const e of L.live){if(e._map!=="moves"||!e.doc)continue;const d=D[e.doc]||(D[e.doc]={no:e.doc,ts:e.ts,date:e._date,batch:e.batch||"",to:e.docTo||"",note:e.note||"",by:e.by,from:e.from,lines:[],sent:false});if(e.to==="packed")d.lines.push({item:e.item,c:n(e.count),w:n(e.weight)});if(e.to==="master")d.sent=true}return Object.values(D).sort((a,b)=>n(b.no)-n(a.no))};
+function packDocHtml(d,catalog,names){const nm=id=>(id&&names&&names[id]&&names[id].name)||(id&&id===S.uid&&S.meName)||"";const rows=d.lines.map((l,i)=>{const it=catalog[l.item]||{};const k=n(it.karat)||FINE;return `<tr><td>${i+1}</td><td>${it.code||""}</td><td><b>${it.name||"—"}</b></td><td>${fk(k)}</td><td>${fi(l.c)}</td><td>${fg3(l.w)}</td><td>${fg3(l.w*k/875)}</td><td>${fg3(l.w*k/FINE)}</td></tr>`}).join("");
+  const T=d.lines.reduce((a,l)=>{const k=n((catalog[l.item]||{}).karat)||FINE;return {c:a.c+l.c,w:a.w+l.w,f:a.f+l.w*k/FINE}},{c:0,w:0,f:0});
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إذن تغليف وتكويد ${d.no}</title><style>body{font-family:Tahoma,Arial,sans-serif;margin:18px;color:#111}h1{font-size:19px;margin:0 0 10px}.hd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px;font-size:13px;margin-bottom:12px}.hd b{display:inline-block;min-width:86px;color:#555;font-weight:400}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #888;padding:6px 7px;text-align:right}th{background:#eee}tfoot td{font-weight:700;background:#f6f6f6}.sig{display:flex;gap:40px;margin-top:34px;font-size:13px}.sig div{flex:1;border-top:1px solid #333;padding-top:6px}@media print{body{margin:8mm}}</style></head><body>
+<h1>GOLD ERA — إذن تغليف وتكويد</h1><div class="hd"><span><b>رقم الإذن</b>${d.no}</span><span><b>التاريخ</b>${d.date} ${tme(d.ts)}</span><span><b>الباتش</b>${d.batch||"—"}</span><span><b>من</b>المصنع — ${LOC[d.from]||""}</span><span><b>إلى</b>${d.to||"التغليف"}</span><span><b>سجّل</b>${nm(d.by)}</span><span style="grid-column:1/-1"><b>البيان</b>${d.note||"—"}</span></div>
+<table><thead><tr><th>المسلسل</th><th>كود الصنف</th><th>اسم الصنف</th><th>العيار</th><th>العدد</th><th>الوزن الإجمالي</th><th>وزن 21</th><th>وزن 999.9</th></tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td colspan="4">الإجمالي</td><td>${fi(T.c)}</td><td>${fg3(T.w)}</td><td>${fg3(T.f*FINE/875)}</td><td>${fg3(T.f)}</td></tr></tfoot></table>
+<div class="sig"><div>مسؤول التغليف والتكويد</div><div>أمين الخزنة</div><div>المستلم</div></div></body></html>`}
+function PackOrderSheet({L,catalog,toast,onClose}){const hasT=locTotal(L.stock,"tumble").c>0;const [from,setFrom]=useState(locTotal(L.stock,"finish").c>0||!hasT?"finish":"tumble");const [lines,setLines]=useState([{item:"",c:"",w:""}]);
+  const [part,setPart]=useState("");const [note,setNote]=useState("");const [send,setSend]=useState(false);const [to,setTo]=useState("الإدارة الرئيسية");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const t=today();const datePart=t.slice(2,4)+t.slice(5,7)+t.slice(8,10);const cleanPart=String(part||"").replace(/\s+/g,"").toUpperCase();const batch=cleanPart?"GEP-"+datePart+"-"+cleanPart:"";
+  const have=Object.entries(L.stock[from]||{}).filter(([k,s])=>catalog[k]&&s.c>0).map(([k,s])=>({k,...s,it:catalog[k]})).sort((a,b)=>n(a.it.order)-n(b.it.order));
+  const setL=(i,k,v)=>{setErr("");setLines(ls=>ls.map((l,j)=>{if(j!==i)return l;const x={...l,[k]:v};const it=catalog[k==="item"?v:l.item];if((k==="c"||k==="item")&&it&&n(it.w)>0&&n(x.c)>0)x.w=String(r3(n(x.c)*n(it.w)));return x}))};
+  const calc=lines.map(l=>{const it=catalog[l.item];const k=it?n(it.karat)||FINE:0;const s=(L.stock[from]||{})[l.item]||{c:0,w:0};return {...l,it,k,cc:n(l.c),ww:n(l.w),avail:s.c,f:n(l.w)*k/FINE}});const ok=calc.filter(l=>l.item&&l.cc>0);
+  const T=ok.reduce((a,l)=>({c:a.c+l.cc,w:a.w+l.ww,f:a.f+l.f}),{c:0,w:0,f:0});
+  const save=async print=>{setErr("");if(!ok.length)return setErr("أضف صنفاً واحداً بعدده على الأقل.");const ids=ok.map(l=>l.item);if(new Set(ids).size!==ids.length)return setErr("فيه صنف مكرر — اجمعه في سطر واحد.");
+    for(const l of ok){if(l.cc!==Math.round(l.cc))return setErr(l.it.name+": العدد لازم يكون رقم صحيح.");if(l.cc>l.avail)return setErr("المتاح في "+LOC[from]+" من "+l.it.name+" "+fi(l.avail)+" قطعة فقط.");if(!(l.ww>0))return setErr("اكتب وزن "+l.it.name+".")}
+    if(cleanPart&&!/^[A-Z0-9](?:[A-Z0-9.\-]*[A-Z0-9])?$/.test(cleanPart))return setErr("الباتش يقبل حروف إنجليزية وأرقام والعلامتين ( . ) و ( - ) فقط.");if(send&&!cleanPart)return setErr("اكتب رقم الباتش قبل التحويل.");if(send&&!to.trim())return setErr("اكتب الجهة اللي هيتحوّل لها.");
+    setBusy(true);try{const mx=packDocs(L).reduce((a,d)=>Math.max(a,n(d.no)),0);let no=mx+1;try{no=await S.db.counter("moves/__packdoc",mx)}catch(x){}
+      const meta={doc:no,batch,docTo:send?to.trim():"",note:note.trim()};const moves={};let path="",date="";const add=b=>{const a=entryOp("moves",b);path=a.op.path;date=a.op.data.date;Object.assign(moves,a.op.data.moves)};
+      ok.forEach(l=>{add({action:"pack",from,to:"packed",item:l.item,count:l.cc,weight:r3(l.ww),worker:"",work:"",boxes:0,fee:0,bagW:0,reason:"",...meta});if(send)add({action:"to_master",from:"packed",to:"master",item:l.item,count:l.cc,weight:r3(l.ww),worker:"",work:"",boxes:0,fee:0,bagW:0,reason:"",...meta})});
+      await commit([{path,data:{date,moves}}]);toast("اتسجل إذن تغليف وتكويد رقم "+no+" — "+fi(T.c)+" قطعة · "+fg(T.w)+" جم");
+      if(print)printHtml(packDocHtml({no,ts:new Date().toISOString(),date:today(),batch,to:meta.docTo,note:meta.note,by:S.uid,from,lines:ok.map(l=>({item:l.item,c:l.cc,w:l.ww}))},catalog,S.names),toast);onClose()}catch(e){setErr(errText(e))}setBusy(false)};
+  return html`<${Sheet} wide title="إذن تغليف وتكويد" sub="الأصناف اللي اتغلّفت واتكوّدت في إذن واحد برقم وباتش — وممكن يتحوّل للإدارة في نفس الإذن" onClose=${onClose}
+    footer=${html`<span class="msg" role="alert">${err}</span><button class="btn" onClick=${onClose}>إلغاء</button><button id="po-save" class="btn" disabled=${busy} onClick=${()=>save(false)}>حفظ</button><button id="po-print" class="btn p" disabled=${busy} onClick=${()=>save(true)}><${I} n="receipt"/>حفظ وطباعة</button>`}>
+    <div class="fg">
+      ${hasT&&html`<${F} full label="القطع خارجة من"><${Seg} opts=${[["finish","التشطيب"],["tumble","الهزاز"]]} value=${from} set=${v=>{setFrom(v);setLines([{item:"",c:"",w:""}])}}/></${F}>`}
+      <${F} label="الباتش" hint=${batch||"GEP-"+datePart+"-…"}><div style=${{display:"flex",direction:"ltr",alignItems:"center",gap:"6px"}}><b class="num">GEP-${datePart}-</b><input id="po-batch" class="in" style=${{flex:1,direction:"ltr"}} placeholder="999.9-A" value=${part} onInput=${e=>{setErr("");setPart(e.target.value)}}/></div></${F}>
+      <${F} label="البيان"><input id="po-note" class="in" value=${note} onInput=${e=>setNote(e.target.value)}/></${F}>
+    </div>
+    <div class="tw"><table class="t lines" id="po-t"><thead><tr><th>الصنف</th><th class="n">العيار</th><th>العدد</th><th>الوزن الإجمالي</th><th class="n">وزن 21</th><th></th></tr></thead><tbody>
+      ${calc.map((l,i)=>html`<tr key=${i}><td style=${{minWidth:"200px"}}><select id=${"po-i-"+i} class="in" value=${l.item} onChange=${e=>setL(i,"item",e.target.value)}><option value="">اختر الصنف</option>${have.map(h=>html`<option key=${h.k} value=${h.k}>${h.it.name} — متاح ${fi(h.c)}</option>`)}</select></td>
+        <td class="n">${l.it?fk(l.k):"—"}</td><td><input id=${"po-c-"+i} class="in nm" inputmode="numeric" style=${{width:"100px"}} value=${l.c} onInput=${e=>setL(i,"c",e.target.value)}/></td>
+        <td><input id=${"po-w-"+i} class="in nm" inputmode="decimal" style=${{width:"120px"}} value=${l.w} onInput=${e=>setL(i,"w",e.target.value)}/></td><td class="n">${l.it&&l.ww>0?fg3(on21(l.f)):"—"}</td>
+        <td>${lines.length>1&&html`<button class="btn ghost sm" aria-label="حذف" onClick=${()=>setLines(ls=>ls.filter((_,j)=>j!==i))}><${I} n="x"/></button>`}</td></tr>`)}
+    </tbody><tfoot><tr><td>الإجمالي</td><td></td><td class="n" id="po-tc">${fi(T.c)}</td><td class="n" id="po-tw">${fg3(T.w)}</td><td class="n" id="po-t21">${fg3(on21(T.f))}</td><td></td></tr></tfoot></table></div>
+    <div style=${{margin:"10px 0"}}><button class="btn sm" id="po-add" onClick=${()=>setLines(ls=>[...ls,{item:"",c:"",w:""}])}><${I} n="plus"/>صنف كمان</button></div>
+    <label class="lim-over"><input id="po-send" type="checkbox" checked=${send} onChange=${e=>{setErr("");setSend(e.target.checked)}}/> تحويل القطع بعد التغليف (تخرج من التغليف وتتسجل متسلّمة)</label>
+    ${send&&html`<div class="fg"><${F} label="إلى"><input id="po-to" class="in" value=${to} onInput=${e=>setTo(e.target.value)}/></${F}></div>`}
+  </${Sheet}>`}
+/* ---------- the packing & coding page ---------- */
+function PackPage({L,catalog,can,toast,role,go}){const names=S.names||{};const [po,setPo]=useState(false);const [day,setDay]=useState(false);const t=today();
+  const docs=useMemo(()=>packDocs(L),[L]);const kf=id=>n((catalog[id]||{}).karat)||FINE;const dT=d=>d.lines.reduce((a,l)=>({c:a.c+l.c,w:a.w+l.w,f:a.f+l.w*kf(l.item)/FINE}),{c:0,w:0,f:0});
+  const fin=locTotal(L.stock,"finish"),tum=locTotal(L.stock,"tumble"),pk=locTotal(L.stock,"packed");const td=docs.filter(d=>d.date===t);const tdT=td.reduce((a,d)=>{const x=dT(d);return {c:a.c+x.c,w:a.w+x.w}},{c:0,w:0});
+  const ready=Object.entries(catalog).sort((a,b)=>n(a[1].order)-n(b[1].order)).map(([k,it])=>{const a=(L.stock.finish||{})[k]||{c:0,w:0},b=(L.stock.tumble||{})[k]||{c:0,w:0},c=(L.stock.packed||{})[k]||{c:0,w:0};return {id:k,name:it.name,karat:n(it.karat),a,b,c}}).filter(r=>r.a.c>0||r.b.c>0||r.c.c>0);
+  const labels=L.live.filter(e=>e._map==="labels").slice().reverse().slice(0,8);const nm=id=>(id&&names[id]&&names[id].name)||(id&&id===S.uid&&S.meName)||(id?"مستخدم":"—");
+  const cw=s=>s.c>0?html`${fi(s.c)}<span class="sub">${fg(s.w)}</span>`:"—";
+  return html`<${React.Fragment}>
+    <${PH} title="التغليف والتكويد" desc="كل اللي اتغلّف واتكوّد في أذون مرقّمة بالباتش — واللي جاهز ومستني يتغلّف"><button id="pc-open" class="btn" onClick=${()=>setDay(true)}><${I} n="receipt"/>ورقة اليوم</button>${can&&html`<button id="po-open" class="btn p" onClick=${()=>setPo(true)}><${I} n="plus"/>إذن تغليف وتكويد</button>`}</${PH}>
+    ${!can&&html`<${ReadOnly} role=${role}/>`}
+    <div class="kpis">
+      <${Kpi} icon="finish" label="جاهز للتغليف" value=${fi(fin.c+tum.c)} unit="قطعة" sub=${fg(fin.w+tum.w)+" جم — تشطيب "+fi(fin.c)+" · هزاز "+fi(tum.c)}/>
+      <${Kpi} icon="box" label="متغلّف ولسه ما اتحوّلش" value=${fi(pk.c)} unit="قطعة" sub=${fg(pk.w)+" جم"}/>
+      <${Kpi} icon="check" label="اتغلّف النهارده" value=${fi(tdT.c)} unit="قطعة" sub=${fg(tdT.w)+" جم في "+fi(td.length)+" إذن"}/>
+      <${Kpi} icon="qr" label="آخر إذن" value=${docs.length?"#"+docs[0].no:"—"} sub=${docs.length?(docs[0].batch||"بدون باتش"):"لسه مفيش أذون"}/>
+    </div>
+    <${Card} title="أذون التغليف والتكويد" sub="كل إذن برقمه وباتشه — اضغط طباعة تطلع ورقته">
+      <${DataTable} cols=${[{key:"no",label:"رقم الإذن",num:1,get:d=>n(d.no),render:d=>html`<span class="strong num">#${d.no}</span>`},{key:"date",label:"التاريخ",render:d=>html`<span class="num">${d.date}</span><span class="sub num">${tme(d.ts)}</span>`},{key:"batch",label:"الباتش",render:d=>html`<span class="num">${d.batch||"—"}</span>`},
+        {key:"items",label:"الأصناف",cls:"wrap",get:d=>d.lines.map(l=>(catalog[l.item]||{}).name||"").join(" "),render:d=>d.lines.map(l=>((catalog[l.item]||{}).name||"—")+" × "+fi(l.c)).join(" · ")},
+        {key:"c",label:"العدد",num:1,get:d=>dT(d).c,render:d=>fi(dT(d).c)},{key:"w",label:"الوزن قايم",num:1,get:d=>dT(d).w,render:d=>fg3(dT(d).w)},{key:"k21",label:"محيّف 21",num:1,get:d=>on21(dT(d).f),render:d=>fg3(on21(dT(d).f))},
+        {key:"to",label:"اتحوّل لـ",get:d=>d.to,render:d=>d.sent?html`<${Badge} tone="ok">${d.to||"اتحوّل"}</${Badge}>`:html`<${Badge} tone="warn">في التغليف</${Badge}>`},{key:"by",label:"سجّل",get:d=>nm(d.by)},
+        {key:"p",label:"",render:d=>html`<button class="btn sm" onClick=${ev=>{ev.stopPropagation();printHtml(packDocHtml(d,catalog,names),toast)}}>طباعة</button>`}]} rows=${docs.map(d=>({...d,id:"d"+d.no}))} sort=${["no","desc"]} pageSize=${15} empty=${html`<${Empty} icon="box" t="لسه مفيش أذون" s="اضغط «إذن تغليف وتكويد» وسجّل أول إذن."/>`}/>
+    </${Card}>
+    <div class="g2 vg2">
+      <${Card} title="جاهز ومستني" sub="كل صنف: في التشطيب، في الهزاز، ومتغلّف — العدد وتحته الوزن">
+        <div class="tw"><table class="t" id="pk-ready"><thead><tr><th>الصنف</th><th class="n">التشطيب</th><th class="n">الهزاز</th><th class="n">متغلّف</th></tr></thead><tbody>
+          ${ready.map(r=>html`<tr key=${r.id}><td class="strong">${r.name}<span class="sub">عيار ${fk(r.karat)}</span></td><td class="n">${cw(r.a)}</td><td class="n">${cw(r.b)}</td><td class="n">${cw(r.c)}</td></tr>`)}
+          ${!ready.length&&html`<tr><td colspan="4"><${Empty} t="مفيش قطع مستنية تغليف" s=""/></td></tr>`}</tbody></table></div></${Card}>
+      <${Card} title="التكويد — آخر دفعات الملصقات" actions=${html`<button class="btn sm" onClick=${()=>go("labels")}>ملصقات QR</button>`}>
+        <div class="tw"><table class="t" id="pk-labels"><thead><tr><th>الكود</th><th>الصنف</th><th class="n">ملصقات</th><th>التاريخ</th></tr></thead><tbody>
+          ${labels.map(e=>html`<tr key=${e.id}><td class="strong num">${e.prefix}</td><td>${(catalog[e.item]||{}).name||"—"}</td><td class="n">${fi(n(e.count))}</td><td class="num">${e._date}</td></tr>`)}
+          ${!labels.length&&html`<tr><td colspan="4"><${Empty} t="مفيش ملصقات لسه" s=""/></td></tr>`}</tbody></table></div></${Card}>
+    </div>
+    ${po&&html`<${PackOrderSheet} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setPo(false)}/>`}
+    ${day&&html`<${PackCodeSheet} L=${L} catalog=${catalog} names=${names} toast=${toast} onClose=${()=>setDay(false)}/>`}
+  </${React.Fragment}>`}
 function CountPage({L,catalog,can,toast,role,open}){
-  const [loc,setLoc]=useState("vault");const [all,setAll]=useState(false);const [vals,setVals]=useState({});const [note,setNote]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [ask,setAsk]=useState(false);
+  const [loc,setLoc]=useState("vault");const [fc,setFc]=useState(false);const [all,setAll]=useState(false);const [vals,setVals]=useState({});const [note,setNote]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [ask,setAsk]=useState(false);
   useEffect(()=>{setVals({});setAsk(false);setErr("")},[loc]);
   const pl=COUNT_POOL[loc];const items=pl?[{id:"__raw",name:POOL[pl],c:null,w:L.P[pl].w,karat:r2(pk(L.P[pl]))}]
     :Object.entries(catalog).sort((a,b)=>n(a[1].order)-n(b[1].order)).map(([k,it])=>{const s=(L.stock[loc]||{})[k]||{c:0,w:0};return {id:k,name:it.name,c:s.c,w:s.w,karat:n(it.karat)}}).filter(r=>all||Math.abs(r.c)>0.0001||Math.abs(r.w)>0.004);
@@ -6781,7 +6946,8 @@ function CountPage({L,catalog,can,toast,role,open}){
   const hist=L.all.filter(e=>e._map==="counts").reverse();
   const inCls=(l,k)=>"in nm"+((k==="c"?Math.abs(l.dc)>0.0001:Math.abs(l.dw)>0.004)&&l.counted?" diff":"");
   return html`<${React.Fragment}>
-    <${PH} title="الجرد والتسويات" desc="قارن الموجود فعلياً بالرصيد في النظام، واعتمد الفروقات كتسويات مسجلة"><${Sel} id="cnt-loc" value=${loc} set=${setLoc}>${COUNT_LOCS.map(([k,l])=>html`<option key=${k} value=${k}>${l}</option>`)}</${Sel}></${PH}>
+    <${PH} title="الجرد والتسويات" desc="قارن الموجود فعلياً بالرصيد في النظام، واعتمد الفروقات كتسويات مسجلة"><${Sel} id="cnt-loc" value=${loc} set=${setLoc}>${COUNT_LOCS.map(([k,l])=>html`<option key=${k} value=${k}>${l}</option>`)}</${Sel}>${can&&html`<button id="fc-open" class="btn p" onClick=${()=>setFc(true)}><${I} n="check"/>جرد فعلي شامل</button>`}</${PH}>
+    ${fc&&html`<${FullCountSheet} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setFc(false)}/>`}
     <${CountSchedule} L=${L} config=${S.cfg} can=${can} toast=${toast} pick=${setLoc}/>
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">
@@ -6828,7 +6994,7 @@ function labelsHtml(b,catalog,orders){
 @media screen{body{background:#eee;padding:10px}.lb{background:#fff;margin:0 auto 6px}}
 </style></head><body><div class="wrap">${codes.map(one).join("")}</div></body></html>`;
 }
-function LabelsPage({L,catalog,orders,can,toast,role,intent}){
+function LabelsPage({L,catalog,orders,can,toast,role,intent}){const [pcOpen,setPcOpen]=useState(false);
   const [sheet,setSheet]=useState(false);const [view,setView]=useState(null);
   useEffect(()=>{if(intent&&intent.label){const b=L.all.find(e=>e._map==="labels"&&e.id===intent.label);if(b)setView(b)}},[intent]);
   const rows=L.all.filter(e=>e._map==="labels").reverse();const live=rows.filter(e=>!e.void);
@@ -6840,7 +7006,8 @@ function LabelsPage({L,catalog,orders,can,toast,role,intent}){
     {key:"weightEach",label:"الوزن / ملصق",num:1,get:r=>n(r.weightEach),render:r=>fg(n(r.weightEach))},
     {key:"order",label:"أمر التصنيع",get:r=>r.order&&orders[r.order]?"#"+orders[r.order].no:"—"},stCol()];
   return html`<${React.Fragment}>
-    <${PH} title="ملصقات QR" desc="ملصقات للقطع والعلب بكود فريد لكل ملصق، تُطبع على طابعة الملصقات أو ورق A4">${can&&html`<button class="btn p" onClick=${()=>setSheet(true)}><${I} n="plus"/>دفعة ملصقات</button>`}</${PH}>
+    <${PH} title="ملصقات QR" desc="ملصقات للقطع والعلب بكود فريد لكل ملصق، تُطبع على طابعة الملصقات أو ورق A4"><button id="pc-open" class="btn" onClick=${()=>setPcOpen(true)}><${I} n="receipt"/>ورقة التغليف والتكويد</button>${can&&html`<button class="btn p" onClick=${()=>setSheet(true)}><${I} n="plus"/>دفعة ملصقات</button>`}</${PH}>
+    ${pcOpen&&html`<${PackCodeSheet} L=${L} catalog=${catalog} names=${S.names||{}} toast=${toast} onClose=${()=>setPcOpen(false)}/>`}
     ${!can&&html`<${ReadOnly} role=${role}/>`}
     <div class="kpis">
       <${Kpi} icon="qr" label="ملصقات مطبوعة" value=${fi(live.reduce((a,e)=>a+n(e.count),0))} sub=${fi(live.length)+" دفعة"}/>
@@ -7323,11 +7490,11 @@ const ALL_LEDGER=["bars","strips","casting","moves","sales","payments","counts",
 /* collections a page has to read to show correct balances */
 const GOLD_READ=[...ALL_LEDGER,"staff","orders"];
 const READ_NEEDS={charts:[...ALL_LEDGER],books:[...ALL_LEDGER,"staff","orders","customers"],board:[...ALL_LEDGER,"staff","orders","customers"],track:[...ALL_LEDGER,"staff","orders","customers"],dash:[...ALL_LEDGER,"customers","orders"],review:GOLD_READ,stock:GOLD_READ,bars:GOLD_READ,lab:GOLD_READ,refine:GOLD_READ,strips:GOLD_READ,casting:GOLD_READ,orders:GOLD_READ,
-  prep:GOLD_READ,hallmark:GOLD_READ,qc:GOLD_READ,finish:GOLD_READ,workers:["staff","sessions"],presence:GOLD_READ,attendance:GOLD_READ,daily:[...GOLD_READ,"dailies"],
+  prep:GOLD_READ,hallmark:GOLD_READ,qc:GOLD_READ,finish:GOLD_READ,pack:[...GOLD_READ,"labels"],workers:["staff","sessions"],presence:GOLD_READ,attendance:GOLD_READ,daily:[...GOLD_READ,"dailies"],
   count:GOLD_READ,labels:["labels","orders"],sales:["sales","moves","casting","counts","customers","payments"],
   customers:["customers","sales","payments"],reports:[...GOLD_READ,"customers","months","dailies"],settings:[]};
 /* collections a page writes to when its access is "edit" */
-const WRITE_OF={orders:["orders"],stock:["bars","moves","sessions"],bars:["bars"],lab:["bars"],refine:["sessions"],strips:["sessions"],casting:["sessions"],prep:["moves","sessions"],hallmark:["moves","sessions"],qc:["moves","sessions"],finish:["moves","sessions"],count:["counts"],labels:["labels"],sales:["sales"],customers:["customers","payments"],workers:["staff"],attendance:["sessions"],presence:["evals"],daily:["evals","dailies"]};
+const WRITE_OF={orders:["orders"],stock:["bars","moves","sessions"],bars:["bars"],lab:["bars"],refine:["sessions"],strips:["sessions"],casting:["sessions"],prep:["moves","sessions"],hallmark:["moves","sessions"],qc:["moves","sessions"],finish:["moves","sessions"],pack:["moves"],count:["counts"],labels:["labels"],sales:["sales"],customers:["customers","payments"],workers:["staff"],attendance:["sessions"],presence:["evals"],daily:["evals","dailies"]};
 const PRESETS={
   manager:{label:"مدير",pages:Object.fromEntries(PAGE_LIST.map(p=>[p.k,"edit"])),void:true,settings:true},
   production:{label:"تصنيع وخزنة",pages:{review:"view",stock:"edit",orders:"edit",bars:"edit",refine:"edit",strips:"edit",casting:"edit",labels:"edit",attendance:"edit"}},
@@ -8235,7 +8402,7 @@ function App(){
   const [gate,setGate]=useState("loading");const [access,setAccess]=useState(null);
   const [ready,setReady]=useState(false);const [slow,setSlow]=useState(false);const [partial,setPartial]=useState(false);const [clog,setClog]=useState({});const [online,setOnline]=useState(false);
   const [catalog,setCatalog]=useState({});const [workers,setWorkers]=useState({});const [depts,setDepts]=useState(DEFAULT_DEPTS);const [prices,setPrices]=useState({});const [config,setConfig]=useState({});
-  const [days,setDays]=useState({});const [dailies,setDailies]=useState({});const snapRef=useRef({});const [customers,setCustomers]=useState({});const [orders,setOrders]=useState({});const [months,setMonths]=useState({});const [phist,setPhist]=useState({});const [scan,setScan]=useState(false);
+  const [days,setDays]=useState({});const [dailies,setDailies]=useState({});const snapRef=useRef({});const [customers,setCustomers]=useState({});const [orders,setOrders]=useState({});const [months,setMonths]=useState({});const [phist,setPhist]=useState({});const [scan,setScan]=useState(false);const [hist,setHist]=useState(false);
   const [me,setMe]=useState(null);const [names,setNames]=useState({});
   const [bootSt,setBootSt]=useState("جاري تشغيل النظام…");const [inst,setInst]=useState(!!window.__geInstall);useEffect(()=>{const f=()=>setInst(!!window.__geInstall);window.addEventListener("ge-install",f);return ()=>window.removeEventListener("ge-install",f)},[]);
   S.cfg=config||{};S.gefFloor=Math.max(0,n(config&&config.gefStart)-1);S.closedTo=(config&&config.closedTo)||"";S.isOwner=!!(me&&me.isOwner);
@@ -8309,7 +8476,7 @@ function App(){
   const role=perm.owner?"manager":"user";
   const go=(p,it)=>{if(!visible.includes(p))return;setPage(p);setIntent(it?{...it,t:Date.now()}:null)};
   const counts={qc:locTotal(L.stock,"qc").c,hallmark:locTotal(L.stock,"hallmark").c,prep:locTotal(L.stock,"prep").c,finish:locTotal(L.stock,"finish").c,orders:openOrders(orders).length,refine:runningOf(L,"refine").length,strips:runningOf(L,"strip").length,casting:runningOf(L,"mfg").length};
-  S.L=L;S.days=days;
+  S.L=L;S.days=days;S.names=names;S.meName=(me&&me.name)||"";
   const props={L,days,catalog,workers,prices,customers,names,toast,role,perm,go,open:setEntry,intent,config,orders,months,dailies,phist,clog};
   const cur=visible.includes(page)?page:visible[0];
   let body;
@@ -8330,6 +8497,7 @@ function App(){
     case "orders":body=html`<${OrdersPage} ...${props} can=${can("orders")}/>`;break;
     case "count":body=html`<${CountPage} ...${props} can=${can("count")}/>`;break;
     case "labels":body=html`<${LabelsPage} ...${props} can=${can("labels")}/>`;break;
+    case "pack":body=html`<${PackPage} ...${props} can=${can("pack")}/>`;break;
     case "sales":body=html`<${SalesPage} ...${props} can=${can("sales")}/>`;break;
     case "customers":body=html`<${CustomersPage} ...${props} can=${can("customers")}/>`;break;
     case "reports":body=html`<${ReportsPage} ...${props}/>`;break;
@@ -8355,6 +8523,7 @@ function App(){
         <div class="crumb"><span>${(nav.find(g=>g[1].some(x=>x[0]===cur))||[PAGE_GROUP[cur]])[0]}</span><${I} n="chev"/><b>${PAGE_TITLE[cur]}</b></div>
         <button class="gsearch" onClick=${()=>setCmd(true)} aria-label="بحث شامل"><${I} n="search" s=${16}/><span>بحث شامل…</span><kbd>Ctrl K</kbd></button>
         <button class="btn sm scanbtn" onClick=${()=>setScan(true)} aria-label="مسح QR"><${I} n="scan"/><span>مسح QR</span></button>
+        <button class="btn sm scanbtn" id="hist-open" onClick=${()=>setHist(true)} aria-label="العمليات السابقة"><${I} n="clock"/><span>العمليات السابقة</span></button>
         <span class="datechip">${new Date().toLocaleDateString("ar-EG",{weekday:"long",day:"numeric",month:"long"})}</span>
       </header>
       <main class="content">
@@ -8371,6 +8540,7 @@ function App(){
     ${entry&&html`<${EntrySheet} e=${entry} L=${L} catalog=${catalog} customers=${customers} names=${names} role=${role} perm=${perm} toast=${toast} onClose=${()=>setEntry(null)}/>`}
     ${cmd&&html`<${Command} L=${L} catalog=${catalog} customers=${customers} go=${go} visible=${visible} nav=${nav} onClose=${()=>setCmd(false)}/>`}
     ${scan&&html`<${ScanSheet} L=${L} catalog=${catalog} go=${go} can=${can} onClose=${()=>setScan(false)}/>`}
+    ${hist&&html`<${HistorySheet} L=${L} catalog=${catalog} customers=${customers} names=${names} open=${setEntry} onClose=${()=>setHist(false)}/>`}
     ${pwSheet&&html`<${PasswordSheet} toast=${toast} onClose=${()=>setPwSheet(false)}/>`}
     ${toastMsg&&html`<div class="toast" role="status"><${I} n="check"/>${toastMsg}</div>`}
   </div>`;

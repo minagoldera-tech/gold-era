@@ -639,6 +639,18 @@ tr.jdev td{padding-top:0;border-top:0}
 .bp-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .bp-h h1{margin:0;font-size:24px}.bp-h p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .bp [style*="--h"]{--tint:color-mix(in srgb,hsl(var(--h) 62% 52%) 12%,var(--surface));--edge:color-mix(in srgb,hsl(var(--h) 45% 48%) 32%,var(--line));--deep:color-mix(in srgb,hsl(var(--h) 55% 36%) 78%,var(--ink))}
+.vhero{background:var(--card,var(--surface));border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.vhero__r{display:grid;grid-template-columns:minmax(180px,1.5fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:15px 22px;border-top:1px solid var(--line)}
+.vhero__r>span{display:grid;gap:2px}.vhero__r>span>b{font-size:15px}.vhero__r>span>small{font-size:12px;color:var(--muted);font-weight:400}
+.vhero__r>b{font-size:21px;font-weight:700;text-align:left;letter-spacing:.2px}
+.vhero__h{border-top:0;padding-top:11px;padding-bottom:11px;background:var(--soft,rgba(127,127,127,.07))}.vhero__h>span{font-size:12.5px;color:var(--muted);font-weight:600}.vhero__h>span+span{text-align:left}
+.vhero__t{background:linear-gradient(90deg,rgba(201,162,39,.13),rgba(201,162,39,.04))}.vhero__t>b{font-size:25px}.vhero__t>span>b{font-size:16px}
+.vhero__w{border-top:1px solid var(--line);padding:10px 22px;font-size:13px;color:var(--muted)}.vhero__w b{color:var(--text,inherit)}
+.vshare{display:block;height:4px;border-radius:3px;background:var(--soft,rgba(127,127,127,.14));margin-top:6px;max-width:220px;overflow:hidden}.vshare>i{display:block;height:100%;background:#c9a227;border-radius:3px}
+@media (max-width:760px){.vhero__r{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 14px}.vhero__r>span:first-child{grid-column:1/-1}.vhero__h>span:first-child{display:none}.vhero__r>b{font-size:16px}.vhero__t>b{font-size:18px}}
+.vh{display:flex;align-items:center;gap:10px;margin:8px 0 -4px;font-size:16px}.vh>i{font-style:normal;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--soft,rgba(127,127,127,.12));font-size:14px}.vh>small{font-weight:400;font-size:12.5px;color:var(--muted)}
+@media (max-width:900px){.vsum{grid-template-columns:repeat(2,minmax(0,1fr))}.vsum__m{grid-column:1/-1}}
+.g2.vg2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g2.vg2>*{min-width:0}@media (max-width:900px){.g2.vg2{grid-template-columns:minmax(0,1fr)}}
 .vt{display:grid;gap:14px}.vt-on~*{display:none!important}
 .gb-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gb-top>div{background:var(--card,var(--surface));border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline}
 .gb-top>div>span{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.gb-top>div>b{font-size:19px}.gb-top>div>small{font-size:11.5px;color:var(--muted);text-align:end}
@@ -5677,13 +5689,12 @@ function vaultMix(L){const B={};const key=(k,kind)=>r2(k)+"|"+kind;const add=(k,
   return {rows,rest:{w:r3(L.P.vault.w-sw),f:r3(L.P.vault.f-sf)},tot:{w:L.P.vault.w,f:L.P.vault.f}}}
 function VaultMixCard({L}){const M=useMemo(()=>vaultMix(L),[L]);const ord={ref:1,peel:1.5,bar:2,aly:3,scrap:4,adj:5};const rows=[...M.rows].sort((a,b)=>ord[a.kind]-ord[b.kind]||b.k-a.k);const odd=Math.abs(M.rest.w)>0.01||Math.abs(M.rest.f)>0.01;
   const byKind=k=>rows.filter(r=>r.kind===k).reduce((a,r)=>a+r.w,0);
-  return html`<${Card} title="خام الخزنة عبارة عن إيه" sub="الخام متفسّر: اللي اتحل، اللي دخل سبائك مباشرة، اللي اتحيّف، والكسر — وكل واحد بعياره">
-    <div class="card__b"><${Calc} items=${[["اتحل (ناتج الحل)",fg(byKind("ref"))+" جم"],["قشر الحل",fg(byKind("peel"))+" جم"],["سبائك مباشرة",fg(byKind("bar"))+" جم"],["محيّف",fg(byKind("aly"))+" جم"],["كسر راجع",fg(byKind("scrap"))+" جم"],["الإجمالي",fg(M.tot.w)+" جم","hl"],["بالتحييف (فاين)",fg(M.tot.f)+" جم","hl"]]}/></div>
-    <div class="tw" id="vmix"><table class="t"><thead><tr><th>النوع</th><th class="n">العيار</th><th class="n">الوزن (جم)</th><th class="n">على 875</th><th class="n">فاين</th></tr></thead><tbody>
-      ${rows.map(r=>html`<tr key=${r.id}><td class="strong">${VMIX[r.kind]}</td><td class="n">${fk(r.kind==="aly"&&Math.abs(r.k-alyCfg(S.cfg).real)<0.01?alyCfg(S.cfg).label:r.k)}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(r.f*FINE/875)}</td><td class="n">${fg(r.f)}</td></tr>`)}
+  return html`<${Card} title="خام الخزنة عبارة عن إيه" sub="كل سطر نوع وعيار — والشريط تحته نسبته من دهب الخزنة">
+    <div class="tw" id="vmix"><table class="t"><thead><tr><th>النوع</th><th class="n">العيار</th><th class="n">الوزن القائم (جم)</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
+      ${rows.map(r=>html`<tr key=${r.id}><td class="strong">${VMIX[r.kind]}<span class="vshare"><i style=${{width:Math.max(2,Math.min(100,M.tot.f>0?r.f/M.tot.f*100:0))+"%"}}></i></span></td><td class="n">${fk(r.kind==="aly"&&Math.abs(r.k-alyCfg(S.cfg).real)<0.01?alyCfg(S.cfg).label:r.k)}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(r.f*FINE/875)}</td><td class="n">${fg(r.f)}</td></tr>`)}
       ${odd&&html`<tr><td>غير متفسّر<span class="sub">قيود قديمة، أو وزنة اتسلّمت بعيار غير اللي دخل بيه الخام</span></td><td class="n">—</td><td class="n">${fg(M.rest.w)}</td><td class="n">${fg(M.rest.f*FINE/875)}</td><td class="n">${fg(M.rest.f)}</td></tr>`}
       ${!rows.length&&!odd&&html`<tr><td colspan="5"><${Empty} t="مفيش خام في الخزنة" s=""/></td></tr>`}
-    </tbody><tfoot><tr><td>الإجمالي</td><td class="n">${M.tot.w>0.004?fk(r2(M.tot.f/M.tot.w*FINE)):"—"}</td><td class="n">${fg(M.tot.w)}</td><td class="n">${fg(M.tot.f*FINE/875)}</td><td class="n">${fg(M.tot.f)}</td></tr></tfoot></table></div>
+    </tbody><tfoot><tr><td>الإجمالي</td><td class="n"></td><td class="n">${fg(M.tot.w)}</td><td class="n">${fg(M.tot.f*FINE/875)}</td><td class="n">${fg(M.tot.f)}</td></tr></tfoot></table></div>
   </${Card}>`}
 
 /* ---------- alloying (التحييف): bringing 999.9 / 995 gold down to working 21k by adding alloy, and the alloy store (silver + copper) it draws from ----------
@@ -5767,7 +5778,7 @@ function GoldBoard({L,catalog,style}){const G=useMemo(()=>goldMap(L,catalog),[L,
       <div id="gb-vault"><span>كل اللي في الخزنة (خام + أصناف)</span><b class="num">${fg(G.vaultAll.f)}</b><small>على 999.9</small><b class="num">${fg(on21(G.vaultAll.f))}</b><small>على 875</small></div>
       <div id="gb-sold"><span>التسليم للعميل</span><b class="num">${fg(G.sold.f)}</b><small>على 999.9 · ${fi(G.sold.c)} قطعة</small><b class="num">${fg(on21(G.sold.f))}</b><small>على 875</small></div>
       <div id="gb-loss"><span>الخسيات كلها</span><b class="num">${fg3(G.loss.f)}</b><small>على 999.9</small><b class="num">${fg3(on21(G.loss.f))}</b><small>على 875</small></div></div>
-    <div class="card"><div class="tw"><table class="t" id="gb-t"><thead><tr><th>البند</th><th class="n">العدد</th><th class="n">الوزن (جم)</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
+    <div class="card"><div class="tw"><table class="t" id="gb-t"><thead><tr><th>البند</th><th class="n">العدد</th><th class="n">الوزن القائم (جم)</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
       ${head("الخام",G.T.raw)}${G.raw.filter(show).map(r=>row(r))}
       ${head("شغل جاري ومع العمال",G.T.wip)}${G.wip.filter(show).map(r=>row(r))}
       ${head("اللي اتصنّع وواقف في الأقسام",G.T.items)}${G.items.filter(show).map(r=>row(r))}
@@ -5824,7 +5835,8 @@ function VaultTabs({L,catalog,workers,toast,go,can}){const [tab,setTab]=useState
 function StockPage({L,catalog,can,toast,go,perm,orders,workers,config}){
   const [send,setSend]=useState(null);const vc=Object.values(L.stock.vault||{}).reduce((a,x)=>a+n(x.c),0);
   const [sheet,setSheet]=useState(false);const [adj,setAdj]=useState(false);const isOwn=!!(perm&&perm.owner);
-  const locs=LOC_ORDER.filter(l=>l!=="sold");
+  const GM=useMemo(()=>goldMap(L,catalog),[L,catalog]);
+  const locs=LOC_ORDER.filter(l=>l!=="sold"&&(l==="vault"||Math.abs(locTotal(L.stock,l).c)>0.0001||Math.abs(locTotal(L.stock,l).w)>0.004));
   const rows=Object.entries(catalog).sort((a,b)=>n(a[1].order)-n(b[1].order)).filter(([k])=>LOC_ORDER.some(l=>L.stock[l][k]&&(Math.abs(L.stock[l][k].c)>0||Math.abs(L.stock[l][k].w)>0.004))).map(([k,it])=>{
     const r={id:k,name:it.name,karat:it.karat};let c=0,w=0;locs.forEach(l=>{const s=L.stock[l][k]||{c:0,w:0};r[l]=s;c+=s.c;w+=s.w});r.tc=c;r.tw=w;r.sold=L.stock.sold[k]||{c:0,w:0};r.fine=w*n(it.karat)/FINE;
     r.where=locs.filter(l=>Math.abs(r[l].c)>0.0001).map(l=>LOC[l]+" "+fi(r[l].c)).join(" · ");return r});
@@ -5832,17 +5844,17 @@ function StockPage({L,catalog,can,toast,go,perm,orders,workers,config}){
   const cols=[{key:"name",label:"الصنف",render:r=>html`<span class="strong">${r.name}</span><span class="sub">واقف على: ${r.where||"—"}</span>`},
     ...locs.map(l=>({key:l,label:LOC[l],num:1,get:r=>r[l].c,render:r=>cell(r[l])})),
     {key:"tc",label:"الإجمالي",num:1,render:r=>html`<span class="strong">${fi(r.tc)}</span><span class="sub">${fg(r.tw)}</span>`},
-    {key:"fine",label:"فاين",num:1,render:r=>fg(r.fine)},{key:"soldc",label:"مباع",num:1,get:r=>r.sold.c,render:r=>cell(r.sold)}];
+    {key:"k21",label:"على 875",num:1,get:r=>on21(r.fine),render:r=>fg(on21(r.fine))},{key:"fine",label:"على 999.9",num:1,render:r=>fg(r.fine)},{key:"soldc",label:"اتسلّم للعميل",num:1,get:r=>r.sold.c,render:r=>cell(r.sold)}];
   const pcs=rows.reduce((a,r)=>a+r.tc,0),wt=rows.reduce((a,r)=>a+r.tw,0),fineIn=itemsFine(L,catalog);
   const withW=L.W.refine.w+L.W.strip.w+L.W.mfg.w;
   const pools=[
     {id:"shop",name:"وارد محل",sub:"سبائك بلدي خام — تنتظر الحل",p:L.P.shop,pg:"bars"},
     {id:"wr",name:"مع عمال الحل",sub:"شغل جاري",p:L.W.refine,pg:"refine"},
-    {id:"vault",name:"خام الخزنة",sub:"عيار 999.9 بعد الحل",p:L.P.vault,pg:"refine"},
+    {id:"vault",name:"خام الخزنة",sub:"عيارات مختلفة — التفصيلة في «الخام»",p:L.P.vault,pg:"refine"},
     {id:"ws",name:"مع عمال الشرايط",sub:"شغل جاري",p:L.W.strip,pg:"strips"},
     {id:"strips",name:"شرايط جاهزة",sub:"تنتظر التصنيع",p:L.P.strips,pg:"strips"},
     {id:"wm",name:"مع عمال التصنيع",sub:"شغل جاري",p:L.W.mfg,pg:"casting"},
-    ...locs.map(l=>{const t=locTotal(L.stock,l);const f=itemsFine(L,catalog,[l]);return {id:"i-"+l,name:"أصناف — "+LOC[l],sub:fi(t.c)+" قطعة",p:{w:t.w,f},pg:LOC_PAGE[l]}})];
+    ...locs.map(l=>{const t=locTotal(L.stock,l);const f=itemsFine(L,catalog,[l]);return {id:"i-"+l,name:"أصناف — "+LOC[l],sub:"",c:t.c,p:{w:t.w,f},pg:LOC_PAGE[l]}})];
   const tot=pools.reduce((a,r)=>({w:a.w+r.p.w,f:a.f+r.p.f}),{w:0,f:0});
   return html`<${React.Fragment}>
     <${PH} title="الخزنة" desc="كل الأوزان في مكان واحد: الخام، اللي مع العمال، والأصناف وكل صنف واقف على أي مرحلة">${isOwn&&html`<button class="btn" onClick=${()=>setAdj(true)}><${I} n="gear"/>تعديل / تصفير الأرصدة</button>`}${can&&html`<button class="btn" onClick=${()=>setSheet(true)}><${I} n="plus"/>استلام خام مباشر للخزنة</button><button id="st-send" class="btn p" onClick=${()=>setSend("menu")}><${I} n="arrow"/>تحويل من الخزنة</button>`}</${PH}>
@@ -5854,32 +5866,31 @@ function StockPage({L,catalog,can,toast,go,perm,orders,workers,config}){
       <div class="sect">خام → قسم تشغيل</div>
       <div class="vsend">${VAULT_RAW.map(([p,l,d,ic])=>html`<button key=${p} type="button" id=${"vs-"+p} class="vsend__b" disabled=${n(L.P.vault.w)<=0.004} onClick=${()=>{setSend(null);go(p,{start:true,src:"vault"})}}><${I} n=${ic}/><b>${l}</b><small>${d}</small></button>`)}</div>
     </${Sheet}>`}
-    <${VaultMixCard} L=${L}/>
-    <${ScrapVaultCard} L=${L} config=${S.cfg}/>
-    <${AlloyCard} L=${L} config=${config||{}} can=${can} perm=${perm} toast=${toast}/>
     ${send&&send!=="menu"&&html`<${MoveSheet} key=${send} action=${send} init=${{from:"vault"}} L=${L} catalog=${catalog} workers=${workers||{}} orders=${orders} toast=${toast} onClose=${()=>setSend(null)}/>`}
-    <div class="kpis six">
-      <${Kpi} icon="bar" label="خام الخزنة" value=${fg(L.P.vault.w)} unit="جم" sub=${"فاين "+fg(L.P.vault.f)} onClick=${()=>go("refine")}/>
-      <${Kpi} icon="bar" label="وارد محل" value=${fg(L.P.shop.w)} unit="جم" sub=${"فاين "+fg(L.P.shop.f)} onClick=${()=>go("bars")}/>
-      <${Kpi} icon="strips" label="شرايط جاهزة" value=${fg(L.P.strips.w)} unit="جم" onClick=${()=>go("strips")}/>
-      <${Kpi} icon="clock" label="مع العمال الآن" value=${fg(withW)} unit="جم" sub=${"حل "+fg(L.W.refine.w)+" · شرايط "+fg(L.W.strip.w)+" · تصنيع "+fg(L.W.mfg.w)}/>
-      <${Kpi} icon="box" label="أصناف في الخزنة" value=${fi(locTotal(L.stock,"vault").c)} unit="قطعة" sub=${fg(locTotal(L.stock,"vault").w)+" جم · كل المراحل "+fi(pcs)}/>
-      <${Kpi} icon="chart" label="إجمالي الذهب (فاين)" value=${fg(totalFine(L,catalog))} unit="جم" sub="خام + مع العمال + أصناف"/>
+    <div class="vhero" id="vsum">
+      <div class="vhero__r vhero__h"><span>الخزنة دلوقتي</span><span>الوزن القائم</span><span>على 875</span><span>على 999.9</span></div>
+      <div class="vhero__r"><span><b>خام الخزنة</b><small>سبايك وناتج حل ومحيّف وكسر</small></span><b class="num">${fg(L.P.vault.w)}</b><b class="num">${fg(on21(L.P.vault.f))}</b><b class="num">${fg(L.P.vault.f)}</b></div>
+      <div class="vhero__r"><span><b>أصناف مصنّعة في الخزنة</b><small><span class="num">${fi(GM.items[0].c)}</span> قطعة</small></span><b class="num">${fg(GM.items[0].w)}</b><b class="num">${fg(on21(GM.items[0].f))}</b><b class="num">${fg(GM.items[0].f)}</b></div>
+      <div class="vhero__r vhero__t"><span><b>كل اللي في الخزنة</b></span><b class="num">${fg(L.P.vault.w+GM.items[0].w)}</b><b class="num" id="vs-21">${fg(on21(GM.vaultAll.f))}</b><b class="num" id="vs-24">${fg(GM.vaultAll.f)}</b></div>
+      ${withW>0.004&&html`<div class="vhero__w">مع العمال دلوقتي <b class="num">${fg(withW)}</b> جم — حل <span class="num">${fg(L.W.refine.w)}</span> · شرايط <span class="num">${fg(L.W.strip.w)}</span> · تصنيع <span class="num">${fg(L.W.mfg.w)}</span></div>`}
     </div>
-    <div class="g2">
-      <${Card} title="الأوزان" sub="الرصيد الحالي لكل مكان — اضغط للفتح">
-        <div class="tw"><table class="t"><thead><tr><th>المكان</th><th class="n">الوزن (جم)</th><th class="n">فاين</th></tr></thead><tbody>
-          ${pools.map(r=>html`<tr key=${r.id} class="click" onClick=${()=>go(r.pg)}><td><span class="strong">${r.name}</span><span class="sub">${r.sub}</span></td><td class=${"n"+(r.p.w<-0.001?" neg":"")}>${fg(r.p.w)}</td><td class="n">${fg(r.p.f)}</td></tr>`)}
-        </tbody><tfoot><tr><td>الإجمالي</td><td class="n">${fg(tot.w)}</td><td class="n">${fg(tot.f)}</td></tr></tfoot></table></div>
-      </${Card}>
-      <${Card} title="السبائك في الخزنة" sub="سبائك استُلمت مباشرة للخزنة">
-        <${DataTable} cols=${[{key:"serial",label:"رقم",render:r=>html`<span class="num strong">${r.serial}</span>`},{key:"_date",label:"التاريخ",render:r=>html`<span class="num">${r._date}</span>`},{key:"w",label:"الوزن",num:1,get:r=>n(r.weight),render:r=>fg(n(r.weight))},{key:"k",label:"العيار",get:r=>n(r.karat),render:r=>karatLabel(r.karat)}]} rows=${Object.values(L.bars).filter(b=>b.dest!=="shop"&&!b.aly).reverse()} pageSize=${8} empty=${html`<${Empty} icon="bar" t="لا توجد سبائك مباشرة" s="الدهب يدخل الخزنة عادةً من قسم الحل."/>`}/>
-      </${Card}>
-    </div>
-    <${OrdersStock} L=${L} catalog=${catalog} orders=${orders} go=${go}/>
-    <${Card} title="الأصناف × المراحل" sub="كل صنف واقف فين: العدد، وتحته الوزن بالجرام">
-      <${DataTable} cols=${cols} rows=${rows} pageSize=${25} foot=${rows.length?Object.fromEntries([...locs.map(l=>{const t=locTotal(L.stock,l);return [l,html`${fi(t.c)}<span class="sub">${fg(t.w)}</span>`]}),["tc",html`${fi(pcs)}<span class="sub">${fg(wt)}</span>`],["fine",fg(fineIn)]]):null}
+    <h3 class="vh"><i>١</i>الخام<small>خام الخزنة متفسّر بالعيار، وخزنة الكسر، وخزنة التحييف</small></h3>
+    <${VaultMixCard} L=${L}/>
+    <div class="g2 vg2"><${ScrapVaultCard} L=${L} config=${S.cfg}/><${AlloyCard} L=${L} config=${config||{}} can=${can} perm=${perm} toast=${toast}/></div>
+    <h3 class="vh"><i>٢</i>الأصناف<small>كل صنف واقف في أنهي مرحلة — العدد وتحته الوزن</small></h3>
+    <${Card} title="الأصناف × المراحل" sub="المراحل الفاضية مش ظاهرة">
+      <${DataTable} cols=${cols} rows=${rows} pageSize=${25} foot=${rows.length?Object.fromEntries([...locs.map(l=>{const t=locTotal(L.stock,l);return [l,html`${fi(t.c)}<span class="sub">${fg(t.w)}</span>`]}),["tc",html`${fi(pcs)}<span class="sub">${fg(wt)}</span>`],["k21",fg(on21(fineIn))],["fine",fg(fineIn)]]):null}
         empty=${html`<${Empty} icon="box" t="لا توجد أصناف بعد" s="الأصناف تدخل الخزنة لما تستلم من عامل التصنيع."/>`}/>
+    </${Card}>
+    <h3 class="vh"><i>٣</i>كل الأماكن<small>الرصيد الحالي لكل مكان — اضغط على السطر يفتح القسم</small></h3>
+    <${Card} title="الأوزان في كل مكان" sub="الوزن القائم هو اللي على الميزان — والإجمالي محسوب على 875 وعلى 999.9 لأن العيارات مختلفة">
+      <div class="tw"><table class="t" id="vplaces"><thead><tr><th>المكان</th><th class="n">العدد</th><th class="n">الوزن القائم (جم)</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
+        ${pools.filter(r=>Math.abs(r.p.w)>0.004||Math.abs(r.c||0)>0.0001||["shop","vault","strips"].includes(r.id)).map(r=>html`<tr key=${r.id} class="click" onClick=${()=>go(r.pg)}><td><span class="strong">${r.name}</span><span class="sub">${r.sub}</span></td><td class="n">${r.c?fi(r.c):""}</td><td class=${"n"+(r.p.w<-0.001?" neg":"")}>${fg(r.p.w)}</td><td class="n">${fg(on21(r.p.f))}</td><td class="n">${fg(r.p.f)}</td></tr>`)}
+      </tbody><tfoot><tr><td>إجمالي المصنع</td><td class="n">${fi(pcs)}</td><td class="n">${fg(tot.w)}</td><td class="n">${fg(on21(tot.f))}</td><td class="n">${fg(tot.f)}</td></tr></tfoot></table></div>
+    </${Card}>
+    <${OrdersStock} L=${L} catalog=${catalog} orders=${orders} go=${go}/>
+    <${Card} title="سجل السبائك اللي دخلت الخزنة مباشرة" sub="ده سجل استلام — مش رصيد. الموجود فعلاً في «خام الخزنة» فوق">
+      <${DataTable} cols=${[{key:"serial",label:"رقم",render:r=>html`<span class="num strong">${r.serial}</span>`},{key:"_date",label:"التاريخ",render:r=>html`<span class="num">${r._date}</span>`},{key:"w",label:"الوزن",num:1,get:r=>n(r.weight),render:r=>fg(n(r.weight))},{key:"k",label:"العيار",get:r=>n(r.karat),render:r=>karatLabel(r.karat)}]} rows=${Object.values(L.bars).filter(b=>b.dest!=="shop"&&!b.aly).reverse()} pageSize=${8} empty=${html`<${Empty} icon="bar" t="لا توجد سبائك مباشرة" s="الدهب يدخل الخزنة عادةً من قسم الحل."/>`}/>
     </${Card}>
     ${sheet&&html`<${BarSheet} L=${L} dest="vault" toast=${toast} onClose=${()=>setSheet(false)}/>`}
     ${adj&&html`<${OwnerAdjustSheet} L=${L} catalog=${catalog} toast=${toast} onClose=${()=>setAdj(false)}/>`}

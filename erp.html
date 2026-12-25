@@ -639,6 +639,11 @@ tr.jdev td{padding-top:0;border-top:0}
 .bp-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .bp-h h1{margin:0;font-size:24px}.bp-h p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 .bp [style*="--h"]{--tint:color-mix(in srgb,hsl(var(--h) 62% 52%) 12%,var(--surface));--edge:color-mix(in srgb,hsl(var(--h) 45% 48%) 32%,var(--line));--deep:color-mix(in srgb,hsl(var(--h) 55% 36%) 78%,var(--ink))}
+.vt{display:grid;gap:14px}.vt-on~*{display:none!important}
+.gb-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.gb-top>div{background:var(--card,var(--surface));border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:baseline}
+.gb-top>div>span{grid-column:1/-1;font-size:12.5px;color:var(--muted)}.gb-top>div>b{font-size:19px}.gb-top>div>small{font-size:11.5px;color:var(--muted);text-align:end}
+#gb-t tr.gb-h td{background:var(--soft,rgba(127,127,127,.09));font-weight:700}
+@media (max-width:900px){.gb-top{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bp-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .bp-tiles>div{background:var(--tint);border:1px solid var(--edge);border-radius:10px;padding:14px 16px;display:grid;gap:2px}
 .bp-tiles span{font-size:12.5px;color:var(--deep);font-weight:600}
@@ -5221,6 +5226,7 @@ function JobStartSheet({job,L,catalog,workers,orders,toast,onClose,preset}){
       <${F} full label="عامل مساعد" hint="اختياري — مساعد الفني على الوزنة دي"><${WorkerSel} id="js-h" workers=${workers} value=${f.helper} set=${v=>up("helper",v)} optional=${true}/></${F}>
       ${J.src.length>1&&html`<${F} full label="من"><${Seg} opts=${J.src.map(s=>[s,POOL[s]+" · "+fg(L.P[s].w)])} value=${f.src} set=${v=>up("src",v)}/></${F}>`}
       ${scrapOk&&!alloyOn&&scB>0.005&&html`<label class="lim-over" style=${{gridColumn:"1/-1"}}><input id="js-scrap" type="checkbox" checked=${f.scrap} onChange=${e=>up("scrap",e.target.checked)}/> الوزنة دي من الكسر (رصيد الكسر ${fg(scB)} جم)${job==="strip"?" — هتتسبك شريطة جديدة وخسيتها تتحسب عند الاستلام":""}</label>`}
+      ${job==="strip"&&html`<div id="js-pick" style=${{gridColumn:"1/-1",display:"flex",flexWrap:"wrap",gap:"6px",alignItems:"center"}}><span style=${{fontSize:"12.5px",color:"var(--muted)"}}>اختار الوزنة من الخزنة (وعدّل الوزن براحتك):</span>${vaultMix(L).rows.filter(r=>r.w>0.004).map(r=>html`<button type="button" key=${r.id} class="btn sm" onClick=${()=>{setErr("");up("weight",String(r2(r.w)));up("kk",String(r.k))}}>${VMIX[r.kind]} ${fk(r.kind==="aly"&&Math.abs(r.k-aCfg.real)<0.01?aCfg.label:r.k)} — ${fg(r.w)} جم</button>`)}</div>`}
       ${job==="refine"&&f.src==="shop"&&html`<${F} full label="السبيكة" hint="اختياري — يملأ الوزن والعيار"><${Sel} id="js-bar" value=${f.serial} set=${v=>{up("serial",v);const b=L.bars[v];if(b){up("weight",String(r2(n(b.weight)-b.issued)));up("karat",String(b.karat))}}}><option value="">بدون</option>${bars.map(b=>html`<option key=${b.serial} value=${b.serial}>${b.serial} — ${fg(n(b.weight)-b.issued)} جم · ${karatLabel(b.karat)}</option>`)}</${Sel}></${F}>
         ${bars.length>1&&html`<div class="note" id="js-allbox" style=${{gridColumn:"1/-1"}}><${I} n="info"/><span>في وارد محل <b class="num">${fi(bars.length)}</b> سبيكة — <b class="num">${fg(barsW)}</b> جم. <button type="button" id="js-all" class="btn sm p" style=${{marginInlineStart:"8px"}} disabled=${busy} onClick=${giveAll}>تسليم الكل للعامل</button><br/><small>كل سبيكة بتتسجل وزنة لوحدها بعيارها، وتستلمها لوحدها بعد الحل.</small></span></div>`}`}
       ${mfg&&f.src==="vault"&&html`<${F} full label="نوع السبك"><${Seg} opts=${[["direct","سبك مباشر (بندقي أو الموجود)"],["alloy","سبك بالتحييف"]]} value=${f.cast} set=${v=>{setErr("");up("cast",v)}}/></${F}>`}
@@ -5265,7 +5271,7 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
   const [mode,setMode]=useState("final");const [review,setReview]=useState(false);const [reason,setReason]=useState("");const [showAdd,setShowAdd]=useState(false);const [fin,setFin]=useState(null);
   const [lines,setLines]=useState([{item:e.item||"",count:n(e.reqCount)?String(n(e.reqCount)):"",scale:""}]);
   const dk=String((KARATS.find(x=>Math.abs(+x[0]-ik)<0.05)||[ik])[0]);
-  const [sl,setSl]=useState([{item:"",w:"",k:""}]);
+  const [sl,setSl]=useState([{item:"",w:"",k:""}]);const [slink,setSlink]=useState(false);
   const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const up=(k,v)=>{setErr("");setF(o=>({...o,[k]:v}))};
   const setLn=(i,k,v)=>{setErr("");setLines(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l))};const setS=(i,k,v)=>{setErr("");setSl(ls=>ls.map((l,j)=>j===i?{...l,[k]:v}:l))};
   const partial=mfg&&mode==="partial";
@@ -5297,7 +5303,7 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
     return {item:l.item,name:it?it.name:"—",qty,before,now,left,over:qty>0&&before+now>qty?before+now-qty:0,w:left*(it?n(it.w):0)}}).filter(x=>x.qty>0);
   const ms=Date.now()-new Date(e.start);
   /* open past the shift: the worker is credited with the hours inside working time (editable), not the whole clock */
-  const Sd=schedOf(config||{});const t0=new Date(e.start).getTime();const shiftH=shiftHours(t0,t0+ms,Sd);const overT=hrs(ms)-shiftH>1;const whV=wh!==""?n(wh):r2(shiftH);
+  const Sd=schedOf(config||{});const t0=new Date(e.start).getTime();const offDay=dkey(new Date(t0))===dkey(new Date(t0+ms))&&Sd.off.includes(dowOf(dkey(new Date(t0))));const shiftH=offDay?hrs(ms):shiftHours(t0,t0+ms,Sd);const overT=hrs(ms)-shiftH>1;const whV=wh!==""?n(wh):r2(shiftH);
   const check=()=>{
     if(overT&&whV<=0)return "اكتب ساعات الشغل الفعلية.";
     if(overT&&whV>hrs(ms)+0.01)return "ساعات الشغل أكبر من المدة من التسليم للاستلام ("+fh(hrs(ms))+").";
@@ -5405,8 +5411,9 @@ function JobCloseSheet({e,L,catalog,config,orders,toast,onClose}){
         ${need.length>0&&html`<div class="jstep done"><i>4</i>حساب المطلوب</div>${needBox}`}`}`
     :job==="strip"?html`
       <div class="sect">الشرايط المستلمة ووزنها</div>
-      <div class="tw"><table class="t lines"><thead><tr><th>شرايط صنف</th><th>العيار</th><th class="n">وزن الشرايط (جم)</th><th></th></tr></thead><tbody>
-        ${sl.map((l,i)=>html`<tr key=${i}><td style=${{minWidth:"170px"}}><${ItemSel} id=${"jc-si-"+i} value=${l.item} set=${v=>setS(i,"item",v)} catalog=${catalog}/></td>
+      <label class="lim-over"><input id="jc-slink" type="checkbox" checked=${slink} onChange=${e=>setSlink(e.target.checked)}/> ربط الشرايط بصنف معيّن (اختياري)</label>
+      <div class="tw"><table class="t lines"><thead><tr>${slink&&html`<th>شرايط صنف</th>`}<th>العيار</th><th class="n">وزن الشرايط (جم)</th><th></th></tr></thead><tbody>
+        ${sl.map((l,i)=>html`<tr key=${i}>${slink&&html`<td style=${{minWidth:"170px"}}><${ItemSel} id=${"jc-si-"+i} value=${l.item} set=${v=>setS(i,"item",v)} catalog=${catalog}/></td>`}
           <td style=${{width:"132px"}}><${Num} id=${"jc-sk-"+i} ph="العيار" value=${l.k} set=${v=>setS(i,"k",v)}/></td>
           <td style=${{width:"130px"}}><${Num} id=${"jc-sw-"+i} value=${l.w} set=${v=>setS(i,"w",v)}/></td>
           <td>${sl.length>1&&html`<button class="btn ghost sm" aria-label="حذف السطر" onClick=${()=>setSl(x=>x.filter((_,j)=>j!==i))}><${I} n="x"/></button>`}</td></tr>`)}
@@ -5739,6 +5746,81 @@ function AlloyCard({L,config,can,perm,toast}){const [sh,setSh]=useState(null);co
 function AlloyWatch({L,config,toast}){const was=useRef(null);useEffect(()=>{const st=alloyStock(L);if(!st.rows.length)return;const low=alyLow(st,alyCfg(config));const key=low.join("|");
     if(was.current!==null&&key&&key!==was.current){geNotify("خزنة التحييف قربت تخلص",low.join("\n"),"ge-alloy");toast("خزنة التحييف قربت تخلص: "+low.join(" · "))}was.current=key},[L,config]);return null}
 
+/* ================= the gold balance for a physical check, and the three vaults ================= */
+function goldMap(L,catalog){const kf=id=>n((catalog[id]||{}).karat)||FINE;const M=vaultMix(L);const g={pure:{w:0,f:0},k21:{w:0,f:0},peel:{w:0,f:0},scrap:{w:0,f:0},other:{w:0,f:0}};
+  M.rows.forEach(r=>{const k=r.kind==="peel"?"peel":r.kind==="scrap"?"scrap":r.k>=990?"pure":Math.abs(r.k-875)<=5?"k21":"other";g[k].w+=r.w;g[k].f+=r.f});g.other.w+=M.rest.w;g.other.f+=M.rest.f;
+  const raw=[{id:"shop",name:"وارد المحل — سبايك لسه ما دخلتش الحل",...L.P.shop},{id:"pure",name:"خام عيار 999.9",...g.pure},{id:"k21",name:"خام عيار 875 (21)",...g.k21},{id:"peel",name:"قشر الخارج من الحل",...g.peel},{id:"scrap",name:"كسر",...g.scrap},{id:"other",name:"عيارات تانية",...g.other}];
+  const wip=[{id:"wr",name:"في الحل — مع العمال",...L.W.refine},{id:"ws",name:"في الشرايط — مع العمال",...L.W.strip},{id:"strips",name:"شرايط جاهزة",...L.P.strips},{id:"wm",name:"في التصنيع — مع العمال",...L.W.mfg}];
+  const loc=l=>Object.entries(L.stock[l]||{}).reduce((a,[k,s])=>({c:a.c+s.c,w:a.w+s.w,f:a.f+s.w*kf(k)/FINE}),{c:0,w:0,f:0});
+  const items=LOC_ORDER.filter(l=>l!=="sold").map(l=>({id:"i-"+l,loc:l,name:l==="vault"?"الخزنة — أصناف مصنّعة":LOC[l],...loc(l)}));const sold=loc("sold");
+  const sum=a=>a.reduce((x,r)=>({c:x.c+(r.c||0),w:x.w+r.w,f:x.f+r.f}),{c:0,w:0,f:0});const T={raw:sum(raw),wip:sum(wip),items:sum(items)};
+  const fac=sum([T.raw,T.wip,T.items]);const vaultAll=sum([{w:L.P.vault.w,f:L.P.vault.f},items[0]]);
+  const loss=L.losses.reduce((a,x)=>({w:a.w+x.w,f:a.f+x.f}),{w:0,f:0});
+  return {raw,wip,items,sold,T,fac,vaultAll,loss}}
+const on21=f=>f*FINE/875;
+function GoldBoard({L,catalog,style}){const G=useMemo(()=>goldMap(L,catalog),[L,catalog]);
+  const row=(r,cls)=>html`<tr key=${r.id} class=${cls||""}><td class=${cls?"":"strong"}>${r.name}</td><td class="n">${r.c!==undefined&&r.c!==null?fi(r.c):""}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(on21(r.f))}</td><td class="n">${fg(r.f)}</td></tr>`;
+  const head=(t,x)=>html`<tr class="gb-h"><td>${t}</td><td class="n">${x.c?fi(x.c):""}</td><td class="n">${fg(x.w)}</td><td class="n">${fg(on21(x.f))}</td><td class="n">${fg(x.f)}</td></tr>`;
+  const show=r=>Math.abs(r.w)>0.004||Math.abs(r.c||0)>0.0001;
+  return html`<section class="bp-g" data-sec="gold" id="goldb" style=${style}><h2><i>⚖</i>ميزان الدهب — للمراجعة الفعلية<small>كل وزن موجود فين، وعلى عيار 875 و 999.9</small></h2>
+    <div class="gb-top"><div id="gb-fac"><span>عندك في المصنع</span><b class="num">${fg(G.fac.f)}</b><small>على 999.9</small><b class="num">${fg(on21(G.fac.f))}</b><small>على 875</small></div>
+      <div id="gb-vault"><span>كل اللي في الخزنة (خام + أصناف)</span><b class="num">${fg(G.vaultAll.f)}</b><small>على 999.9</small><b class="num">${fg(on21(G.vaultAll.f))}</b><small>على 875</small></div>
+      <div id="gb-sold"><span>التسليم للعميل</span><b class="num">${fg(G.sold.f)}</b><small>على 999.9 · ${fi(G.sold.c)} قطعة</small><b class="num">${fg(on21(G.sold.f))}</b><small>على 875</small></div>
+      <div id="gb-loss"><span>الخسيات كلها</span><b class="num">${fg3(G.loss.f)}</b><small>على 999.9</small><b class="num">${fg3(on21(G.loss.f))}</b><small>على 875</small></div></div>
+    <div class="card"><div class="tw"><table class="t" id="gb-t"><thead><tr><th>البند</th><th class="n">العدد</th><th class="n">الوزن (جم)</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
+      ${head("الخام",G.T.raw)}${G.raw.filter(show).map(r=>row(r))}
+      ${head("شغل جاري ومع العمال",G.T.wip)}${G.wip.filter(show).map(r=>row(r))}
+      ${head("اللي اتصنّع وواقف في الأقسام",G.T.items)}${G.items.filter(show).map(r=>row(r))}
+    </tbody><tfoot>${row({id:"fac",name:"إجمالي الموجود في المصنع",c:G.T.items.c,...G.fac})}${row({id:"sold",name:"التسليم للعميل (اتباع)",...G.sold})}${row({id:"loss",name:"الخسيات كلها",w:G.loss.w,f:G.loss.f})}</tfoot></table></div></div></section>`}
+/* ---------- the vault page: Khaled's vault, the hallmark vault, the losses vault ---------- */
+function KhaledVault({L,catalog,workers,toast,go,can}){const bars=Object.values(L.bars).filter(b=>b.dest==="shop"&&n(b.weight)-b.issued>0.001).sort((a,b)=>String(a.serial).localeCompare(String(b.serial)));
+  const [sel,setSel]=useState({});const [w,setW]=useState("");const [err,setErr]=useState("");const [busy,setBusy]=useState(false);
+  const left=b=>n(b.weight)-b.issued;const pick=bars.filter(b=>sel[b.serial]);const pw=pick.reduce((a,b)=>a+left(b),0);const bt=bars.reduce((a,b)=>({w:a.w+left(b),f:a.f+left(b)*n(b.karat)/FINE}),{w:0,f:0});
+  const M=useMemo(()=>vaultMix(L),[L]);const keep=M.rows.filter(r=>r.kind==="bar"||r.kind==="peel");const kt=keep.reduce((a,r)=>({w:a.w+r.w,f:a.f+r.f}),{w:0,f:0});
+  const give=async()=>{setErr("");const wk=workers[w];if(!pick.length)return setErr("علّم السبايك اللي هتدخل الحل.");if(!wk)return setErr("اختر عامل الحل.");const bad=pick.find(b=>karatErr(b.karat,"السبيكة "+b.serial));if(bad)return setErr(karatErr(bad.karat,"السبيكة "+bad.serial));
+    setBusy(true);try{const J_=JOBS.refine;const t0=Date.now();await commit(pick.map((b,i)=>entryOp("sessions",{worker:wk.id,wname:wk.name,dept:J_.dept,task:J_.label,job:"refine",src:"shop",inW:r2(left(b)),inK:n(b.karat),serial:b.serial,item:"",reqCount:0,order:"",orderNo:0,note:"",batch:String(t0),start:new Date(t0+i).toISOString(),end:null}).op));
+      toast("دخل الحل "+fi(pick.length)+" سبيكة — "+fg(pw)+" جم مع "+wk.name);setSel({})}catch(e){setErr(errText(e))}setBusy(false)};
+  return html`<div id="vt-khaled" style=${{display:"grid",gap:"14px"}}>
+    <div class="kpis"><${Kpi} icon="box" label="سبايك معتمدة من المعمل" value=${fg(bt.w)} unit="جم" sub=${fi(bars.length)+" سبيكة"}/><${Kpi} icon="bar" label="على 875" value=${fg(on21(bt.f+kt.f))} unit="جم" sub="السبايك + اللي ما دخلش الحل + القشر"/><${Kpi} icon="drop" label="على 999.9" value=${fg(bt.f+kt.f)} unit="جم"/></div>
+    <${Card} title="سبايك خارجة من المعمل ومتوافق عليها" sub="علّم اللي يدخل الحل وسيب الباقي في الخزنة" actions=${can&&html`<span style=${{display:"inline-flex",gap:"6px",alignItems:"center",flexWrap:"wrap"}}><button class="btn sm" id="kh-all" onClick=${()=>setSel(pick.length===bars.length?{}:Object.fromEntries(bars.map(b=>[b.serial,true])))}>${pick.length===bars.length&&bars.length?"إلغاء التعليم":"تعليم الكل"}</button><${WorkerSel} id="kh-w" workers=${workers} dept="الحل" value=${w} set=${setW}/><button class="btn sm p" id="kh-give" disabled=${busy} onClick=${give}>يدخل الحل (${fi(pick.length)} · ${fg(pw)} جم)</button></span>`}>
+      ${err&&html`<div class="msg" role="alert" id="kh-err">${err}</div>`}
+      <div class="tw"><table class="t" id="kh-bars"><thead><tr><th></th><th>السبيكة</th><th class="n">الوزن (جم)</th><th class="n">العيار</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
+        ${bars.map(b=>html`<tr key=${b.serial}><td><input type="checkbox" id=${"kh-c-"+b.serial} checked=${!!sel[b.serial]} disabled=${!can} onChange=${e=>setSel(o=>({...o,[b.serial]:e.target.checked}))}/></td><td class="strong">${b.serial}</td><td class="n">${fg(left(b))}</td><td class="n">${fk(n(b.karat))}</td><td class="n">${fg(left(b)*n(b.karat)/875)}</td><td class="n">${fg(left(b)*n(b.karat)/FINE)}</td></tr>`)}
+        ${!bars.length&&html`<tr><td colspan="6"><${Empty} t="مفيش سبايك مستنية" s=""/></td></tr>`}
+      </tbody>${bars.length>1?html`<tfoot><tr><td></td><td>الإجمالي</td><td class="n">${fg(bt.w)}</td><td></td><td class="n">${fg(on21(bt.f))}</td><td class="n">${fg(bt.f)}</td></tr></tfoot>`:null}</table></div></${Card}>
+    <${Card} title="ما دخلش الحل + القشر" sub="سبايك اتحطت في الخزنة من غير حل، وقشر الخارج من الحل — تدخّل منها اللي إنت عايزه" actions=${can&&keep.length>0&&html`<button class="btn sm" id="kh-ref" onClick=${()=>go("refine",{start:true,src:"vault"})}>تسليم وزنة منها للحل</button>`}>
+      <div class="tw"><table class="t" id="kh-keep"><thead><tr><th>البند</th><th class="n">العيار</th><th class="n">الوزن (جم)</th><th class="n">على 875</th><th class="n">على 999.9</th></tr></thead><tbody>
+        ${keep.map(r=>html`<tr key=${r.id}><td class="strong">${r.kind==="peel"?"قشر الحل":"سبايك ما دخلتش الحل"}</td><td class="n">${fk(r.k)}</td><td class="n">${fg(r.w)}</td><td class="n">${fg(on21(r.f))}</td><td class="n">${fg(r.f)}</td></tr>`)}
+        ${!keep.length&&html`<tr><td colspan="5"><${Empty} t="مفيش" s=""/></td></tr>`}
+      </tbody>${keep.length>1?html`<tfoot><tr><td>الإجمالي</td><td></td><td class="n">${fg(kt.w)}</td><td class="n">${fg(on21(kt.f))}</td><td class="n">${fg(kt.f)}</td></tr></tfoot>`:null}</table></div></${Card}></div>`}
+function HallmarkVault({L,catalog}){const PL=[["hallmark","في الدمغة"],["comp","خزنة الاستكمال"],["hscrap","كسر دمغة"]];const rows=[];
+  PL.forEach(([l,label])=>Object.entries(L.stock[l]||{}).forEach(([k,s])=>{if(!catalog[k]||(Math.abs(s.c)<0.0001&&Math.abs(s.w)<0.004))return;const kk=n(catalog[k].karat)||FINE;rows.push({id:l+k,l,label,name:catalog[k].name,c:s.c,w:s.w,k:kk,f:s.w*kk/FINE})}));
+  const T=rows.reduce((a,r)=>({c:a.c+r.c,w:a.w+r.w,f:a.f+r.f}),{c:0,w:0,f:0});const by=l=>rows.filter(r=>r.l===l).reduce((a,r)=>({c:a.c+r.c,w:a.w+r.w}),{c:0,w:0});
+  return html`<div id="vt-hm" style=${{display:"grid",gap:"14px"}}>
+    <div class="kpis">${PL.map(([l,label])=>html`<${Kpi} key=${l} icon="shield" label=${label} value=${fi(by(l).c)} unit="قطعة" sub=${fg(by(l).w)+" جم"}/>`)}<${Kpi} icon="bar" label="الإجمالي على 875" value=${fg(on21(T.f))} unit="جم" sub=${"على 999.9: "+fg(T.f)+" جم"}/></div>
+    <${Card} title="خزنة الدمغة" sub="الأصناف اللي في الدمغة، واللي مستني يرجع يستكمل، وكسر الدمغة">
+      <div class="tw"><table class="t" id="hmv"><thead><tr><th>المكان</th><th>الصنف</th><th class="n">العدد</th><th class="n">الوزن (جم)</th><th class="n">العيار</th><th class="n">على 875 (21)</th><th class="n">على 999.9</th></tr></thead><tbody>
+        ${rows.map(r=>html`<tr key=${r.id}><td>${r.label}</td><td class="strong">${r.name}</td><td class="n">${fi(r.c)}</td><td class="n">${fg(r.w)}</td><td class="n">${fk(r.k)}</td><td class="n">${fg(on21(r.f))}</td><td class="n">${fg(r.f)}</td></tr>`)}
+        ${!rows.length&&html`<tr><td colspan="7"><${Empty} t="مفيش حاجة في الدمغة" s=""/></td></tr>`}
+      </tbody>${rows.length>1?html`<tfoot><tr><td>الإجمالي</td><td></td><td class="n">${fi(T.c)}</td><td class="n">${fg(T.w)}</td><td></td><td class="n">${fg(on21(T.f))}</td><td class="n">${fg(T.f)}</td></tr></tfoot>`:null}</table></div></${Card}></div>`}
+function lossRows(L,catalog){const by={};L.all.forEach(e=>{by[e.id]=e});return L.losses.map((x,i)=>{const e=by[x.id]||{};const sec=x.job==="refine"?"الحل":x.job==="strip"?"الشرايط":"التصنيع";
+  const what=x.job==="mfg"?[(x.cast?"سبك "+fg3(x.cast):""),(x.cut?"تقطيع "+fg3(x.cut):"")].filter(Boolean).join(" · ")||"تصنيع":x.job==="refine"?"خسية مصفاة"+(e.serial?" — "+e.serial:""):"خسية سحب شرايط";
+  return {id:x.id+"-"+i,d:x._date,sec,job:x.job,who:x.wname&&typeof x.wname==="string"?x.wname:"—",item:e.item&&catalog[e.item]?catalog[e.item].name:"",order:e.orderNo||0,what,w:x.w,f:x.f,cast:x.cast||0,cut:x.cut||0}})}
+function LossVault({L,catalog}){const [rg,setRg]=useState("all");const all=useMemo(()=>lossRows(L,catalog),[L,catalog]);const t=today();const from=rg==="today"?t:rg==="month"?t.slice(0,8)+"01":"";const rows=all.filter(r=>!from||r.d>=from);
+  const T=rows.reduce((a,r)=>({w:a.w+r.w,f:a.f+r.f}),{w:0,f:0});const secs={};rows.forEach(r=>{const add=(k,f)=>{if(Math.abs(f)<0.00005)return;secs[k]=(secs[k]||0)+f};
+    if(r.job==="mfg"&&r.w){const cf=r.f*r.cast/r.w,tf=r.f*r.cut/r.w;add("السبك",cf);add("التقطيع",tf);add("تصنيع — بنود تانية",r.f-cf-tf)}else add(r.sec,r.f)});
+  return html`<div id="vt-loss" style=${{display:"grid",gap:"14px"}}>
+    <div class="ph__a"><${Seg} opts=${[["all","كل الخسيات"],["month","الشهر ده"],["today","النهارده"]]} value=${rg} set=${setRg}/></div>
+    <div class="kpis"><${Kpi} icon="flame" label="إجمالي الخسيات على 999.9" value=${fg3(T.f)} unit="جم" sub=${fi(rows.length)+" بند"}/><${Kpi} icon="bar" label="إجمالي الخسيات على 875" value=${fg3(on21(T.f))} unit="جم"/>
+      ${Object.entries(secs).sort((a,b)=>b[1]-a[1]).map(([k,f])=>html`<${Kpi} key=${k} icon="alert" label=${"خسية "+k} value=${fg3(f)} unit="جم 999.9" sub=${"على 875: "+fg3(on21(f))}/>`)}</div>
+    <${Card} title="خزنة الخسيات" sub="كل خسية: في أنهي قسم، بندها إيه، ومع مين">
+      <${DataTable} cols=${[{key:"d",label:"التاريخ",render:r=>html`<span class="num">${r.d}</span>`},{key:"sec",label:"القسم"},{key:"what",label:"البند",cls:"wrap",render:r=>html`${r.what}${r.item?html`<span class="sub">${r.item}${r.order?" · أمر #"+r.order:""}</span>`:null}`},{key:"who",label:"العامل"},
+        {key:"w",label:"الخسية (جم)",num:1,render:r=>fg3(r.w)},{key:"k21",label:"على 875",num:1,get:r=>on21(r.f),render:r=>fg3(on21(r.f))},{key:"f",label:"على 999.9",num:1,render:r=>fg3(r.f)}]} rows=${rows} sort=${["d","desc"]} pageSize=${25} empty=${html`<${Empty} t="مفيش خسيات في الفترة" s=""/>`}/></${Card}></div>`}
+function VaultTabs({L,catalog,workers,toast,go,can}){const [tab,setTab]=useState("main");
+  return html`<div class=${"vt"+(tab!=="main"?" vt-on":"")} id="vt"><div class="tabs" role="tablist">${[["main","الخزنة الرئيسية"],["khaled","خزنة خالد"],["hm","خزنة الدمغة"],["loss","خزنة الخسيات"]].map(([k,l])=>html`<button key=${k} role="tab" id=${"vtb-"+k} aria-selected=${tab===k?"true":"false"} onClick=${()=>setTab(k)}>${l}</button>`)}</div>
+    ${tab==="khaled"&&html`<${KhaledVault} L=${L} catalog=${catalog} workers=${workers} toast=${toast} go=${go} can=${can}/>`}
+    ${tab==="hm"&&html`<${HallmarkVault} L=${L} catalog=${catalog}/>`}
+    ${tab==="loss"&&html`<${LossVault} L=${L} catalog=${catalog}/>`}</div>`}
 function StockPage({L,catalog,can,toast,go,perm,orders,workers,config}){
   const [send,setSend]=useState(null);const vc=Object.values(L.stock.vault||{}).reduce((a,x)=>a+n(x.c),0);
   const [sheet,setSheet]=useState(false);const [adj,setAdj]=useState(false);const isOwn=!!(perm&&perm.owner);
@@ -5764,6 +5846,7 @@ function StockPage({L,catalog,can,toast,go,perm,orders,workers,config}){
   const tot=pools.reduce((a,r)=>({w:a.w+r.p.w,f:a.f+r.p.f}),{w:0,f:0});
   return html`<${React.Fragment}>
     <${PH} title="الخزنة" desc="كل الأوزان في مكان واحد: الخام، اللي مع العمال، والأصناف وكل صنف واقف على أي مرحلة">${isOwn&&html`<button class="btn" onClick=${()=>setAdj(true)}><${I} n="gear"/>تعديل / تصفير الأرصدة</button>`}${can&&html`<button class="btn" onClick=${()=>setSheet(true)}><${I} n="plus"/>استلام خام مباشر للخزنة</button><button id="st-send" class="btn p" onClick=${()=>setSend("menu")}><${I} n="arrow"/>تحويل من الخزنة</button>`}</${PH}>
+    <${VaultTabs} L=${L} catalog=${catalog} workers=${workers} toast=${toast} go=${go} can=${can}/>
     ${send==="menu"&&html`<${Sheet} title="تحويل من الخزنة" sub=${"في الخزنة "+fi(vc)+" قطعة و "+fg(n(L.P.vault.w))+" جم خام"} onClose=${()=>setSend(null)}>
       <div class="sect" style=${{marginTop:0}}>قطع جاهزة → أي مرحلة</div>
       <div class="vsend">${VAULT_SEND.map(([a,l,d,ic])=>html`<button key=${a} type="button" id=${"vs-"+a} class="vsend__b" disabled=${vc<=0} onClick=${()=>setSend(a)}><${I} n=${ic}/><b>${l}</b><small>${d}</small></button>`)}</div>
@@ -7397,8 +7480,8 @@ function Notifier({L,config,catalog}){const seen=useRef(null);
       if(seen.current&&!seen.current.has(e.id+"|"+e.end)){const lw=lossW(e),lim=lossLimit(config,e.job,e.item);if(lw>lim)over.push((e.wname||"عامل")+" — "+JOBS[e.job].label+": خسية "+fg3(lw)+" جم (الحد "+fg(lim)+")")}}
     seen.current=ids;if(over.length)geNotify("خسية فوق الحد",over.join("\n"),"ge-loss")},[L]);return null}
 /* which dashboard sections and tiles show, and in what order — kept per user on this device */
-const BOARD_SECS=[["tiles","الأرقام الرئيسية"],["lists","شغّال / متوقف"],["workers","العمال النهارده"],["prod","إنتاج النهارده"],["items","الأصناف والطلبيات"],["stations","المحطات"],["orders","الطلبيات المفتوحة"]];
-const BOARD_TILES=[["gold","الذهب في المصنع"],["run","شغّال دلوقتي"],["stop","متوقف"],["orders","الطلبيات المفتوحة"],["loss","خسية النهارده"],["sales","مبيعات النهارده"]];
+const BOARD_SECS=[["tiles","الأرقام الرئيسية"],["gold","ميزان الدهب"],["lists","شغّال / متوقف"],["workers","العمال النهارده"],["prod","إنتاج النهارده"],["items","الأصناف والطلبيات"],["stations","المحطات"],["orders","الطلبيات المفتوحة"]];
+const BOARD_TILES=[["gold","الذهب في المصنع"],["run","شغّال دلوقتي"],["stop","متوقف"],["orders","الطلبيات المفتوحة"],["loss","الخسيات كلها"],["sales","مبيعات النهارده"]];
 const boardKey=()=>"gold-era-erp:board:"+(S.uid||"me");
 /* per item: pieces and weight in the factory now (not sold, not hallmark scrap), and its open orders: asked, made, left — or DONE */
 function itemsBoard(L,catalog,orders){const by={};const g=id=>by[id]||(by[id]={id,c:0,w:0,qty:0,made:0,left:0,nos:[]});
@@ -7608,13 +7691,14 @@ function TrackPage({L,catalog,customers,orders,workers,prices,config,names,go,op
           <button id="bp-setup" class="btn" onClick=${()=>setSetup(true)}>تظبيط</button><button class="btn" onClick=${()=>setLimSheet(true)}>حدود التوقف</button><button class="btn" onClick=${share}>ملخص اليوم</button>
           <button class="btn" onClick=${()=>window.print()}><${I} n="receipt"/>طباعة</button><button class="btn" onClick=${()=>go("track")}>تفاصيل المتابعة</button></div></header>
       <div class="bp-tiles" data-sec="tiles" style=${so("tiles")}>
-        <div data-tile="gold" style=${ts("gold",44)}><span>الذهب في المصنع</span><b class="num">${fg(totW)}</b><small>جم · بالتحييف <span class="num">${fg(totF)}</span></small></div>
+        <div data-tile="gold" style=${ts("gold",44)}><span>الذهب في المصنع</span><b class="num">${fg(totW)}</b><small>جم · على 999.9 <span class="num">${fg(totF)}</span> · على 875 <span class="num">${fg(totF*FINE/875)}</span></small></div>
         <div data-tile="run" style=${ts("run",150)}><span>شغّال دلوقتي</span><b class="num">${fi(runL.length)}</b><small>${fi(nRun)} محطة فيها حركة · مع العمال <span class="num">${fg(wipW)}</span> جم</small></div>
         <div data-tile="stop" style=${ts("stop",4)}><span>متوقف</span><b class="num">${fi(stopL.length)}</b><small>${fi(nStop)} محطة واقفة</small></div>
         <div data-tile="orders" style=${ts("orders",215)}><span>الطلبيات المفتوحة</span><b class="num">${fi(openO.length)}</b><small>${fi(oc.filter(x=>x.c.st[0]==="late").length)} متأخرة · باقي <span class="num">${fi(leftPcs)}</span> قطعة</small></div>
-        <div data-tile="loss" style=${ts("loss",overT?4:20)} class=${overT?"alert":""}><span>خسية النهارده</span><b class="num">${fg(lossT)}</b><small>جم${overT?" · "+fi(overT)+" وزنة فوق الحد":""} · آخر 7 أيام <span class="num">${fg(loss7)}</span>${topL&&topL[1]>0.004?" · الأعلى "+topL[0]+" "+fg(topL[1]):""}</small></div>
+        <div data-tile="loss" style=${ts("loss",overT?4:20)} class=${overT?"alert":""}><span>الخسيات كلها</span><b class="num">${fg3(L.losses.reduce((a,x)=>a+x.f,0))}</b><small>جم على 999.9 · النهارده <span class="num">${fg(lossT)}</span> جم${overT?" · "+fi(overT)+" وزنة فوق الحد":""} · آخر 7 أيام <span class="num">${fg(loss7)}</span>${topL&&topL[1]>0.004?" · الأعلى "+topL[0]+" "+fg(topL[1]):""}</small></div>
         <div data-tile="sales" style=${ts("sales",165)}><span>مبيعات النهارده</span><b class="num">${fm(soldAmt)}</b><small>ج.م · المحصّل <span class="num">${fm(collT)}</span> · ديون العملاء <span class="num">${fm(debts)}</span></small></div>
       </div>
+      <${GoldBoard} L=${L} catalog=${catalog} style=${so("gold")}/>
       <div class="bp-two" data-sec="lists" style=${so("lists")}>
         <section class="bp-list run"><h2><i></i>شغّال دلوقتي<b class="num">${fi(runL.length)}</b></h2>${lst(runL,"مفيش شغل جاري دلوقتي")}</section>
         <section class="bp-list stop"><h2><i></i>متوقف ومحتاج متابعة<b class="num">${fi(stopL.length)}</b></h2>${lst(stopL,"مفيش حاجة واقفة")}</section>
